@@ -385,7 +385,7 @@ export default function Tasks({
 						className="ring"
 						style={{
 							background: tasks.length
-								? `conic-gradient(#9caebf 0 ${a}%, #6e9eef ${a}% ${review}%,#e9bf77 ${review}% ${b}%, #44dfa9 ${b}% 100%)`
+								? `conic-gradient(#9caebf 0 ${a}%, #739acc ${a}% ${review}%,#dcb875 ${review}% ${b}%, #50cf89 ${b}% 100%)`
 								: "#39404b",
 						}}
 					>

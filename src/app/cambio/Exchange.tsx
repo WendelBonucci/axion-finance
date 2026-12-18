@@ -15,7 +15,7 @@ import "./exchange.css";
 const pairs = ["USD", "EUR"] as const;
 type Code = "USD" | "EUR" | "BRL";
 type Rate = Record<Code, number> & { date: string };
-const colors = { USD: "#52e6ac", EUR: "#89b5ff" };
+const colors = { USD: "#50cf89", EUR: "#86a9db" };
 const price = (n: number) =>
 	n.toLocaleString("pt-BR", {
 		style: "currency",
@@ -241,14 +241,14 @@ export default function Exchange() {
 										</defs>
 										<CartesianGrid
 											vertical={false}
-											stroke="#343b48"
+											stroke="#303235"
 											strokeDasharray="4 5"
 										/>
 										<XAxis
 											dataKey="date"
 											minTickGap={25}
 											tickFormatter={(s) => date(s).slice(0, 5)}
-											stroke="#a6b2c6"
+											stroke="#aeb2b6"
 											axisLine={false}
 											tickLine={false}
 										/>
@@ -258,7 +258,7 @@ export default function Exchange() {
 											tickFormatter={(n) =>
 												Number(n).toFixed(3).replace(".", ",")
 											}
-											stroke="#a6b2c6"
+											stroke="#aeb2b6"
 											axisLine={false}
 											tickLine={false}
 										/>
@@ -266,8 +266,8 @@ export default function Exchange() {
 											labelFormatter={(s) => date(String(s))}
 											formatter={(n) => price(Number(n))}
 											contentStyle={{
-												background: "#141922",
-												border: "1px solid #384455",
+												background: "#1b1c1f",
+												border: "1px solid #303235",
 												borderRadius: 12,
 											}}
 										/>

@@ -1,10 +1,10 @@
 .vd {
-	--mint: #54e2ac;
-	--border: #30343d;
-	--card: #1b1e25;
-	background: #111319;
+	--mint: #50cf89;
+	--border: #303235;
+	--card: #1b1c1f;
+	background: #0e0f11;
 	min-height: 100dvh;
-	color: #f4f6f8;
+	color: #f1f2f3;
 	font-size: 14px;
 }
 .vd aside {
@@ -13,7 +13,7 @@
 	width: 218px;
 	display: flex;
 	flex-direction: column;
-	background: #17191f;
+	background: #151618;
 	border-right: 1px solid var(--border);
 	padding: 28px 14px;
 	z-index: 10;
@@ -44,7 +44,7 @@
 .vd aside a {
 	padding: 14px;
 	border-radius: 10px;
-	color: #b9c1cb;
+	color: #c3c6c9;
 }
 .vd aside .brand {
 	color: white;
@@ -66,7 +66,7 @@
 .vd a[aria-current],
 .vd aside nav a:hover {
 	color: var(--mint);
-	background: #203a34;
+	background: #1b2c24;
 }
 .vd :where(svg.lucide) {
 	width: 18px;
@@ -87,10 +87,10 @@
 	padding: 24px 0 60px;
 }
 .vd .banner {
-	border: 1px solid #38504d;
+	border: 1px solid #33453a;
 	position: relative;
 	overflow: hidden;
-	background: linear-gradient(115deg, #20262c, #18342f);
+	background: linear-gradient(115deg, #1b1e20, #1b2c24);
 	border-radius: 18px;
 	padding: 32px;
 }
@@ -112,7 +112,7 @@
 .vd p,
 .vd small,
 .vd h3 {
-	color: #b3bdc9;
+	color: #aeb2b6;
 	font-size: 13px;
 }
 .vd small {
@@ -130,8 +130,8 @@
 }
 .vd input:not([type="checkbox"]),
 .vd select {
-	background: #20232c;
-	border: 1px solid #383e48;
+	background: #222326;
+	border: 1px solid #303235;
 	min-width: 0;
 	max-width: 100%;
 	border-radius: 9px;
@@ -192,19 +192,19 @@
 }
 .vd .metrics svg.lucide {
 	color: var(--mint);
-	background: #253d38;
+	background: #1b2c24;
 	padding: 7px;
 	width: 32px;
 	height: 32px;
 	border-radius: 9px;
 }
 .vd .metrics section:nth-child(3) svg {
-	color: #ff98a4;
-	background: #412c36;
+	color: #f38d91;
+	background: #362426;
 }
 .vd .metrics section:last-child svg {
-	color: #97bcff;
-	background: #25334b;
+	color: #86a9db;
+	background: #243040;
 }
 .vd-between {
 	justify-content: space-between;
@@ -232,7 +232,7 @@ summary {
 }
 .vd .legend,
 .neg {
-	color: #ff98a4;
+	color: #f38d91;
 }
 .plot {
 	display: flex;
@@ -240,7 +240,7 @@ summary {
 	margin: 16px 0 8px;
 	background: repeating-linear-gradient(
 		to bottom,
-		#363942 0 1px,
+		#303235 0 1px,
 		transparent 1px 44px
 	);
 	overflow-x: auto;
@@ -261,12 +261,12 @@ summary {
 	width: 25%;
 	max-width: 36px;
 	position: relative;
-	background: #39c799;
-	color: #8fffd3;
-	box-shadow: 3px -2px #218868;
+	background: #38bb75;
+	color: #74dea5;
+	box-shadow: 3px -2px #268455;
 }
 .bars i + i {
-	background: #db748b;
+	background: #cf7077;
 	color: #ffb5c5;
 	box-shadow: 3px -2px #94455e;
 }
@@ -299,7 +299,7 @@ summary {
 	margin-right: 7px;
 }
 .activity .vd-between:nth-child(2) span:before {
-	background: #6e9eef;
+	background: #739acc;
 }
 .activity .vd-between:last-child span:before {
 	background: var(--mint);
@@ -350,7 +350,7 @@ summary {
 	color: #909aaa;
 }
 .entry:hover {
-	background: #222631;
+	background: #292a2d;
 }
 .filters,
 .ledger section > p,
@@ -362,7 +362,7 @@ summary {
 	margin: 12px 0;
 	background: repeating-linear-gradient(
 		to top,
-		#343741 0 1px,
+		#303235 0 1px,
 		transparent 1px 33%
 	);
 }
@@ -494,7 +494,7 @@ summary {
 }
 .vd .vt-columns section {
 	padding: 14px;
-	background: #191d26;
+	background: #1b1c1f;
 	min-width: 0;
 }
 .vt-columns h2 {
@@ -509,18 +509,18 @@ summary {
 	background: #a0aec7;
 }
 .vt-columns section:nth-child(2) h2:before {
-	background: #91adff;
+	background: #86a9db;
 }
 .vt-columns section:last-child h2:before {
 	background: var(--mint);
 }
 .vt-columns article,
 .vt-ghost {
-	background: #262c39;
+	background: #222326;
 	border-radius: 12px;
 	margin: 10px 0;
 	position: relative;
-	border: 1px solid #374052;
+	border: 1px solid #303235;
 	box-shadow: 0 4px 8px #070a101f;
 }
 .vd .vt-card {
@@ -565,11 +565,11 @@ summary {
 	border-color: #819ccc;
 }
 .vt-columns .insert {
-	box-shadow: 0 -4px #9bbafa;
+	box-shadow: 0 -4px #86a9db;
 }
 .vt-add {
 	padding: 12px;
-	color: #bcc7db;
+	color: #c3c6c9;
 	width: 100%;
 }
 .priority {
@@ -579,7 +579,7 @@ summary {
 	font-weight: 500;
 }
 .p0 {
-	background: #293f60;
+	background: #243040;
 	color: #bbd6ff;
 }
 .p1 {
@@ -587,7 +587,7 @@ summary {
 	color: #ffdc92;
 }
 .p2 {
-	background: #542f3f;
+	background: #362426;
 	color: #ffb9be;
 }
 .vt-editor {
@@ -595,9 +595,9 @@ summary {
 	padding: 22px;
 	width: min(460px, 94vw);
 	max-height: 90dvh;
-	background: #1c202a;
-	color: #eef2ff;
-	border: 1px solid #394156;
+	background: #1b1c1f;
+	color: #f1f2f3;
+	border: 1px solid #303235;
 	border-radius: 18px;
 	overflow: auto;
 }
@@ -617,8 +617,8 @@ summary {
 .vt-editor select {
 	width: 100%;
 	min-width: 0;
-	background: #13161d;
-	border: 1px solid #40495d;
+	background: #0e0f11;
+	border: 1px solid #424448;
 	padding: 10px;
 	border-radius: 9px;
 	font-size: 16px;

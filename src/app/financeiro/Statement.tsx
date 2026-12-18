@@ -294,7 +294,7 @@ export function Categories({
 			return {
 				label,
 				n,
-				color: ["#54e2ac", "#75aafd", "#efd18c", "#30ada4", "#d68899"][i % 5],
+				color: ["#50cf89", "#86a9db", "#dcb875", "#30ada4", "#d68899"][i % 5],
 				start,
 				angle,
 			};

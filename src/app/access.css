@@ -6,9 +6,9 @@
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	min-height: 100dvh;
-	background: #13161d;
+	background: #0e0f11;
 	color: #f1f5f3;
-	--mint: #40dfa5;
+	--mint: #50cf89;
 }
 .vt-art {
 	margin: 16px;
@@ -17,7 +17,7 @@
 	overflow: hidden;
 	padding: clamp(32px, 5vw, 92px);
 	border-radius: 26px;
-	background: #151923;
+	background: #0e0f11;
 }
 .vt-brand {
 	display: flex;
@@ -46,7 +46,7 @@
 }
 .vt-art p {
 	max-width: 390px;
-	color: #c1cbdc;
+	color: #c3c6c9;
 	font-size: 17px;
 	line-height: 1.65;
 	margin: 0;
@@ -101,13 +101,13 @@
 .vt-panel input {
 	width: 100%;
 	height: 52px;
-	border: 1px solid #424956;
+	border: 1px solid #424448;
 	border-radius: 12px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 12px;
-	background: #1c202a;
+	background: #1b1c1f;
 	color: #f1f5f3;
 	padding: 0 16px;
 	font-size: 15px;
@@ -133,7 +133,7 @@
 	content: "";
 	flex: 1;
 	height: 1px;
-	background: #343a47;
+	background: #303235;
 }
 .vt-panel label {
 	display: block;
@@ -173,7 +173,7 @@
 }
 .vt-panel .vt-submit {
 	margin-top: 26px;
-	background: #10b981;
+	background: #38bb75;
 	border: none;
 	color: #031e14;
 	font-weight: 600;
@@ -198,7 +198,7 @@
 		grid-template-columns: 100%;
 		align-content: center;
 		padding: 36px 22px;
-		background: #151923;
+		background: #0e0f11;
 	}
 	.vt-art {
 		margin: 0 auto 36px;
@@ -234,19 +234,19 @@
 	font-weight: 500;
 }
 .vt-art {
-	background: linear-gradient(150deg, #1d252b, #17362e);
-	border: 1px solid #31473f;
+	background: linear-gradient(150deg, #1b1e20, #1b2c24);
+	border: 1px solid #33453a;
 }
 .vt-art .vt-land {
 	height: 50%;
 	bottom: 0;
 }
 .vt-panel .vt-submit {
-	background: #54e2ac;
+	background: #50cf89;
 }
 .vt-panel input {
-	background: #1b1e25;
-	border-color: #383e48;
+	background: #1b1c1f;
+	border-color: #303235;
 }
 @media (max-width: 880px) {
 	.vt-art {

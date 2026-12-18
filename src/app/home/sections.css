@@ -18,7 +18,7 @@
 }
 .figures > div {
 	padding: 14px;
-	background: #232731;
+	background: #222326;
 	border-radius: 10px;
 	overflow-wrap: anywhere;
 }
@@ -32,11 +32,11 @@
 	color: var(--mint);
 }
 .figures > div:nth-child(3) {
-	color: var(--coral, #ff98a4);
+	color: var(--coral, #f38d91);
 }
 .figures > div:last-child {
-	background: #1b3934;
-	border: 1px solid #2d564a;
+	background: #1b2c24;
+	border: 1px solid #33453a;
 }
 .daily p,
 .history p,
@@ -83,11 +83,11 @@
 			1fr
 		) 80px;
 	gap: 10px;
-	color: #c1c9d6;
+	color: #c3c6c9;
 	overflow-wrap: anywhere;
 }
 .record > b:first-child {
-	color: #f1f5fa;
+	color: #f1f2f3;
 }
 .record b {
 	font-weight: 500;
@@ -104,14 +104,14 @@
 	color: var(--mint);
 }
 .record button + button:hover {
-	color: #ff98a4;
+	color: #f38d91;
 }
 .groupday {
-	background: #1e232c;
+	background: #222326;
 	padding: 15px 8px;
 }
 .groupday span {
-	color: #c4d2df;
+	color: #c3c6c9;
 }
 .finance-view .activity > div + div {
 	min-width: 0;
@@ -130,14 +130,14 @@
 .vd .vt-columns section {
 	padding: 12px;
 	min-height: 185px;
-	background: #1b1e25;
+	background: #1b1c1f;
 }
 .vd .vt-columns section:nth-child(3) h2:before,
 .overview .activity .vd-between:nth-child(3) span:before {
-	background: #e9bf77;
+	background: #dcb875;
 }
 .vd .vt-columns article {
-	background: #232732;
+	background: #222326;
 }
 .vd .vt-card {
 	font-size: 13px;
@@ -153,17 +153,17 @@
 }
 .vd .vt-add {
 	justify-content: center;
-	border: 1px dashed #414856;
+	border: 1px dashed #424448;
 	border-radius: 9px;
 	font-size: 13px;
 }
 .vd .vt-add:hover {
-	background: #213932;
+	background: #1b2c24;
 	color: var(--mint);
 }
 .vt-editor textarea {
-	background: #13161d;
-	border: 1px solid #40495d;
+	background: #0e0f11;
+	border: 1px solid #424448;
 	padding: 10px;
 	border-radius: 9px;
 	resize: vertical;
@@ -304,7 +304,7 @@
 
 .groups {
 	gap: 4px;
-	background: #141820;
+	background: #151618;
 	border-radius: 10px;
 	padding: 4px;
 }
@@ -315,7 +315,7 @@
 }
 .groups button[aria-pressed="true"] {
 	color: var(--mint);
-	background: #203e36;
+	background: #1b2c24;
 }
 .organizer .names {
 	overflow: auto;
@@ -333,7 +333,7 @@
 	overflow-wrap: anywhere;
 }
 .organizer [role="alert"] {
-	color: #ff98a4;
+	color: #f38d91;
 }
 @media (max-width: 640px) {
 	.accountbar label {
@@ -443,11 +443,11 @@
 	padding-left: 30px;
 	color: inherit;
 	text-overflow: ellipsis;
-	background: #151922;
+	background: #151618;
 	border-color: color-mix(in srgb, currentColor 34%, transparent);
 }
 .vd .bank-choice option {
-	background: #191d26;
+	background: #1b1c1f;
 	color: #e1e6ef;
 }
 .vd .record > b:first-child {

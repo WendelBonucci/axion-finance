@@ -460,7 +460,7 @@ export default function Dashboard({
 																points={
 																	"0,145 " + points.join(" ") + " 480,145"
 																}
-																fill="#39dda31a"
+																fill="#38bf781a"
 															/>
 															<polyline
 																points={points.join(" ")}
