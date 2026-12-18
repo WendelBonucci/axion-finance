@@ -123,7 +123,7 @@ export default function Dashboard({
 			window.removeEventListener("pageshow", read);
 		};
 	}, []);
-	if (!today) return <main key={current}>Carregando…</main>;
+	if (!today) return <main>Carregando…</main>;
 	const entries = realized(
 		finance && account
 			? all.filter((e) => (e.account || "Sem conta") === account)
@@ -249,7 +249,7 @@ export default function Dashboard({
 					</small>
 					<ThemeToggle />
 				</header>
-				<main>
+				<main key={current}>
 					{bills ? (
 						<>
 							{error && <p role="alert">{error}</p>}
