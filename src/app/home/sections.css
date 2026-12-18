@@ -594,3 +594,16 @@
 @media (prefers-reduced-motion: no-preference) {
 	.vd .vt-columns .insert { translate: 0 4px; }
 }
+
+.vd .opening form, .vd .opening label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.vd .opening form { gap: 16px; }
+.vd .opening select { max-width: 100%; color: inherit; }
+.vd .opening .vd-between { flex-wrap: wrap; }
+.task-pie { width: min(41%, 170px); text-align: center; }
+.vd .task-pie svg { width: 100%; height: auto; filter: drop-shadow(0 5px 4px #0002); }
+.vd .task-pie small { font-weight: 500; }
+.vd .task-pie + div .vd-between:nth-child(3) span:before { background: #dcb875; }
+.vd .task-pie + div .vd-between:last-child span:before { background: #41c987; }
+@media (max-width: 500px) {
+	.task-pie { width: min(65%, 154px); }
+}

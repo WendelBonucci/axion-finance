@@ -1,11 +1,11 @@
-import type { Entry } from "./ledger";
+import type { Entry, Opening } from "./ledger";
 export const defaults = {
 	account: ["Mercado Pago", "Inter", "Nubank", "Carteira"],
 	income: ["Salário", "Serviços", "Investimentos", "Outros"],
 	expense: ["Moradia", "Transporte", "Alimentação", "Saúde", "Lazer", "Outros"],
 };
 export type Group = keyof typeof defaults;
-export type Catalog = typeof defaults;
+export type Catalog = typeof defaults & { openings?: Opening[] };
 export function field(e: Entry, g: Group) {
 	return g === "account"
 		? e.account
@@ -33,6 +33,9 @@ export function revise(
 	name: string,
 ) {
 	const used = old && entries.some((e) => field(e, g) === old);
+	const openings = catalog.openings ?? [];
+	if (g === "account" && old && !name && openings.some((o) => o.account === old))
+		throw Error("Remova os saldos iniciais desta conta antes de excluí-la.");
 	if (used && !name)
 		throw Error("Em uso. Reclassifique os lançamentos antes de excluir.");
 	if (
@@ -55,6 +58,11 @@ export function revise(
 	);
 	return {
 		entries: next,
-		catalog: catalogFor(next, { ...catalog, [g]: list }),
+		catalog: catalogFor(next, {
+			...catalog, [g]: list,
+			openings: g === "account" && old
+				? openings.map((o) => o.account === old ? { ...o, account: name } : o)
+				: openings,
+		}),
 	};
 }

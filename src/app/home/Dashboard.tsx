@@ -22,6 +22,7 @@ import {
 import { Statement, Categories } from "../financeiro/Statement";
 import { ArrowLeftRight } from "lucide-react";
 import Exchange from "../cambio/Exchange";
+import OpeningBalance from "../financeiro/OpeningBalance";
 import Manager from "../financeiro/Manager";
 import {
 	catalogFor,
@@ -34,7 +35,7 @@ import { ReceiptText } from "lucide-react";
 import Tasks from "./Tasks";
 import Landscape from "../Landscape";
 import { Entries, Editor } from "../financeiro/Entries";
-import { type Entry, period, totals, realized } from "../financeiro/ledger";
+import { type Entry, period, totals, realized, adjustments } from "../financeiro/ledger";
 import "./dashboard.css";
 import "./sections.css";
 
@@ -129,6 +130,9 @@ export default function Dashboard({
 			? all.filter((e) => (e.account || "Sem conta") === account)
 			: all,
 	);
+	const offsets = adjustments(entries, (catalog.openings ?? []).filter(
+		(o) => !finance || !account || o.account === account,
+	));
 	function write(next: Entry[], lists: Catalog) {
 		if (locked || snapshot !== (localStorage.getItem(storage) || "[]"))
 			throw Error("Dados alterados. Recarregue a página.");
@@ -181,7 +185,7 @@ export default function Dashboard({
 	}
 	const format = (value: number) =>
 		hidden ? "R$ ••••" : reais.format(value / 100);
-	const summary = totals(entries, month);
+	const summary = totals(entries, month, offsets);
 	const { balance, revenue, expense, result, count, rows } = summary;
 	const metrics = [
 		["Saldo total", balance, "Acumulado até o mês", Wallet],
@@ -192,7 +196,7 @@ export default function Dashboard({
 	const series = Array.from({ length: range }, (_, i) => {
 		const id = month - range + i + 1;
 		return {
-			...totals(entries, id),
+			...totals(entries, id, offsets),
 			name: new Date(Math.floor(id / 12), id % 12, 1)
 				.toLocaleString("pt-BR", { month: "short" })
 				.replace(".", ""),
@@ -294,6 +298,13 @@ export default function Dashboard({
 											filter={filterAccount}
 										/>
 									</label>
+									<OpeningBalance
+										key={month + ":" + account}
+										month={month} selected={account} accounts={catalog.account}
+										openings={catalog.openings ?? []} entries={realized(all)}
+										disabled={locked || hidden}
+										save={(openings) => write(all, { ...catalog, openings })}
+									/>
 									<button
 										className="pos"
 										disabled={locked}
@@ -389,6 +400,7 @@ export default function Dashboard({
 										{finance && (
 											<Statement
 												key={month + "-" + account}
+												offsets={offsets}
 												entries={entries}
 												month={month}
 												edit={edit}

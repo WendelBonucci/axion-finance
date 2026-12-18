@@ -1,3 +1,4 @@
+import TaskPie from "./TaskPie";
 import Link from "next/link";
 import { useEffect, useState, useRef, type PointerEvent } from "react";
 import {
@@ -379,12 +380,7 @@ export default function Tasks({
 	}, [drag]);
 	const done = tasks.filter((t) => t.status === 2).length;
 	const note = error && <p role="alert">Armazenamento local indisponível.</p>;
-	const a =
-		(tasks.filter((t) => t.status === 0).length * 100) / (tasks.length || 1);
-	const review =
-		a +
-		(tasks.filter((t) => t.status === 1).length * 100) / (tasks.length || 1);
-	const b = 100 - (done * 100) / (tasks.length || 1);
+	const counts = order.map((status) => tasks.filter((t) => t.status === status).length);
 	if (!board)
 		return (
 			<section>
@@ -395,21 +391,12 @@ export default function Tasks({
 					</Link>
 				</div>
 				<div className="activity">
-					<div
-						className="ring"
-						style={{
-							background: tasks.length
-								? `conic-gradient(#9caebf 0 ${a}%, #739acc ${a}% ${review}%,#dcb875 ${review}% ${b}%, #50cf89 ${b}% 100%)`
-								: "#39404b",
-						}}
-					>
-						<b>{tasks.length}</b>
-					</div>
+					<TaskPie counts={counts} labels={order.map((i) => columns[i])} />
 					<div>
-						{order.map((i) => (
+						{order.map((i, index) => (
 							<div className="vd-between" key={i}>
 								<span>{columns[i]}</span>
-								{tasks.filter((t) => t.status === i).length}
+								{counts[index]}
 							</div>
 						))}
 					</div>

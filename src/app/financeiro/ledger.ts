@@ -28,7 +28,27 @@ export function parseMoney(raw: string) {
 	const cents = Number(whole) * 100 + Number(part.padEnd(2, "0"));
 	return cents <= 99999999999 ? cents : 0;
 }
-export function totals(entries: Entry[], month: number) {
+export type Opening = { account: string; month: string; cents: number };
+export type Adjustment = Pick<Entry, "date" | "cents">;
+
+export function adjustments(entries: Entry[], openings: Opening[]): Adjustment[] {
+	if (!openings.length) return [];
+	const rows = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+	const balances = new Map<string, number>();
+	let i = 0;
+	return [...openings].sort((a, b) => a.month.localeCompare(b.month)).map(({ account, month, cents }) => {
+		const date = month + "-01";
+		while (i < rows.length && rows[i].date < date) {
+			const row = rows[i++];
+			if (row.account) balances.set(row.account, (balances.get(row.account) ?? 0) + row.cents);
+		}
+		const delta = cents - (balances.get(account) ?? 0);
+		balances.set(account, cents);
+		return { date, cents: delta };
+	});
+}
+
+export function totals(entries: Entry[], month: number, offsets: Adjustment[] = []) {
 	const key = period(month);
 	const rows = entries
 		.filter((e) => e.date.slice(0, 7) === key)
@@ -43,11 +63,12 @@ export function totals(entries: Entry[], month: number) {
 		result,
 		expense: revenue - result,
 		count: income.length,
-		balance: entries.filter((e) => e.date.slice(0, 7) <= key).reduce(sum, 0),
+		balance: entries.filter((e) => e.date.slice(0, 7) <= key).reduce(sum, 0)
+			+ offsets.reduce((n, e) => e.date.slice(0, 7) <= key ? n + e.cents : n, 0),
 	};
 }
-export function daily(entries: Entry[], date: string) {
-	let previous = 0,
+export function daily(entries: Entry[], date: string, offsets: Adjustment[] = []) {
+	let previous = offsets.reduce((n, e) => e.date <= date ? n + e.cents : n, 0),
 		incoming = 0,
 		outgoing = 0;
 	for (const e of entries) {

@@ -10,70 +10,33 @@ const poppins = Poppins({
   display: "swap",
 });
 
-const title = "Valtrenza | Gestão e Inteligência Financeira";
-
-const description =
-  "Valtrenza é uma plataforma de gestão financeira desenvolvida para simplificar o controle de receitas, despesas, orçamento, metas e planejamento financeiro, proporcionando organização e inteligência para suas decisões.";
+const title = "Valtrenza | Controle financeiro pessoal";
+const description = "Organize suas finanças por banco, acompanhe receitas e despesas, controle contas a pagar e a receber e planeje suas tarefas no Valtrenza.";
+const image = "/valtrenza-social.png";
 
 export const metadata: Metadata = {
-  title: {
-    default: title,
-    template: "%s | Valtrenza",
-  },
-
+  metadataBase: new URL("https://valtrenza.vercel.app"),
+  title: { default: title, template: "%s | Valtrenza" },
   description,
-
   applicationName: "Valtrenza",
-
-  keywords: [
-    "Valtrenza",
-    "Gestão financeira",
-    "Inteligência financeira",
-    "Finanças pessoais",
-    "Educação financeira",
-    "Planejamento financeiro",
-    "Controle financeiro",
-    "Controle de despesas",
-    "Controle de receitas",
-    "Orçamento pessoal",
-    "Metas financeiras",
-    "Tecnologia financeira",
-    "Organização financeira",
-    "Software financeiro",
-    "Sistema financeiro",
-    "Fintech",
-  ],
-
-  authors: [{ name: "Wendell Bonucci", },],
+  authors: [{ name: "Wendell Bonucci" }],
   creator: "Wendell Bonucci",
   publisher: "Valtrenza",
-  category: "Finance",
-  classification: "Financial Management Software",
-
-  formatDetection: {
-    email: false,
-    address: false,
-    telephone: false,
-  },
-
-  robots: {
-    index: false,
-    follow: false,
-  },
-
+  category: "finance",
+  formatDetection: { email: false, address: false, telephone: false },
+  alternates: { canonical: "/" },
+  icons: { apple: "/apple-touch-icon.png" },
+  robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     locale: "pt_BR",
     siteName: "Valtrenza",
+    url: "/",
     title,
     description,
+    images: [{ url: image, width: 1200, height: 630, alt: "Valtrenza | Controle financeiro pessoal" }],
   },
-
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
 };
 
 export default function RootLayout({

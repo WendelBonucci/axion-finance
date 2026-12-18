@@ -9,16 +9,17 @@ import {
 	ArrowLeftRight,
 	Wallet,
 } from "lucide-react";
-import { daily, period, type Entry } from "./ledger";
+import { daily, period, type Entry, type Adjustment } from "./ledger";
 type Props = {
 	entries: Entry[];
+	offsets: Adjustment[];
 	month: number;
 	format: (v: number) => string;
 	edit: (e: Entry) => void;
 	save: (e: Entry, remove: boolean) => void;
 };
 const br = (date: string) => date.split("-").reverse().join("/");
-export function Statement({ entries, month, format, edit, save }: Props) {
+export function Statement({ entries, offsets, month, format, edit, save }: Props) {
 	const [from, start] = useState(""),
 		[to, end] = useState(""),
 		[category, filter] = useState(""),
@@ -49,7 +50,7 @@ export function Statement({ entries, month, format, edit, save }: Props) {
 	const groups = new Map<string, Entry[]>();
 	const balances = new Map<string, number>();
 	let running = 0;
-	for (const e of [...entries].sort((a, b) => a.date.localeCompare(b.date))) {
+	for (const e of [...entries, ...offsets].sort((a, b) => a.date.localeCompare(b.date))) {
 		running += e.cents;
 		balances.set(e.date, running);
 	}
@@ -81,7 +82,7 @@ export function Statement({ entries, month, format, edit, save }: Props) {
 					</label>
 				</div>
 				<div className="figures">
-					{daily(entries, day).map((n, i) => (
+					{daily(entries, day, offsets).map((n, i) => (
 						<div key={i}>
 							<small>
 								{
@@ -137,7 +138,7 @@ export function Statement({ entries, month, format, edit, save }: Props) {
 							onClick={() => select(d)}
 						>
 							{br(d)}
-							<b>{format(daily(entries, d)[4])}</b>
+							<b>{format(daily(entries, d, offsets)[4])}</b>
 						</button>
 					))}
 				</details>
