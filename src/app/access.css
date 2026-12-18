@@ -57,3 +57,4 @@
   .vt-panel { padding: 0; grid-template-columns: 100%; }
 }
 @media (min-width: 881px) { .vt-art { min-height: 720px; } .vt-art h2 { margin-top: clamp(40px,8vh,120px); } .vt-land { height: min(51%, 40vw); } }
+.vt-panel .vt-demo { display:block; margin-top:16px; text-align:center; color:var(--mint); font-weight:500; }
