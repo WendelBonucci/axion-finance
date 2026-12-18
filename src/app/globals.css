@@ -69,11 +69,11 @@
 :root {
   color-scheme: light;
   --background: #f8faf9;
-  --foreground: #111814;
+  --foreground: #1c202a;
   --card: #ffffff;
-  --card-foreground: #111814;
+  --card-foreground: #1c202a;
   --popover: #ffffff;
-  --popover-foreground: #111814;
+  --popover-foreground: #1c202a;
   --primary: #047857;
   --primary-foreground: #ffffff;
   --secondary: #e8efeb;
@@ -81,7 +81,7 @@
   --muted: #eef2ef;
   --muted-foreground: #52635a;
   --accent: #d1fae5;
-  --accent-foreground: #064e3b;
+  --accent-foreground: #303a4a;
   --destructive: #dc2626;
   --success: #15803d;
   --warning: #b45309;
@@ -100,30 +100,30 @@
   --chart-5: #dc2626;
   --radius: 0.625rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #111814;
+  --sidebar-foreground: #1c202a;
   --sidebar-primary: #047857;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #d1fae5;
-  --sidebar-accent-foreground: #064e3b;
+  --sidebar-accent-foreground: #303a4a;
   --sidebar-border: #dce5df;
   --sidebar-ring: #047857;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #090d0b;
+  --background: #13161d;
   --foreground: #f1f5f3;
-  --card: #111814;
+  --card: #1c202a;
   --card-foreground: #f1f5f3;
-  --popover: #111814;
+  --popover: #1c202a;
   --popover-foreground: #f1f5f3;
   --primary: #10b981;
   --primary-foreground: #052e16;
-  --secondary: #1a251e;
+  --secondary: #252b37;
   --secondary-foreground: #f1f5f3;
-  --muted: #1a251e;
-  --muted-foreground: #94a39b;
-  --accent: #064e3b;
+  --muted: #252b37;
+  --muted-foreground: #aab3c3;
+  --accent: #303a4a;
   --accent-foreground: #ecfdf5;
   --destructive: #ef4444;
   --success: #22c55e;
@@ -133,21 +133,21 @@
   --expense: #f87171;
   --investment: #60a5fa;
   --balance: #10b981;
-  --border: #24332b;
-  --input: #24332b;
+  --border: #343b48;
+  --input: #343b48;
   --ring: #10b981;
   --chart-1: #10b981;
   --chart-2: #3b82f6;
   --chart-3: #f59e0b;
   --chart-4: #8b5cf6;
   --chart-5: #ef4444;
-  --sidebar: #0c110e;
+  --sidebar: #171a23;
   --sidebar-foreground: #f1f5f3;
   --sidebar-primary: #10b981;
   --sidebar-primary-foreground: #052e16;
-  --sidebar-accent: #1a251e;
+  --sidebar-accent: #252b37;
   --sidebar-accent-foreground: #ecfdf5;
-  --sidebar-border: #24332b;
+  --sidebar-border: #343b48;
   --sidebar-ring: #10b981;
 }
 
@@ -211,3 +211,4 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--primary);
 }
+
