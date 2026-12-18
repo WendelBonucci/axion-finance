@@ -233,7 +233,7 @@ export default function Dashboard({
 							onClick={() => toggle(false)}
 						>
 							<Icon />
-							{label}
+							<span>{label}</span>
 						</Link>
 					))}
 				</nav>
@@ -298,20 +298,22 @@ export default function Dashboard({
 											filter={filterAccount}
 										/>
 									</label>
-									<OpeningBalance
-										key={month + ":" + account}
-										month={month} selected={account} accounts={catalog.account}
-										openings={catalog.openings ?? []} entries={realized(all)}
-										disabled={locked || hidden}
-										save={(openings) => write(all, { ...catalog, openings })}
-									/>
-									<button
-										className="pos"
-										disabled={locked}
-										onClick={() => openManager(true)}
-									>
-										Gerenciar contas e categorias
-									</button>
+									<div className="account-actions">
+										<OpeningBalance
+											key={month + ":" + account}
+											month={month} selected={account} accounts={catalog.account}
+											openings={catalog.openings ?? []} entries={realized(all)}
+											disabled={locked || hidden}
+											save={(openings) => write(all, { ...catalog, openings })}
+										/>
+										<button
+											className="pos"
+											disabled={locked}
+											onClick={() => openManager(true)}
+										>
+											Gerenciar contas e categorias
+										</button>
+									</div>
 								</div>
 							)}
 							{manage && (

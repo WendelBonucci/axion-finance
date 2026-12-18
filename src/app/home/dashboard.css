@@ -63,10 +63,23 @@
 .vd .exit {
 	margin-top: auto;
 }
-.vd a[aria-current],
+.vd aside nav a {
+	gap: 10px;
+	padding: 12px 10px;
+}
+.vd aside nav a span {
+	position: relative;
+}
+.vd aside nav a[aria-current="page"] span::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 -5px;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--mint);
+}
 .vd aside nav a:hover {
 	color: var(--mint);
-	background: light-dark(#def5e8, #1b2c24);
 }
 .vd :where(svg.lucide) {
 	width: 18px;
