@@ -80,7 +80,10 @@ export default function RootLayout({
   children,
 }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${poppins.variable} dark h-full antialiased`}>
+    <html suppressHydrationWarning lang="pt-BR" className={`${poppins.variable} dark h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try { document.documentElement.classList.toggle("dark", localStorage.getItem("vt-theme") !== "light") } catch {}` }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         {children}
       </body>

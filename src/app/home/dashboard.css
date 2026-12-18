@@ -1,10 +1,10 @@
 .vd {
-	--mint: #50cf89;
-	--border: #303235;
-	--card: #1b1c1f;
-	background: #0e0f11;
+	--mint: light-dark(#087649, #50cf89);
+	--border: light-dark(#d9e1e4, #303235);
+	--card: light-dark(#ffffff, #1b1c1f);
+	background: light-dark(#f4f6f7, #0e0f11);
 	min-height: 100dvh;
-	color: #f1f2f3;
+	color: light-dark(#17241f, #f1f2f3);
 	font-size: 14px;
 }
 .vd aside {
@@ -13,7 +13,7 @@
 	width: 218px;
 	display: flex;
 	flex-direction: column;
-	background: #151618;
+	background: light-dark(#fafbfc, #151618);
 	border-right: 1px solid var(--border);
 	padding: 28px 14px;
 	z-index: 10;
@@ -44,10 +44,10 @@
 .vd aside a {
 	padding: 14px;
 	border-radius: 10px;
-	color: #c3c6c9;
+	color: light-dark(#52635e, #c3c6c9);
 }
 .vd aside .brand {
-	color: white;
+	color: light-dark(#17241f, white);
 	font-size: 23px;
 	font-weight: 600;
 	letter-spacing: -1px;
@@ -66,7 +66,7 @@
 .vd a[aria-current],
 .vd aside nav a:hover {
 	color: var(--mint);
-	background: #1b2c24;
+	background: light-dark(#def5e8, #1b2c24);
 }
 .vd :where(svg.lucide) {
 	width: 18px;
@@ -87,10 +87,10 @@
 	padding: 24px 0 60px;
 }
 .vd .banner {
-	border: 1px solid #33453a;
+	border: 1px solid light-dark(#b7deca, #33453a);
 	position: relative;
 	overflow: hidden;
-	background: linear-gradient(115deg, #1b1e20, #1b2c24);
+	background: linear-gradient(115deg, light-dark(#f9fcfb, #1b1e20), light-dark(#def5e8, #1b2c24));
 	border-radius: 18px;
 	padding: 32px;
 }
@@ -112,7 +112,7 @@
 .vd p,
 .vd small,
 .vd h3 {
-	color: #aeb2b6;
+	color: light-dark(#52635e, #aeb2b6);
 	font-size: 13px;
 }
 .vd small {
@@ -130,8 +130,8 @@
 }
 .vd input:not([type="checkbox"]),
 .vd select {
-	background: #222326;
-	border: 1px solid #303235;
+	background: light-dark(#f1f4f6, #222326);
+	border: 1px solid light-dark(#d9e1e4, #303235);
 	min-width: 0;
 	max-width: 100%;
 	border-radius: 9px;
@@ -141,7 +141,7 @@
 .vd .new {
 	background: var(--mint);
 	border-radius: 9px;
-	color: #09251e;
+	color: light-dark(white, #09251e);
 	font-weight: 600;
 	padding: 11px 15px;
 	font-size: 13px;
@@ -192,19 +192,19 @@
 }
 .vd .metrics svg.lucide {
 	color: var(--mint);
-	background: #1b2c24;
+	background: light-dark(#def5e8, #1b2c24);
 	padding: 7px;
 	width: 32px;
 	height: 32px;
 	border-radius: 9px;
 }
 .vd .metrics section:nth-child(3) svg {
-	color: #f38d91;
-	background: #362426;
+	color: light-dark(#b72543, #f38d91);
+	background: light-dark(#ffe6ea, #362426);
 }
 .vd .metrics section:last-child svg {
-	color: #86a9db;
-	background: #243040;
+	color: light-dark(#3464a5, #86a9db);
+	background: light-dark(#e4efff, #243040);
 }
 .vd-between {
 	justify-content: space-between;
@@ -232,7 +232,7 @@ summary {
 }
 .vd .legend,
 .neg {
-	color: #f38d91;
+	color: light-dark(#b72543, #f38d91);
 }
 .plot {
 	display: flex;
@@ -240,7 +240,7 @@ summary {
 	margin: 16px 0 8px;
 	background: repeating-linear-gradient(
 		to bottom,
-		#303235 0 1px,
+		light-dark(#d9e1e4, #303235) 0 1px,
 		transparent 1px 44px
 	);
 	overflow-x: auto;
@@ -332,7 +332,9 @@ summary {
 }
 .vd .entry {
 	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: 10px;
+	grid-template-columns: auto minmax(0, 1fr) auto;
 	width: 100%;
 	text-align: left;
 	padding: 15px 0;
@@ -346,12 +348,7 @@ summary {
 .entry b {
 	font-weight: 500;
 }
-.entry > svg {
-	color: #909aaa;
-}
-.entry:hover {
-	background: #292a2d;
-}
+
 .filters,
 .ledger section > p,
 .empty {
@@ -362,7 +359,7 @@ summary {
 	margin: 12px 0;
 	background: repeating-linear-gradient(
 		to top,
-		#303235 0 1px,
+		light-dark(#d9e1e4, #303235) 0 1px,
 		transparent 1px 33%
 	);
 }
@@ -386,7 +383,7 @@ summary {
 		position: fixed;
 		inset: 0;
 		z-index: 9;
-		background: #05070bbb;
+		background: light-dark(#132a2366, #05070bbb);
 	}
 	.vd .workspace {
 		margin: 0;
@@ -474,18 +471,12 @@ summary {
 	padding: 9px 0;
 	overflow-wrap: anywhere;
 }
-.vt-summary button,
 .vt-editor button {
 	min-width: 36px;
 	min-height: 40px;
 	justify-content: center;
 }
-.vt-summary button span {
-	width: 18px;
-	height: 18px;
-	border: 1px solid #98a4bc;
-	border-radius: 6px;
-}
+
 .vt-summary small {
 	display: block;
 }
@@ -493,8 +484,9 @@ summary {
 	color: var(--mint);
 }
 .vd .vt-columns section {
+	min-height: 195px;
 	padding: 14px;
-	background: #1b1c1f;
+	background: light-dark(#ffffff, #1b1c1f);
 	min-width: 0;
 }
 .vt-columns h2 {
@@ -509,18 +501,18 @@ summary {
 	background: #a0aec7;
 }
 .vt-columns section:nth-child(2) h2:before {
-	background: #86a9db;
+	background: light-dark(#3464a5, #86a9db);
 }
 .vt-columns section:last-child h2:before {
 	background: var(--mint);
 }
 .vt-columns article,
 .vt-ghost {
-	background: #222326;
+	background: light-dark(#f1f4f6, #222326);
 	border-radius: 12px;
 	margin: 10px 0;
 	position: relative;
-	border: 1px solid #303235;
+	border: 1px solid light-dark(#d9e1e4, #303235);
 	box-shadow: 0 4px 8px #070a101f;
 }
 .vd .vt-card {
@@ -542,7 +534,7 @@ summary {
 	position: absolute;
 	top: 2px;
 	right: 2px;
-	color: #b3bed2;
+	color: light-dark(#52635e, #b3bed2);
 	cursor: grab;
 	touch-action: none;
 	width: 44px;
@@ -565,11 +557,11 @@ summary {
 	border-color: #819ccc;
 }
 .vt-columns .insert {
-	box-shadow: 0 -4px #86a9db;
+	box-shadow: 0 -4px light-dark(#3464a5, #86a9db);
 }
 .vt-add {
 	padding: 12px;
-	color: #c3c6c9;
+	color: light-dark(#52635e, #c3c6c9);
 	width: 100%;
 }
 .priority {
@@ -579,30 +571,30 @@ summary {
 	font-weight: 500;
 }
 .p0 {
-	background: #243040;
-	color: #bbd6ff;
+	background: light-dark(#e4efff, #243040);
+	color: light-dark(#275a9b, #bbd6ff);
 }
 .p1 {
-	background: #514229;
-	color: #ffdc92;
+	background: light-dark(#fff1ce, #514229);
+	color: light-dark(#885509, #ffdc92);
 }
 .p2 {
-	background: #362426;
-	color: #ffb9be;
+	background: light-dark(#ffe6ea, #362426);
+	color: light-dark(#ad243e, #ffb9be);
 }
 .vt-editor {
 	margin: auto;
 	padding: 22px;
 	width: min(460px, 94vw);
 	max-height: 90dvh;
-	background: #1b1c1f;
-	color: #f1f2f3;
-	border: 1px solid #303235;
+	background: light-dark(#ffffff, #1b1c1f);
+	color: light-dark(#17241f, #f1f2f3);
+	border: 1px solid light-dark(#d9e1e4, #303235);
 	border-radius: 18px;
 	overflow: auto;
 }
 .vt-editor::backdrop {
-	background: #060913bb;
+	background: light-dark(#132a2366, #060913bb);
 }
 .vt-editor[open],
 .vt-editor label {
@@ -617,8 +609,8 @@ summary {
 .vt-editor select {
 	width: 100%;
 	min-width: 0;
-	background: #0e0f11;
-	border: 1px solid #424448;
+	background: light-dark(#f4f6f7, #0e0f11);
+	border: 1px solid light-dark(#c8d2d6, #424448);
 	padding: 10px;
 	border-radius: 9px;
 	font-size: 16px;
@@ -641,11 +633,11 @@ summary {
 }
 .edit-item label:has(:checked) {
 	text-decoration: line-through;
-	color: #b4bfd3;
+	color: light-dark(#52635e, #b4bfd3);
 }
 .vd .vt-save {
 	background: var(--mint);
-	color: #10251e;
+	color: light-dark(white, #10251e);
 	padding: 0 22px;
 	border-radius: 10px;
 	margin-left: auto;

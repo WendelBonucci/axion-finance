@@ -27,9 +27,14 @@ export function bankColor(name: string) {
 	);
 	return "hsl(" + hash + " 78% 74%)";
 }
+function bankInk(name: string) {
+	const color = bankColor(name);
+	return `light-dark(color-mix(in srgb, ${color} 46%, #10191e), ${color})`;
+}
+
 export function Bank({ name = "Sem conta" }: { name?: string }) {
 	return (
-		<span className="bank-tag" style={{ color: bankColor(name) }}>
+		<span className="bank-tag" style={{ color: bankInk(name) }}>
 			{name}
 		</span>
 	);
@@ -48,7 +53,7 @@ export function AccountSelect({
 	return (
 		<span
 			className="bank-choice"
-			style={{ color: bankColor(current || "Sem conta") }}
+			style={{ color: bankInk(current || "Sem conta") }}
 		>
 			<select
 				name={filter ? undefined : "account"}
@@ -57,7 +62,7 @@ export function AccountSelect({
 			>
 				<option value="">{filter ? "Todas as contas" : "Sem conta"}</option>
 				{(filter ? [...accounts, "Sem conta"] : accounts).map((a) => (
-					<option value={a} style={{ color: bankColor(a) }} key={a}>
+					<option value={a} style={{ color: bankInk(a) }} key={a}>
 						{a}
 					</option>
 				))}

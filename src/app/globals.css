@@ -212,3 +212,40 @@
   background: var(--primary);
 }
 
+
+.vd header .vt-theme, .vt-access > .vt-theme {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+	border: 1px solid var(--border);
+	background: var(--card);
+	color: var(--mint);
+	cursor: pointer;
+}
+.vt-theme svg { width: 18px; height: 18px; }
+.dark .to-dark, html:not(.dark) .to-light { display: none; }
+.vt-access > .vt-theme { position: absolute; top: 16px; right: 16px; z-index: 3; }
+@media (max-width: 540px) {
+	.vd .workspace header small { display: none; }
+	.vd header .vt-theme { margin-left: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	:where(body, .vd, .vt-access, .vd *, .vt-access *, dialog) {
+		transition: background-color 180ms ease, color 160ms ease, border-color 160ms ease,
+			box-shadow 150ms ease, filter 150ms ease, opacity 140ms ease, translate 150ms ease;
+	}
+	.vd main, .vd .bill-list, .vt-columns article, .vt-panel form, dialog[open] {
+		animation: vt-enter 190ms ease-out;
+	}
+	.vd :is(.new, .vt-save, .vt-theme, .vt-add):hover, .vt-access .vt-theme:hover {
+		translate: 0 -1px;
+	}
+	.vd .groups button:active, .vt-theme:active { translate: 0 1px; }
+	@keyframes vt-enter {
+		from { opacity: 0; translate: 0 4px; }
+		to { opacity: 1; translate: 0 0; }
+	}
+}

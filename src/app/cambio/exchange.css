@@ -33,7 +33,7 @@
 .converter button {
 	display: grid;
 	place-items: center;
-	background: #ffffff0c;
+	background: light-dark(#192b380c, #ffffff0c);
 	width: 38px;
 	height: 38px;
 	border-radius: 12px;
@@ -49,7 +49,7 @@
 }
 .rate span {
 	border-radius: 20px;
-	background: #ffffff09;
+	background: light-dark(#192b3809, #ffffff09);
 	padding: 5px 10px;
 }
 .bounds,
@@ -57,7 +57,7 @@
 	margin-top: 16px;
 	padding-top: 14px;
 	border-top: 1px solid var(--border);
-	color: #aeb2b6;
+	color: light-dark(#52635e, #aeb2b6);
 	font-size: 12px;
 }
 .bounds span {
@@ -66,7 +66,7 @@
 .bounds b,
 .fx-row b {
 	display: block;
-	color: #f1f2f3;
+	color: light-dark(#17241f, #f1f2f3);
 	font-weight: 500;
 }
 .bounds b {
@@ -76,7 +76,7 @@
 .ranges {
 	gap: 2px;
 	font-size: 12px;
-	color: #aeb2b6;
+	color: light-dark(#52635e, #aeb2b6);
 	margin: 8px 0;
 }
 .ranges button {
@@ -85,7 +85,7 @@
 }
 .ranges button[aria-pressed="true"],
 .vd .converter button {
-	background: #1b2c24;
+	background: light-dark(#def5e8, #1b2c24);
 	color: var(--mint);
 }
 .fx-chart {
@@ -97,8 +97,8 @@
 	height: 100%;
 }
 .converter > div {
-	background: #151618;
-	border: 1px solid #303235;
+	background: light-dark(#fafbfc, #151618);
+	border: 1px solid light-dark(#d9e1e4, #303235);
 	border-radius: 12px;
 	padding: 8px;
 	flex-wrap: nowrap;
@@ -125,7 +125,7 @@
 	margin: 18px 0 6px;
 }
 .converter label {
-	color: #c3c6c9;
+	color: light-dark(#52635e, #c3c6c9);
 	font-size: 13px;
 }
 .fx-row {

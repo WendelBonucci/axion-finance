@@ -1,4 +1,5 @@
 "use client";
+import ThemeToggle from "../ThemeToggle";
 import { AccountSelect } from "../financeiro/Bank";
 import Link from "next/link";
 import { useState, useEffect } from "react";
@@ -122,7 +123,7 @@ export default function Dashboard({
 			window.removeEventListener("pageshow", read);
 		};
 	}, []);
-	if (!today) return <main>Carregando…</main>;
+	if (!today) return <main key={current}>Carregando…</main>;
 	const entries = realized(
 		finance && account
 			? all.filter((e) => (e.account || "Sem conta") === account)
@@ -246,6 +247,7 @@ export default function Dashboard({
 					<small>
 						{exchange ? "USD · EUR · BRL" : "Dados locais · sem sincronização"}
 					</small>
+					<ThemeToggle />
 				</header>
 				<main>
 					{bills ? (
@@ -331,7 +333,7 @@ export default function Dashboard({
 									max="2999-12"
 									onChange={(e) => change(e.target.value)}
 								/>
-								{!board && (
+								{finance && (
 									<button
 										className="new"
 										disabled={locked}
@@ -451,7 +453,7 @@ export default function Dashboard({
 												max === 1 &&
 												!series.some((s) => s.rows.length) && (
 													<small>
-														Adicione lançamentos para preencher o gráfico.
+														Sem lançamentos no período.
 													</small>
 												)}
 										</section>
@@ -472,11 +474,9 @@ export default function Dashboard({
 										{!finance && (
 											<Entries
 												key={`entries-${month}`}
-												full={false}
 												rows={rows}
 												format={format}
 												month={month}
-												edit={edit}
 											/>
 										)}
 										{!finance && (
@@ -529,7 +529,7 @@ export default function Dashboard({
 									</div>
 								</>
 							)}
-							{editing && (
+							{finance && editing && (
 								<Editor
 									entry={
 										editing.id

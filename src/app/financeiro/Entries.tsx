@@ -5,7 +5,6 @@ import {
 	ArrowDownLeft,
 	ArrowUpRight,
 	X,
-	Pencil,
 	Trash2,
 	ArrowLeftRight,
 } from "lucide-react";
@@ -147,84 +146,24 @@ export function Editor({
 		</dialog>
 	);
 }
-export function Entries({
-	rows,
-	month,
-	full,
-	edit,
-	format,
-}: {
+export function Entries({ rows, month, format }: {
 	rows: Entry[];
 	month: number;
-	full: boolean;
-	edit: (e: Entry) => void;
 	format: (v: number) => string;
 }) {
-	const [query, search] = useState(""),
-		[cat, filter] = useState(""),
-		[type, choose] = useState(0);
-	const list = full
-		? rows.filter(
-				(e) =>
-					(!cat || cat === e.category) &&
-					(!type || type * e.cents > 0) &&
-					e.title.toLowerCase().includes(query.trim().toLowerCase()),
-			)
-		: rows.slice(0, 5);
 	return (
 		<section>
 			<div className="vd-between">
-				<h2>
-					<ArrowLeftRight />
-					{full ? "Movimentações" : "Últimas movimentações"}
-				</h2>
-				{!full && (
-					<Link href={"/financeiro?mes=" + month}>
-						Ver todas <ArrowUpRight />
-					</Link>
-				)}
+				<h2><ArrowLeftRight /> Últimas movimentações</h2>
+				<Link href={"/financeiro?mes=" + month}>
+					Ver todas <ArrowUpRight />
+				</Link>
 			</div>
-			{full && (
-				<div className="filters">
-					<input
-						type="search"
-						placeholder="Buscar descrição"
-						aria-label="Buscar descrição"
-						value={query}
-						onChange={(e) => search(e.target.value)}
-					/>
-					<select
-						aria-label="Tipo"
-						value={type}
-						onChange={(e) => choose(+e.target.value)}
-					>
-						<option value={0}>Todos os tipos</option>
-						<option value={1}>Entradas</option>
-						<option value={-1}>Saídas</option>
-					</select>
-					<select
-						aria-label="Categoria"
-						value={cat}
-						onChange={(e) => filter(e.target.value)}
-					>
-						<option value="">Todas as categorias</option>
-						{[...new Set([...rows.map((e) => e.category), cat])]
-							.filter(Boolean)
-							.map((c) => (
-								<option key={c}>{c}</option>
-							))}
-					</select>
-				</div>
-			)}
-			{list.length === 0 ? (
-				<p className="empty">
-					{rows.length
-						? "Nenhum resultado para os filtros."
-						: "Nenhum lançamento neste mês."}
-				</p>
+			{rows.length === 0 ? (
+				<p className="empty">Nenhum lançamento neste mês.</p>
 			) : (
-				list.map((e) => (
-					<button key={e.id} className="entry" onClick={() => edit(e)}>
+				rows.slice(0, 5).map((e) => (
+					<div key={e.id} className="entry">
 						<span className={e.cents > 0 ? "pos" : "neg"}>
 							{e.cents > 0 ? <ArrowDownLeft /> : <ArrowUpRight />}
 						</span>
@@ -236,15 +175,8 @@ export function Entries({
 							</small>
 						</span>
 						<b className={e.cents > 0 ? "pos" : "neg"}>{format(e.cents)}</b>
-						<Pencil />
-					</button>
+					</div>
 				))
-			)}
-			{full && (
-				<p>
-					{list.length} movimentações · Resultado filtrado{" "}
-					{format(list.reduce((n, e) => n + e.cents, 0))}
-				</p>
 			)}
 		</section>
 	);

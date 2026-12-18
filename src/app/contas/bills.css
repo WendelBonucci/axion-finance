@@ -42,7 +42,7 @@
 	margin-top: 5px;
 }
 .bill-head {
-	color: #acb4b2;
+	color: light-dark(#52635e, #acb4b2);
 	font-size: 12px;
 }
 .bill-state {
@@ -53,21 +53,21 @@
 	font-size: 12px;
 }
 .s0 {
-	color: #e7be77;
+	color: light-dark(#895904, #e7be77);
 }
 .s1 {
-	color: #f38d91;
+	color: light-dark(#b72543, #f38d91);
 }
 .s2,
 .bills .metrics section:last-child svg {
 	color: var(--mint);
 }
 .bills .metrics section:last-child svg {
-	background: #1b2c24;
+	background: light-dark(#def5e8, #1b2c24);
 }
 .bills .metrics section:nth-child(2) svg {
-	color: #e7be77;
-	background: #372f21;
+	color: light-dark(#895904, #e7be77);
+	background: light-dark(#fff1ce, #372f21);
 }
 .bill-actions {
 	gap: 4px;
@@ -79,17 +79,17 @@
 }
 .bill-actions button:first-child {
 	padding: 0 9px;
-	background: #1b2c24;
+	background: light-dark(#def5e8, #1b2c24);
 	border-radius: 9px;
 	gap: 5px;
 }
 .bill-actions button:last-child:hover {
-	color: #f38d91;
+	color: light-dark(#b72543, #f38d91);
 }
 .bill-empty {
 	padding: 42px 12px;
 	text-align: center;
-	border: 1px dashed #383a40;
+	border: 1px dashed light-dark(#cbd5db, #383a40);
 	border-radius: 12px;
 }
 .bills .vt-save {

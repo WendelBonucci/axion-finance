@@ -6,15 +6,15 @@ dialog.popup {
 	width: min(400px, calc(100vw - 32px));
 	max-height: 90dvh;
 	overflow: auto;
-	background: #1b1d1e;
-	color: #f4f6f5;
-	border: 1px solid #373a3c;
+	background: light-dark(#ffffff, #1b1d1e);
+	color: light-dark(#17241f, #f4f6f5);
+	border: 1px solid light-dark(#d5dfe2, #373a3c);
 	border-radius: 16px;
 	padding: clamp(18px, 5vw, 24px);
 	box-shadow: 0 24px 80px #0007;
 }
 .popup[data-undo="true"] { --accent: #64dcaa; }
-.popup::backdrop { background: #050807b8; backdrop-filter: blur(4px); }
+.popup::backdrop { background: light-dark(#1c302b66, #050807b8); backdrop-filter: blur(4px); }
 .top, .actions { display: flex; justify-content: space-between; gap: 10px; }
 .popup button, .top span {
 	display: grid; place-items: center; border-radius: 9px;
@@ -23,12 +23,12 @@ dialog.popup {
 .top svg { width: 19px; height: 19px; }
 .popup button { cursor: pointer; transition: background .15s; }
 .popup button:focus-visible { outline: 2px solid #60d69e; outline-offset: 3px; }
-.top button { width: 34px; height: 34px; color: #b5bbb8; }
+.top button { width: 34px; height: 34px; color: light-dark(#52635e, #b5bbb8); }
 .popup h2 { font-size: 18px; font-weight: 600; margin: 18px 0 8px; }
-.popup p { color: #bdc4c0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.popup strong { display: block; color: #eff3f1; font-weight: 500; margin-bottom: 4px; }
+.popup p { color: light-dark(#52635e, #bdc4c0); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.popup strong { display: block; color: light-dark(#17241f, #eff3f1); font-weight: 500; margin-bottom: 4px; }
 .actions { margin-top: 24px; }
-.actions button { flex: 1; min-height: 42px; font-size: 13px; font-weight: 600; background: #292c2d; }
-.top button:hover, .actions button:hover { background: #363a3b; }
+.actions button { flex: 1; min-height: 42px; font-size: 13px; font-weight: 600; background: light-dark(#edf1f3, #292c2d); }
+.top button:hover, .actions button:hover { background: light-dark(#dfe8e9, #363a3b); }
 .actions button:last-child { background: var(--accent); color: #171919; }
 .actions button:last-child:hover { filter: brightness(1.08); }

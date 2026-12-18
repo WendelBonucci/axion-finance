@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import ThemeToggle from "./ThemeToggle";
 import Landscape from "./Landscape";
 import "./access.css";
 
@@ -20,6 +21,7 @@ export default function Home() {
 
 	return (
 		<main className="vt-access">
+			<ThemeToggle />
 			<section className="vt-art">
 				<div className="vt-brand">
 					<span aria-hidden="true" />

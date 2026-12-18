@@ -304,38 +304,52 @@ export default function Tasks({
 			window.removeEventListener("storage", read);
 			window.removeEventListener("pageshow", read);
 		};
-	}, [key, month]);
+	}, [key, month, board, base, active]);
 	function commit(next: Task[]) {
 		set(next);
 		edit(null);
 		try {
-			if (board) localStorage.setItem(key, JSON.stringify(next));
-			else {
-				const changed = next.find(
-					(t) => tasks.find((old) => old.id === t.id)?.status !== t.status,
-				);
-				if (!changed) return;
-				const split = changed.id.lastIndexOf("|");
-				const origin = split < 0 ? base : changed.id.slice(0, split);
-				const id = changed.id.slice(split + 1);
-				const saved =
-					JSON.parse(localStorage.getItem(origin) || "null") ||
-					seed(
-						JSON.parse(
-							localStorage.getItem("vt-demo-tasks-" + month) || "null",
-						),
-					);
-				localStorage.setItem(
-					origin,
-					JSON.stringify(reorder(saved, id, changed.status)),
-				);
-			}
+			localStorage.setItem(key, JSON.stringify(next));
 		} catch {
 			warn(true);
 		}
 	}
-	function point(e: PointerEvent) {
-		if (!drag) return;
+	const start = useRef<{ id: string; x: number; y: number; pointer: number } | null>(null);
+	const moved = useRef(false);
+
+	function dragHandlers(id: string, handle = false) {
+		return {
+			onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+				if (!e.isPrimary || e.button !== 0) return;
+				moved.current = false;
+				if (!handle && e.pointerType !== "mouse") return;
+				start.current = { id, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+				e.currentTarget.setPointerCapture(e.pointerId);
+			},
+			onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+				const origin = start.current;
+				if (!origin || origin.pointer !== e.pointerId) return;
+				if (!moved.current && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 6) return;
+				moved.current = true;
+				show(destination(e, origin.id));
+			},
+			onPointerUp(e: PointerEvent<HTMLButtonElement>) {
+				if (start.current?.pointer !== e.pointerId) return;
+				start.current = null;
+				show(null);
+				if (!moved.current) return;
+				const { status, before } = destination(e, id);
+				if (status >= 0) commit(reorder(tasks, id, status, before));
+			},
+			onLostPointerCapture(e: PointerEvent<HTMLButtonElement>) {
+				if (start.current?.pointer !== e.pointerId) return;
+				start.current = null;
+				show(null);
+			},
+		};
+	}
+
+	function destination(e: PointerEvent, id: string) {
 		const x = e.clientX,
 			y = e.clientY;
 		const col = document
@@ -345,15 +359,15 @@ export default function Tasks({
 			col?.querySelectorAll<HTMLElement>("[data-task]") || [],
 		).find((el) => {
 			const r = el.getBoundingClientRect();
-			return el.dataset.task !== drag.id && y < r.top + r.height / 2;
+			return el.dataset.task !== id && y < r.top + r.height / 2;
 		})?.dataset.task;
-		show({
-			...drag,
+		return {
+			id,
 			x,
 			y,
 			status: col ? Number(col.dataset.column) : -1,
 			before,
-		});
+		};
 	}
 	useEffect(() => {
 		if (!drag) return;
@@ -416,16 +430,7 @@ export default function Tasks({
 						.sort((a, b) => Number(a.status === 2) - Number(b.status === 2))
 						.map((t) => (
 							<div className="vt-summary" key={t.id}>
-								<button
-									aria-label={
-										(t.status === 2 ? "Reabrir " : "Concluir ") + t.title
-									}
-									onClick={() =>
-										commit(reorder(tasks, t.id, t.status === 2 ? 1 : 2))
-									}
-								>
-									{t.status === 2 ? <Check /> : <span />}
-								</button>
+								{t.status === 2 && <Check aria-hidden="true" />}
 								<div>
 									{t.title}
 									<small>
@@ -446,7 +451,7 @@ export default function Tasks({
 	return (
 		<>
 			<p>
-				{done} de {tasks.length} concluídas · Salvas neste navegador
+				{done} de {tasks.length} concluídas · Salvas neste navegador · Arraste os cartões para mudar de etapa
 			</p>
 			{note}
 			<div className="filterrow">
@@ -539,23 +544,7 @@ export default function Tasks({
 									<button
 										className="vt-grip"
 										aria-label={"Mover " + t.title + " com setas"}
-										onPointerDown={(e) => {
-											e.currentTarget.setPointerCapture(e.pointerId);
-											show({
-												id: t.id,
-												x: e.clientX,
-												y: e.clientY,
-												status,
-												before: t.id,
-											});
-										}}
-										onPointerMove={point}
-										onPointerCancel={() => show(null)}
-										onPointerUp={() => {
-											if (drag && drag.status >= 0)
-												commit(reorder(tasks, t.id, drag.status, drag.before));
-											show(null);
-										}}
+										{...dragHandlers(t.id, true)}
 										onKeyDown={(e) => {
 											if (
 												![
@@ -579,7 +568,11 @@ export default function Tasks({
 									>
 										<GripVertical />
 									</button>
-									<button className="vt-card" onClick={() => edit(t)}>
+									<button className="vt-card" {...dragHandlers(t.id)}
+										onClick={(e) => {
+											if (!e.detail || !moved.current) edit(t);
+											moved.current = false;
+										}}>
 										<span className={"priority p" + t.priority}>
 											{priorities[t.priority]}
 										</span>
