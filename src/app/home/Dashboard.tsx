@@ -1,210 +1,417 @@
 "use client";
-
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import {
-	ArrowDownLeft,
-	ArrowUpRight,
-	CalendarDays,
-	ChevronLeft,
-	ChevronRight,
+	Wallet,
+	TrendingUp,
+	TrendingDown,
+	Scale,
 	Columns3,
+	LayoutDashboard,
+	PanelLeft,
+	LogOut,
 	Eye,
 	EyeOff,
-	LayoutDashboard,
-	LogOut,
-	ReceiptText,
+	Plus,
+	ChartNoAxesColumn,
+	ChartLine,
+	CalendarDays,
 } from "lucide-react";
 import Tasks from "./Tasks";
+import Landscape from "../Landscape";
+import { Entries, Editor } from "../financeiro/Entries";
+import { type Entry, period, totals } from "../financeiro/ledger";
 import "./dashboard.css";
 
-const money = new Intl.NumberFormat("pt-BR", {
+const storage = "valtrenza-ledger-v1";
+const reais = new Intl.NumberFormat("pt-BR", {
 	style: "currency",
 	currency: "BRL",
 });
-export default function Dashboard({ board = false }: { board?: boolean }) {
-	const [month, setMonth] = useState<number | null>(null);
-	const [hidden, setHidden] = useState(false);
+const links = [
+	["/home", "Visão geral", LayoutDashboard],
+	["/financeiro", "Financeiro", Wallet],
+	["/tarefas", "Atividades", Columns3],
+] as const;
+export default function Dashboard({
+	board = false,
+	finance = false,
+}: {
+	board?: boolean;
+	finance?: boolean;
+}) {
+	const [today, init] = useState<Date>();
+	const [month, setMonth] = useState(0);
+	const [menu, toggle] = useState(false);
+	const [hidden, hide] = useState(false);
+	const [range, span] = useState(6);
+	const [entries, set] = useState<Entry[]>([]);
+	const [editing, edit] = useState<Entry | null>(null);
+	const [error, warn] = useState("");
+	const [locked, lock] = useState(true);
 	useEffect(() => {
-		const today = new Date();
-		const requested = Number(new URLSearchParams(location.search).get("mes"));
+		const now = new Date();
+		init(now);
+		const q = Number(new URLSearchParams(location.search).get("mes"));
 		setMonth(
-			Number.isInteger(requested) && requested >= 22800 && requested <= 35999
-				? requested
-				: today.getFullYear() * 12 + today.getMonth(),
+			Number.isInteger(q) && q >= 22800 && q < 36000
+				? q
+				: now.getFullYear() * 12 + now.getMonth(),
 		);
-		try {
-			setHidden(sessionStorage.getItem("vt-hide") === "yes");
-		} catch {}
+		function read() {
+			try {
+				const data = JSON.parse(localStorage.getItem(storage) || "[]");
+				if (
+					!Array.isArray(data) ||
+					!data.every(
+						(e) =>
+							Number.isSafeInteger(e.cents) &&
+							["date", "title", "category", "id"].every(
+								(k) => typeof e[k] === "string",
+							),
+					)
+				)
+					throw Error();
+				set(data);
+				lock(false);
+				warn("");
+			} catch {
+				lock(true);
+				warn(
+					"Não foi possível ler os lançamentos. Gravação bloqueada para preservar os dados.",
+				);
+			}
+		}
+		read();
+		window.addEventListener("storage", read);
+		window.addEventListener("pageshow", read);
+		return () => {
+			window.removeEventListener("storage", read);
+			window.removeEventListener("pageshow", read);
+		};
 	}, []);
-	if (month === null) return <main className="vt-loading">Carregando…</main>;
-	const year = Math.floor(month / 12);
-	const m = month % 12;
-	const date = new Date(year, m, 1);
-	const period = date.toLocaleDateString("pt-BR", {
-		month: "long",
-		year: "numeric",
-	});
-	const last = new Date(year, m + 1, 0).getDate();
-	const weeks = [0, 1, 2, 3].map((i) => [
-		1800 + ((month * 73 + i * 1253) % 2100),
-		760 + ((month * 47 + i * 773) % 1680),
-	]);
-	const sum = (i: number) => weeks.reduce((n, w) => n + w[i], 0);
-	const income = sum(0),
-		expense = sum(1);
-	const cards = [
-		{
-			label: "Faturamento",
-			value: income + 650 + (month % 7) * 125,
-			icon: ReceiptText,
-			style: "billed",
-			hint: "Total faturado, inclusive a receber",
-		},
-		{
-			label: "Receitas",
-			value: income,
-			icon: ArrowDownLeft,
-			style: "in",
-			hint: "Entradas recebidas",
-		},
-		{
-			label: "Despesas",
-			value: expense,
-			icon: ArrowUpRight,
-			style: "out",
-			hint: "Saídas pagas",
-		},
-	];
-	const format = (value: number) => (hidden ? "R$ •••••" : money.format(value));
-	function step(value: number) {
-		setMonth(value);
-		window.history.replaceState(null, "", "?mes=" + value);
+	if (!today) return <main>Carregando…</main>;
+	const current = board ? 2 : finance ? 1 : 0;
+	function change(value: string) {
+		const [year, m] = value.split("-").map(Number);
+		if (year < 1900 || year > 2999 || !m) return;
+		const id = year * 12 + m - 1;
+		setMonth(id);
+		history.replaceState(null, "", "?mes=" + id);
 	}
-	const home = "/home?mes=" + month,
-		kanban = "/tarefas?mes=" + month;
+	function save(e: Entry, remove = false) {
+		if (locked) return;
+		const next = entries.filter((v) => v.id !== e.id);
+		if (!remove) next.unshift(e);
+		try {
+			if (JSON.stringify(entries) !== (localStorage.getItem(storage) || "[]"))
+				throw Error();
+			localStorage.setItem(storage, JSON.stringify(next));
+			set(next);
+			warn("");
+			if (!remove) change(e.date);
+		} catch {
+			warn(
+				"Alteração não salva. Confira o armazenamento e recarregue a página.",
+			);
+		}
+		edit(null);
+	}
+	const format = (value: number) =>
+		hidden ? "R$ ••••" : reais.format(value / 100);
+	const summary = totals(entries, month);
+	const { balance, revenue, expense, result, count, rows } = summary;
+	const metrics = [
+		["Saldo total", balance, "Acumulado até o mês", Wallet],
+		["Receitas", revenue, count + " entradas", TrendingUp],
+		["Despesas", expense, rows.length - count + " saídas", TrendingDown],
+		["Resultado mensal", result, "Receitas menos despesas", Scale],
+	] as const;
+	const series = Array.from({ length: range }, (_, i) => {
+		const id = month - range + i + 1;
+		return {
+			...totals(entries, id),
+			name: new Date(Math.floor(id / 12), id % 12, 1)
+				.toLocaleString("pt-BR", { month: "short" })
+				.replace(".", ""),
+		};
+	});
+	const max = Math.max(1, ...series.flatMap((s) => [s.revenue, s.expense]));
+	const balances = series.map((s) => s.balance),
+		low = Math.min(0, ...balances),
+		high = Math.max(0, ...balances);
+	const points = balances.map((n, i) => [
+		(i * 480) / (range - 1),
+		138 - (128 * (n - low)) / (high - low || 1),
+	]);
 	return (
-		<div className="vd">
-			<header>
-				<div className="vd-wrap vd-nav">
-					<Link className="vd-logo" href={home}>
-						<i />
-						Valtrenza
-					</Link>
-					<nav>
-						<Link aria-current={!board ? "page" : undefined} href={home}>
-							<LayoutDashboard />
-							Visão geral
-						</Link>
-						<Link aria-current={board ? "page" : undefined} href={kanban}>
-							<Columns3 />
-							Tarefas
-						</Link>
-					</nav>
-					<Link className="vd-exit" href="/">
-						<LogOut />
-						Sair da prévia
-					</Link>
-				</div>
-			</header>
-			<main className="vd-wrap">
-				<div className="vd-top">
-					<div>
-						<h1>{board ? "Quadro de tarefas" : "Visão geral"}</h1>
-						<p>Demonstração com dados fictícios</p>
-					</div>
-					<div className="vd-period">
-						<button
-							disabled={month <= 22800}
-							aria-label="Mês anterior"
-							onClick={() => step(month - 1)}
+		<div className={"vd " + (menu ? "expanded" : "")}>
+			{menu && (
+				<button
+					className="shade"
+					aria-label="Fechar menu"
+					onClick={() => toggle(false)}
+				/>
+			)}
+			<aside>
+				<Link className="brand" href="/home">
+					<i />
+					Valtrenza
+				</Link>
+				<nav>
+					{links.map(([href, label, Icon], i) => (
+						<Link
+							key={href}
+							href={href + "?mes=" + month}
+							aria-current={current === i ? "page" : undefined}
+							onClick={() => toggle(false)}
 						>
-							<ChevronLeft />
-						</button>
-						<span aria-live="polite">
+							<Icon />
+							{label}
+						</Link>
+					))}
+				</nav>
+				<Link className="exit" href="/">
+					<LogOut />
+					Sair da prévia
+				</Link>
+			</aside>
+			<div className="workspace">
+				<header>
+					<button aria-label="Alternar menu" onClick={() => toggle(!menu)}>
+						<PanelLeft />
+					</button>
+					{links[current][1]}
+					<small>Dados locais · sem sincronização</small>
+				</header>
+				<main>
+					<div className="banner">
+						<Landscape />
+						<small>
 							<CalendarDays />
-							{period}
-						</span>
-						<button
-							disabled={month >= 35999}
-							aria-label="Próximo mês"
-							onClick={() => step(month + 1)}
-						>
-							<ChevronRight />
-						</button>
+							{today.toLocaleDateString("pt-BR", { dateStyle: "full" })}
+						</small>
+						<h1>{links[current][1]}</h1>
+						<p>
+							{board
+								? "Organize prioridades e acompanhe prazos."
+								: finance
+									? "Gerencie entradas, saídas e categorias."
+									: "Suas finanças e atividades do mês."}
+						</p>
 					</div>
-				</div>
-				{board ? (
-					<Tasks key={month} board month={month} last={last} />
-				) : (
-					<>
-						<section className="vd-hero">
-							<h2>
-								Resultado do mês{" "}
-								<button
-									aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
-									onClick={() => {
-										setHidden(!hidden);
-										sessionStorage.setItem("vt-hide", hidden ? "no" : "yes");
-									}}
-								>
-									{hidden ? <EyeOff /> : <Eye />}
-								</button>
-							</h2>
-							<strong>{format(income - expense)}</strong>
-							<p>Receitas menos despesas</p>
-						</section>
-						<div className="vd-grid">
-							{cards.map((c) => (
-								<section key={c.label} className={c.style}>
-									<h2>
-										<c.icon />
-										{c.label}
-									</h2>
-									<strong>{format(c.value)}</strong>
-									<p>{c.hint}</p>
-								</section>
-							))}
-						</div>
-						<div className="vd-grid vd-bottom">
-							<section>
-								<h2>Fluxo de caixa</h2>
-								<div className="vd-legend">
-									<span>Receitas</span>
-									<span>Despesas</span>
-								</div>
-								{hidden ? (
-									<p>Valores ocultos</p>
-								) : (
-									<div className="vd-chart">
-										{weeks.map((w, i) => (
-											<div key={i}>
-												<div className="vd-bars">
-													{w.map((v, j) => (
-														<div key={j} style={{ height: v / 42 + "%" }}>
-															<small
-																aria-label={
-																	cards[j + 1].label + " " + money.format(v)
-																}
-															>
-																{v.toLocaleString("pt-BR")}
-															</small>
+					<div className="tools">
+						<h2>{board ? "Quadro mensal" : "Resumo financeiro"}</h2>
+						{!board && (
+							<button
+								aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
+								onClick={() => hide(!hidden)}
+							>
+								{hidden ? <EyeOff /> : <Eye />}
+							</button>
+						)}
+						<input
+							type="month"
+							aria-label="Mês"
+							value={period(month)}
+							min="1900-01"
+							max="2999-12"
+							onChange={(e) => change(e.target.value)}
+						/>
+						{!board && (
+							<button
+								className="new"
+								disabled={locked}
+								onClick={() =>
+									edit({
+										id: "",
+										title: "",
+										category: "",
+										date:
+											period(month) +
+											"-" +
+											(month === today.getFullYear() * 12 + today.getMonth()
+												? String(today.getDate()).padStart(2, "0")
+												: "01"),
+										cents: 0,
+									})
+								}
+							>
+								<Plus />
+								Novo lançamento
+							</button>
+						)}
+					</div>
+					{error && <p role="alert">{error}</p>}
+					{board ? (
+						<Tasks
+							key={month}
+							board
+							month={month}
+							last={new Date(
+								Math.floor(month / 12),
+								(month % 12) + 1,
+								0,
+							).getDate()}
+						/>
+					) : (
+						<>
+							<div className="metrics">
+								{metrics.map(([name, n, info, Icon]) => (
+									<section key={name}>
+										<h3>
+											<Icon />
+											{name}
+										</h3>
+										<strong>{format(n)}</strong>
+										<small>{info}</small>
+									</section>
+								))}
+							</div>
+							<div className={finance ? "ledger" : "overview"}>
+								{!finance && (
+									<>
+										<section>
+											<div className="vd-between">
+												<h2>
+													<ChartNoAxesColumn />
+													Fluxo financeiro
+												</h2>
+												<select
+													aria-label="Histórico"
+													value={range}
+													onChange={(e) => span(+e.target.value)}
+												>
+													{[3, 6, 12].map((n) => (
+														<option key={n} value={n}>
+															{n} meses
+														</option>
+													))}
+												</select>
+											</div>
+											<p className="legend">
+												<span>● Entradas</span>　● Saídas
+											</p>
+											{hidden ? (
+												<p>Valores ocultos</p>
+											) : (
+												<div className="plot">
+													{series.map((s) => (
+														<div
+															key={s.name}
+															title={
+																s.name +
+																" · " +
+																format(s.revenue) +
+																" / " +
+																format(s.expense)
+															}
+														>
+															<div className="bars">
+																{[s.revenue, s.expense].map((v, i) => (
+																	<i
+																		key={i}
+																		aria-label={format(v)}
+																		style={{
+																			height: (v / max) * 92 + "%",
+																			visibility: v ? "visible" : "hidden",
+																		}}
+																	/>
+																))}
+															</div>
+															<small>{s.name}</small>
 														</div>
 													))}
 												</div>
-												<small>
-													{i * 7 + 1}–{i === 3 ? last : i * 7 + 7}
-												</small>
-											</div>
-										))}
-									</div>
+											)}
+											{!hidden &&
+												max === 1 &&
+												!series.some((s) => s.rows.length) && (
+													<small>
+														Adicione lançamentos para preencher o gráfico.
+													</small>
+												)}
+										</section>
+										<Tasks key={month} board={false} month={month} last={31} />
+									</>
 								)}
-							</section>
-							<Tasks key={month} board={false} month={month} last={last} />
-						</div>
-					</>
-				)}
-			</main>
+								<Entries
+									key={month}
+									full={finance}
+									rows={rows}
+									format={format}
+									month={month}
+									edit={edit}
+								/>
+								{!finance && (
+									<section>
+										<h2>
+											<ChartLine />
+											Evolução do saldo
+										</h2>
+										{hidden ? (
+											<p>Valores ocultos</p>
+										) : (
+											<>
+												<div className="vd-between">
+													<small>{format(low)}</small>
+													<small>{format(high)}</small>
+												</div>
+												<svg className="trend" viewBox="-6 0 492 148">
+													<polygon
+														points={"0,145 " + points.join(" ") + " 480,145"}
+														fill="#39dda31a"
+													/>
+													<polyline
+														points={points.join(" ")}
+														fill="none"
+														stroke="currentColor"
+														strokeWidth="3"
+													/>
+													{points.map(([x, y], i) => (
+														<circle
+															key={x}
+															cx={x}
+															cy={y}
+															r="4"
+															fill="currentColor"
+														>
+															<title>{format(balances[i])}</title>
+														</circle>
+													))}
+												</svg>
+												<div className="vd-between">
+													<small>{series[0].name}</small>
+													<small>{series[range - 1].name}</small>
+												</div>
+											</>
+										)}
+									</section>
+								)}
+							</div>
+						</>
+					)}
+					{editing && (
+						<Editor
+							entry={editing}
+							save={save}
+							close={() => edit(null)}
+							options={[
+								...new Set([
+									"Salário",
+									"Moradia",
+									"Transporte",
+									"Alimentação",
+									"Saúde",
+									"Lazer",
+									"Outros",
+									...entries.map((e) => e.category),
+								]),
+							]}
+						/>
+					)}
+				</main>
+			</div>
 		</div>
 	);
 }

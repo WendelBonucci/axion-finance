@@ -1,0 +1,45 @@
+export type Entry = {
+	id: string;
+	date: string;
+	title: string;
+	category: string;
+	cents: number;
+};
+export function period(month: number) {
+	return (
+		Math.floor(month / 12) + "-" + String((month % 12) + 1).padStart(2, "0")
+	);
+}
+export function parseMoney(raw: string) {
+	const value = raw.trim();
+	if (
+		!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(value) &&
+		!/^\d+\.\d{1,2}$/.test(value)
+	)
+		return 0;
+	const [whole, part = ""] = (
+		/^\d+\.\d{1,2}$/.test(value)
+			? value
+			: value.replaceAll(".", "").replace(",", ".")
+	).split(".");
+	const cents = Number(whole) * 100 + Number(part.padEnd(2, "0"));
+	return cents <= 99999999999 ? cents : 0;
+}
+export function totals(entries: Entry[], month: number) {
+	const key = period(month);
+	const rows = entries
+		.filter((e) => e.date.slice(0, 7) === key)
+		.sort((a, b) => b.date.localeCompare(a.date));
+	const sum = (a: number, e: Entry) => a + e.cents;
+	const income = rows.filter((e) => e.cents > 0);
+	const revenue = income.reduce(sum, 0);
+	const result = rows.reduce(sum, 0);
+	return {
+		rows,
+		revenue,
+		result,
+		expense: revenue - result,
+		count: income.length,
+		balance: entries.filter((e) => e.date.slice(0, 7) <= key).reduce(sum, 0),
+	};
+}

@@ -274,6 +274,9 @@ export default function Tasks({
 	}, [drag]);
 	const done = tasks.filter((t) => t.status === 2).length;
 	const note = error && <p role="alert">Armazenamento local indisponível.</p>;
+	const a =
+		(tasks.filter((t) => t.status === 0).length * 100) / (tasks.length || 1);
+	const b = 100 - (done * 100) / (tasks.length || 1);
 	if (!board)
 		return (
 			<section>
@@ -281,8 +284,29 @@ export default function Tasks({
 					<h2>Tarefas do mês</h2>
 					<Link href={"/tarefas?mes=" + month}>Ver quadro ↗</Link>
 				</div>
+				<div className="activity">
+					<div
+						className="ring"
+						style={{
+							background: tasks.length
+								? `conic-gradient(#9caebf 0 ${a}%, #6e9eef ${a}% ${b}%, #44dfa9 ${b}% 100%)`
+								: "#39404b",
+						}}
+					>
+						<b>{tasks.length}</b>
+					</div>
+					<div>
+						{columns.map((v, i) => (
+							<div className="vd-between" key={v}>
+								<span>{v}</span>
+								{tasks.filter((t) => t.status === i).length}
+							</div>
+						))}
+					</div>
+				</div>
 				<p aria-live="polite">
-					{done} de {tasks.length} concluídas
+					{Math.round((done * 100) / (tasks.length || 1))}% · {done} de{" "}
+					{tasks.length} concluídas
 				</p>
 				{note}
 				<progress
@@ -290,33 +314,36 @@ export default function Tasks({
 					max={tasks.length || 1}
 					aria-label="Tarefas concluídas"
 				/>
-				{[...tasks]
-					.sort((a, b) => Number(a.status === 2) - Number(b.status === 2))
-					.map((t) => (
-						<div className="vt-summary" key={t.id}>
-							<button
-								aria-label={
-									(t.status === 2 ? "Reabrir " : "Concluir ") + t.title
-								}
-								onClick={() =>
-									commit(reorder(tasks, t.id, t.status === 2 ? 1 : 2))
-								}
-							>
-								{t.status === 2 ? <Check /> : <span />}
-							</button>
-							<div>
-								{t.title}
-								<small>
-									{t.status === 2
-										? "100% concluído"
-										: columns[t.status] +
-											" · Dia " +
-											t.day +
-											(t.items.length ? " · " + progress(t) + "%" : "")}
-								</small>
+				<details>
+					<summary>Detalhes das tarefas</summary>
+					{[...tasks]
+						.sort((a, b) => Number(a.status === 2) - Number(b.status === 2))
+						.map((t) => (
+							<div className="vt-summary" key={t.id}>
+								<button
+									aria-label={
+										(t.status === 2 ? "Reabrir " : "Concluir ") + t.title
+									}
+									onClick={() =>
+										commit(reorder(tasks, t.id, t.status === 2 ? 1 : 2))
+									}
+								>
+									{t.status === 2 ? <Check /> : <span />}
+								</button>
+								<div>
+									{t.title}
+									<small>
+										{t.status === 2
+											? "100% concluído"
+											: columns[t.status] +
+												" · Dia " +
+												t.day +
+												(t.items.length ? " · " + progress(t) + "%" : "")}
+									</small>
+								</div>
 							</div>
-						</div>
-					))}
+						))}
+				</details>
 				{!tasks.length && <p>Sem tarefas neste mês.</p>}
 			</section>
 		);

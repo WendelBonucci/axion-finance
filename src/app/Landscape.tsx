@@ -1,27 +1,20 @@
 export default function Landscape() {
-  return (
-    <svg className="vt-land" viewBox="0 0 720 560" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="sun" x2="0" y2="1">
-          <stop stopColor="#eff3ff" />
-          <stop offset="1" stopColor="#829ada" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="hill" x2="0" y2="1">
-          <stop stopColor="#344059" /><stop offset="1" stopColor="#141924" />
-        </linearGradient>
-      </defs>
-      <circle cx="468" cy="226" r="114" fill="url(#sun)" />
-      {[0,1,2,3].map((layer) => (
-        <g key={layer}>
-          {Array.from({length: 48}, (_, i) => {
-            const y = 221 + layer * 64 + i * 4;
-            const slope = (layer % 2 ? -1 : 1) * (105 - i);
-            return <path key={i} d={`M-5 ${y+slope} C190 ${y-slope*1.7} 320 ${y+slope*1.7} 530 ${y-slope*.25} S710 ${y-slope} 780 ${y-slope} V700 H-5Z`}
-              fill={i ? "none" : "url(#hill)"} stroke="#98aee2" strokeWidth=".85" strokeOpacity={i ? .52/(1+i*.12) : .85} />;
-          })}
-        </g>
-      ))}
-    </svg>
-  );
+	return (
+		<svg
+			className="vt-land"
+			aria-hidden="true"
+			viewBox="0 0 600 260"
+			fill="none"
+		>
+			{Array.from({ length: 54 }, (_, i) => (
+				<path
+					key={i}
+					d={`M-10 ${195 + i} C180 ${-85 + i * 6} 285 ${370 - i * 7} 410 ${110 + i * 2} S570 ${60 - i * 3} 640 ${45 + i * 3}`}
+					stroke="#59edbb"
+					strokeOpacity={0.22 + i / 160}
+					strokeWidth=".85"
+				/>
+			))}
+		</svg>
+	);
 }
-
