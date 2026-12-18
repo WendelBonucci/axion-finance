@@ -268,3 +268,93 @@
 		gap: 14px;
 	}
 }
+.accountbar,
+.accountbar label,
+.groups,
+.organizer form,
+.names > div {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.accountbar {
+	margin-top: 20px;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	padding: 14px 18px;
+	border: 1px solid var(--border);
+	background: var(--card);
+	border-radius: 14px;
+	font-size: 13px;
+}
+.accountbar label {
+	min-width: 0;
+}
+.vd .accountbar select {
+	max-width: 280px;
+	color: var(--mint);
+}
+.bank-name {
+	display: block;
+	font-weight: 400;
+	text-align: left;
+	overflow-wrap: anywhere;
+	margin-top: 4px;
+}
+.record .bank-name {
+	padding-left: 17px;
+}
+.groups {
+	gap: 4px;
+	background: #141820;
+	border-radius: 10px;
+	padding: 4px;
+}
+.groups button {
+	flex: 1;
+	border-radius: 8px;
+	font-size: 13px;
+}
+.groups button[aria-pressed="true"] {
+	color: var(--mint);
+	background: #203e36;
+}
+.organizer .names {
+	overflow: auto;
+	max-height: 38dvh;
+}
+.names > div {
+	border-top: 1px solid var(--border);
+	padding: 4px 0;
+}
+.names span {
+	flex: 1;
+	overflow-wrap: anywhere;
+}
+.organizer button {
+	overflow-wrap: anywhere;
+}
+.organizer [role="alert"] {
+	color: #ff98a4;
+}
+@media (max-width: 640px) {
+	.accountbar label {
+		display: grid;
+		width: 100%;
+		gap: 6px;
+	}
+	.vd .accountbar select {
+		width: 100%;
+		max-width: none;
+		font-size: 16px;
+	}
+	.vd .organizer {
+		padding: 16px;
+	}
+	.vd .organizer .vt-save {
+		padding: 0 10px;
+	}
+	.groups button {
+		font-size: 12px;
+	}
+}

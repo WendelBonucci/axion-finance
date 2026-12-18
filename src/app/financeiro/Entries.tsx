@@ -7,6 +7,7 @@ import {
 	Trash2,
 	ArrowLeftRight,
 } from "lucide-react";
+import type { Catalog } from "./catalog";
 import Link from "next/link";
 import { type Entry, parseMoney } from "./ledger";
 export function Editor({
@@ -18,8 +19,9 @@ export function Editor({
 	entry: Entry;
 	save: (e: Entry, remove?: boolean) => void;
 	close: () => void;
-	options: string[];
+	options: Catalog;
 }) {
+	const [income, chooseType] = useState(entry.cents >= 0);
 	const ref = useRef<HTMLDialogElement>(null);
 	const [remove, ask] = useState(false);
 	const [error, setError] = useState("");
@@ -48,6 +50,7 @@ export function Editor({
 						id: entry.id || crypto.randomUUID(),
 						title: get("title"),
 						category: get("category"),
+						account: get("account") || undefined,
 						date: get("date"),
 						cents: cents * Number(get("type")),
 					});
@@ -61,7 +64,11 @@ export function Editor({
 				</div>
 				<label>
 					Tipo
-					<select defaultValue={entry.cents < 0 ? -1 : 1} name="type">
+					<select
+						onChange={(e) => chooseType(+e.target.value > 0)}
+						value={income ? 1 : -1}
+						name="type"
+					>
 						<option value="1">Entrada</option>
 						<option value="-1">Saída</option>
 					</select>
@@ -101,6 +108,15 @@ export function Editor({
 					/>
 				</label>
 				<label>
+					Banco ou carteira
+					<select name="account" defaultValue={entry.account || ""}>
+						<option value="">Sem conta</option>
+						{options.account.map((a) => (
+							<option key={a}>{a}</option>
+						))}
+					</select>
+				</label>
+				<label>
 					Categoria
 					<input
 						name="category"
@@ -108,11 +124,12 @@ export function Editor({
 						maxLength={45}
 						list="cats"
 						placeholder="Escolha ou digite uma categoria"
-						defaultValue={entry.category}
+						key={String(income)}
+						defaultValue={income === entry.cents >= 0 ? entry.category : ""}
 					/>
 				</label>
 				<datalist id="cats">
-					{options.map((c) => (
+					{(income ? options.income : options.expense).map((c) => (
 						<option key={c} value={c} />
 					))}
 				</datalist>
@@ -213,7 +230,8 @@ export function Entries({
 						<span>
 							{e.title}
 							<small>
-								{e.category} · {e.date.split("-").reverse().join("/")}
+								{e.account || "Sem conta"} · {e.category} ·{" "}
+								{e.date.split("-").reverse().join("/")}
 							</small>
 						</span>
 						<b className={e.cents > 0 ? "pos" : "neg"}>{format(e.cents)}</b>

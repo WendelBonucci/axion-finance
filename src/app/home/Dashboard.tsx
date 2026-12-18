@@ -20,6 +20,13 @@ import {
 import { Statement, Categories } from "../financeiro/Statement";
 import { ArrowLeftRight } from "lucide-react";
 import Exchange from "../cambio/Exchange";
+import Manager from "../financeiro/Manager";
+import {
+	catalogFor,
+	defaults,
+	revise,
+	type Catalog,
+} from "../financeiro/catalog";
 import Tasks from "./Tasks";
 import Landscape from "../Landscape";
 import { Entries, Editor } from "../financeiro/Entries";
@@ -52,7 +59,11 @@ export default function Dashboard({
 	const [menu, toggle] = useState(false);
 	const [hidden, hide] = useState(false);
 	const [range, span] = useState(6);
-	const [entries, set] = useState<Entry[]>([]);
+	const [account, filterAccount] = useState("");
+	const [catalog, configure] = useState<Catalog>(defaults);
+	const [manage, openManager] = useState(false);
+	const [snapshot, remember] = useState("");
+	const [all, set] = useState<Entry[]>([]);
 	const [editing, edit] = useState<Entry | null>(null);
 	const [error, warn] = useState("");
 	const [locked, lock] = useState(true);
@@ -67,7 +78,9 @@ export default function Dashboard({
 		);
 		function read() {
 			try {
-				const data = JSON.parse(localStorage.getItem(storage) || "[]");
+				const raw = localStorage.getItem(storage) || "[]";
+				const stored = JSON.parse(raw);
+				const data = Array.isArray(stored) ? stored : stored.entries;
 				if (
 					!Array.isArray(data) ||
 					!data.every(
@@ -79,7 +92,13 @@ export default function Dashboard({
 					)
 				)
 					throw Error();
+				const lists = catalogFor(data, stored.catalog);
+				configure(lists);
+				remember(raw);
 				set(data);
+				filterAccount((a) =>
+					lists.account.includes(a) || a === "Sem conta" ? a : "",
+				);
 				lock(false);
 				warn("");
 			} catch {
@@ -98,6 +117,20 @@ export default function Dashboard({
 		};
 	}, []);
 	if (!today) return <main>Carregando…</main>;
+	const entries =
+		finance && account
+			? all.filter((e) => (e.account || "Sem conta") === account)
+			: all;
+	function write(next: Entry[], lists: Catalog) {
+		if (locked || snapshot !== (localStorage.getItem(storage) || "[]"))
+			throw Error("Dados alterados. Recarregue a página.");
+		const raw = JSON.stringify({ entries: next, catalog: lists });
+		localStorage.setItem(storage, raw);
+		remember(raw);
+		set(next);
+		configure(lists);
+		warn("");
+	}
 	const current = exchange ? 2 : board ? 3 : finance ? 1 : 0;
 	function change(value: string) {
 		const [year, m] = value.split("-").map(Number);
@@ -108,14 +141,11 @@ export default function Dashboard({
 	}
 	function save(e: Entry, remove = false) {
 		if (locked) return;
-		const next = entries.filter((v) => v.id !== e.id);
+		const next = all.filter((v) => v.id !== e.id);
 		if (!remove) next.unshift(e);
 		try {
-			if (JSON.stringify(entries) !== (localStorage.getItem(storage) || "[]"))
-				throw Error();
-			localStorage.setItem(storage, JSON.stringify(next));
-			set(next);
-			warn("");
+			write(next, catalogFor(next, catalog));
+			if (!remove && account) filterAccount(e.account || "Sem conta");
 			if (!remove) change(e.date);
 		} catch {
 			warn(
@@ -213,6 +243,41 @@ export default function Dashboard({
 											: "Suas finanças e atividades do mês."}
 								</p>
 							</div>
+							{finance && (
+								<div className="accountbar">
+									<label>
+										Banco ou carteira
+										<select
+											value={account}
+											onChange={(e) => filterAccount(e.target.value)}
+										>
+											<option value="">Todas as contas</option>
+											{[...catalog.account, "Sem conta"].map((a) => (
+												<option key={a}>{a}</option>
+											))}
+										</select>
+									</label>
+									<button
+										className="pos"
+										disabled={locked}
+										onClick={() => openManager(true)}
+									>
+										Gerenciar contas e categorias
+									</button>
+								</div>
+							)}
+							{manage && (
+								<Manager
+									catalog={catalog}
+									close={() => openManager(false)}
+									apply={(g, old, name) => {
+										const updated = revise(all, catalog, g, old, name);
+										write(updated.entries, updated.catalog);
+										if (g === "account" && old && account === old)
+											filterAccount(name);
+									}}
+								/>
+							)}
 							<div className="tools">
 								<h2>{board ? "Quadro de atividades" : "Resumo financeiro"}</h2>
 								{!board && (
@@ -286,7 +351,7 @@ export default function Dashboard({
 									>
 										{finance && (
 											<Statement
-												key={month}
+												key={month + "-" + account}
 												entries={entries}
 												month={month}
 												edit={edit}
@@ -431,21 +496,17 @@ export default function Dashboard({
 							)}
 							{editing && (
 								<Editor
-									entry={editing}
+									entry={
+										editing.id
+											? editing
+											: {
+													...editing,
+													account: account === "Sem conta" ? "" : account,
+												}
+									}
 									save={save}
 									close={() => edit(null)}
-									options={[
-										...new Set([
-											"Salário",
-											"Moradia",
-											"Transporte",
-											"Alimentação",
-											"Saúde",
-											"Lazer",
-											"Outros",
-											...entries.map((e) => e.category),
-										]),
-									]}
+									options={catalog}
 								/>
 							)}
 						</>

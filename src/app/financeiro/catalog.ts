@@ -1,0 +1,60 @@
+import type { Entry } from "./ledger";
+export const defaults = {
+	account: ["Mercado Pago", "Inter", "Carteira"],
+	income: ["Salário", "Serviços", "Investimentos", "Outros"],
+	expense: ["Moradia", "Transporte", "Alimentação", "Saúde", "Lazer", "Outros"],
+};
+export type Group = keyof typeof defaults;
+export type Catalog = typeof defaults;
+export function field(e: Entry, g: Group) {
+	return g === "account"
+		? e.account
+		: (e.cents > 0 ? "income" : "expense") === g
+			? e.category
+			: undefined;
+}
+export function catalogFor(entries: Entry[], saved: Catalog = defaults) {
+	const result = { ...saved };
+	for (const g of Object.keys(defaults) as Group[]) {
+		const names = new Set(saved[g]);
+		for (const entry of entries) {
+			const value = field(entry, g);
+			if (value) names.add(value);
+		}
+		result[g] = [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
+	}
+	return result;
+}
+export function revise(
+	entries: Entry[],
+	catalog: Catalog,
+	g: Group,
+	old: string,
+	name: string,
+) {
+	const used = old && entries.some((e) => field(e, g) === old);
+	if (used && !name)
+		throw Error("Em uso. Reclassifique os lançamentos antes de excluir.");
+	if (
+		name &&
+		catalog[g].some(
+			(n) =>
+				n !== old &&
+				n.localeCompare(name, "pt-BR", { sensitivity: "base" }) === 0,
+		)
+	)
+		throw Error("Esse nome já existe.");
+	if (g === "account" && name.toLowerCase() === "sem conta")
+		throw Error("Nome reservado para lançamentos sem conta.");
+	const list = catalog[g].filter((n) => n !== old);
+	if (name) list.push(name);
+	const next = entries.map((e) =>
+		old && field(e, g) === old
+			? { ...e, [g === "account" ? "account" : "category"]: name }
+			: e,
+	);
+	return {
+		entries: next,
+		catalog: catalogFor(next, { ...catalog, [g]: list }),
+	};
+}

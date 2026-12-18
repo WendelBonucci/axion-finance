@@ -113,7 +113,10 @@ export function Statement({ entries, month, format, edit, save }: Props) {
 							key={e.id}
 							onClick={() => edit(e)}
 						>
-							{e.title}
+							<span>
+								{e.title}
+								<small className="bank-name">{e.account || "Sem conta"}</small>
+							</span>
 							<b>{format(e.cents)}</b>
 						</button>
 					))
@@ -219,7 +222,12 @@ export function Statement({ entries, month, format, edit, save }: Props) {
 									<span className={e.cents > 0 ? "pos" : "neg"}>
 										{e.cents > 0 ? "↙ " : "↗ "}
 									</span>
-									{e.title}
+									<span>
+										{e.title}
+										<small className="bank-name">
+											{e.account || "Sem conta"}
+										</small>
+									</span>
 								</b>
 								<span>{e.category}</span>
 								<span>{br(d)}</span>
