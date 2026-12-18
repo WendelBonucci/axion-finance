@@ -68,7 +68,7 @@
 	color: var(--mint);
 	background: #203a34;
 }
-.vd svg:not(.trend, .vt-land) {
+.vd :where(svg.lucide) {
 	width: 18px;
 	height: 18px;
 	flex: none;
@@ -190,7 +190,7 @@
 .trend {
 	color: var(--mint);
 }
-.vd .metrics svg {
+.vd .metrics svg.lucide {
 	color: var(--mint);
 	background: #253d38;
 	padding: 7px;
@@ -435,7 +435,7 @@ summary {
 		font-size: 11px;
 		gap: 5px;
 	}
-	.vd .metrics svg {
+	.vd .metrics svg.lucide {
 		width: 22px;
 		height: 22px;
 		padding: 3px;
@@ -625,7 +625,7 @@ summary {
 }
 .edit-fields {
 	display: grid;
-	grid-template-columns: 2fr 1fr;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 	gap: 12px;
 }
 .edit-item,

@@ -254,3 +254,17 @@
 		border: 0;
 	}
 }
+.vt-panel .vt-demo svg {
+	display: inline-block;
+	vertical-align: middle;
+}
+.vt-panel button svg {
+	flex: none;
+}
+.vt-panel form {
+	min-width: 0;
+}
+.vt-panel .vt-row {
+	flex-wrap: wrap;
+	gap: 6px;
+}

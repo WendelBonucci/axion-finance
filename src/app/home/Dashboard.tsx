@@ -1,4 +1,5 @@
 "use client";
+import { AccountSelect } from "../financeiro/Bank";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import {
@@ -247,15 +248,11 @@ export default function Dashboard({
 								<div className="accountbar">
 									<label>
 										Banco ou carteira
-										<select
+										<AccountSelect
 											value={account}
-											onChange={(e) => filterAccount(e.target.value)}
-										>
-											<option value="">Todas as contas</option>
-											{[...catalog.account, "Sem conta"].map((a) => (
-												<option key={a}>{a}</option>
-											))}
-										</select>
+											accounts={catalog.account}
+											filter={filterAccount}
+										/>
 									</label>
 									<button
 										className="pos"

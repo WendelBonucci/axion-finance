@@ -1,3 +1,4 @@
+import { AccountSelect, Bank } from "./Bank";
 import { useEffect, useRef, useState } from "react";
 import {
 	ArrowDownLeft,
@@ -109,12 +110,7 @@ export function Editor({
 				</label>
 				<label>
 					Banco ou carteira
-					<select name="account" defaultValue={entry.account || ""}>
-						<option value="">Sem conta</option>
-						{options.account.map((a) => (
-							<option key={a}>{a}</option>
-						))}
-					</select>
+					<AccountSelect value={entry.account} accounts={options.account} />
 				</label>
 				<label>
 					Categoria
@@ -181,7 +177,11 @@ export function Entries({
 					<ArrowLeftRight />
 					{full ? "Movimentações" : "Últimas movimentações"}
 				</h2>
-				{!full && <Link href={"/financeiro?mes=" + month}>Ver todas ↗</Link>}
+				{!full && (
+					<Link href={"/financeiro?mes=" + month}>
+						Ver todas <ArrowUpRight />
+					</Link>
+				)}
 			</div>
 			{full && (
 				<div className="filters">
@@ -230,7 +230,7 @@ export function Entries({
 						<span>
 							{e.title}
 							<small>
-								{e.account || "Sem conta"} · {e.category} ·{" "}
+								<Bank name={e.account} /> · {e.category} ·{" "}
 								{e.date.split("-").reverse().join("/")}
 							</small>
 						</span>

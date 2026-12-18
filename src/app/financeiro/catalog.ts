@@ -1,6 +1,6 @@
 import type { Entry } from "./ledger";
 export const defaults = {
-	account: ["Mercado Pago", "Inter", "Carteira"],
+	account: ["Mercado Pago", "Inter", "Nubank", "Carteira"],
 	income: ["Salário", "Serviços", "Investimentos", "Outros"],
 	expense: ["Moradia", "Transporte", "Alimentação", "Saúde", "Lazer", "Outros"],
 };

@@ -1,3 +1,5 @@
+import { Bank } from "./Bank";
+import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { useState } from "react";
 import {
 	Pencil,
@@ -115,7 +117,9 @@ export function Statement({ entries, month, format, edit, save }: Props) {
 						>
 							<span>
 								{e.title}
-								<small className="bank-name">{e.account || "Sem conta"}</small>
+								<small className="bank-name">
+									<Bank name={e.account} />
+								</small>
 							</span>
 							<b>{format(e.cents)}</b>
 						</button>
@@ -220,12 +224,12 @@ export function Statement({ entries, month, format, edit, save }: Props) {
 							<div className="record" key={e.id}>
 								<b>
 									<span className={e.cents > 0 ? "pos" : "neg"}>
-										{e.cents > 0 ? "↙ " : "↗ "}
+										{e.cents > 0 ? <ArrowDownLeft /> : <ArrowUpRight />}
 									</span>
 									<span>
 										{e.title}
 										<small className="bank-name">
-											{e.account || "Sem conta"}
+											<Bank name={e.account} />
 										</small>
 									</span>
 								</b>

@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { useEffect, useState, useRef, type PointerEvent } from "react";
-import { Check, GripVertical, Plus, X, Trash2 } from "lucide-react";
+import {
+	ArrowUpRight,
+	Check,
+	GripVertical,
+	Plus,
+	X,
+	Trash2,
+} from "lucide-react";
 import {
 	columns,
 	priorities,
@@ -369,7 +376,9 @@ export default function Tasks({
 			<section>
 				<div className="vd-between">
 					<h2>Tarefas do mês</h2>
-					<Link href={"/tarefas?mes=" + month}>Ver quadro ↗</Link>
+					<Link href={"/tarefas?mes=" + month}>
+						Ver quadro <ArrowUpRight />
+					</Link>
 				</div>
 				<div className="activity">
 					<div
@@ -590,7 +599,11 @@ export default function Tasks({
 													"/" +
 													t.items.length +
 													" itens"}{" "}
-											{status === 2 && " · ✓ 100%"}
+											{status === 2 && (
+												<span className="done-icon">
+													<Check /> 100%
+												</span>
+											)}
 										</small>
 										{!!t.items.length && (
 											<progress value={progress(t)} max={100} />

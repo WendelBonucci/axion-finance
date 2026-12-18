@@ -1,3 +1,4 @@
+import { Bank } from "./Bank";
 import { useEffect, useRef, useState } from "react";
 import { X, Pencil, Trash2, Plus } from "lucide-react";
 import type { Catalog, Group } from "./catalog";
@@ -96,7 +97,7 @@ export default function Manager({
 			<div className="names">
 				{catalog[group].map((n) => (
 					<div key={n}>
-						<span>{n}</span>
+						<span>{group === "account" ? <Bank name={n} /> : n}</span>
 						<button aria-label={"Renomear " + n} onClick={() => reset(n)}>
 							<Pencil />
 						</button>
