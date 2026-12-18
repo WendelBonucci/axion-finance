@@ -1,9 +1,11 @@
-export const columns = ["A fazer", "Em andamento", "Concluídas"];
+export const columns = ["A fazer", "Em andamento", "Concluídas", "Em revisão"];
 export const priorities = ["Baixa", "Média", "Alta"];
 export type Task = {
 	id: string;
 	title: string;
 	day: number;
+	description?: string;
+	category?: string;
 	status: number;
 	priority: number;
 	items: { title: string; done: boolean }[];

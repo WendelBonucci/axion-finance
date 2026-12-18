@@ -17,11 +17,13 @@ import {
 	ChartLine,
 	CalendarDays,
 } from "lucide-react";
+import { Statement, Categories } from "../financeiro/Statement";
 import Tasks from "./Tasks";
 import Landscape from "../Landscape";
 import { Entries, Editor } from "../financeiro/Entries";
 import { type Entry, period, totals } from "../financeiro/ledger";
 import "./dashboard.css";
+import "./sections.css";
 
 const storage = "valtrenza-ledger-v1";
 const reais = new Intl.NumberFormat("pt-BR", {
@@ -191,7 +193,7 @@ export default function Dashboard({
 							<CalendarDays />
 							{today.toLocaleDateString("pt-BR", { dateStyle: "full" })}
 						</small>
-						<h1>{links[current][1]}</h1>
+						<h1>{finance ? "Gestão financeira" : links[current][1]}</h1>
 						<p>
 							{board
 								? "Organize prioridades e acompanhe prazos."
@@ -201,7 +203,7 @@ export default function Dashboard({
 						</p>
 					</div>
 					<div className="tools">
-						<h2>{board ? "Quadro mensal" : "Resumo financeiro"}</h2>
+						<h2>{board ? "Quadro de atividades" : "Resumo financeiro"}</h2>
 						{!board && (
 							<button
 								aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
@@ -268,81 +270,97 @@ export default function Dashboard({
 									</section>
 								))}
 							</div>
-							<div className={finance ? "ledger" : "overview"}>
-								{!finance && (
-									<>
-										<section>
-											<div className="vd-between">
-												<h2>
-													<ChartNoAxesColumn />
-													Fluxo financeiro
-												</h2>
-												<select
-													aria-label="Histórico"
-													value={range}
-													onChange={(e) => span(+e.target.value)}
-												>
-													{[3, 6, 12].map((n) => (
-														<option key={n} value={n}>
-															{n} meses
-														</option>
-													))}
-												</select>
-											</div>
-											<p className="legend">
-												<span>● Entradas</span>　● Saídas
-											</p>
-											{hidden ? (
-												<p>Valores ocultos</p>
-											) : (
-												<div className="plot">
-													{series.map((s) => (
-														<div
-															key={s.name}
-															title={
-																s.name +
-																" · " +
-																format(s.revenue) +
-																" / " +
-																format(s.expense)
-															}
-														>
-															<div className="bars">
-																{[s.revenue, s.expense].map((v, i) => (
-																	<i
-																		key={i}
-																		aria-label={format(v)}
-																		style={{
-																			height: (v / max) * 92 + "%",
-																			visibility: v ? "visible" : "hidden",
-																		}}
-																	/>
-																))}
-															</div>
-															<small>{s.name}</small>
-														</div>
-													))}
-												</div>
-											)}
-											{!hidden &&
-												max === 1 &&
-												!series.some((s) => s.rows.length) && (
-													<small>
-														Adicione lançamentos para preencher o gráfico.
-													</small>
-												)}
-										</section>
-										<Tasks key={month} board={false} month={month} last={31} />
-									</>
+							<div className={finance ? "overview finance-view" : "overview"}>
+								{finance && (
+									<Statement
+										key={month}
+										entries={entries}
+										month={month}
+										edit={edit}
+										save={save}
+										format={format}
+									/>
 								)}
-								<Entries
-									key={month}
-									full={finance}
-									rows={rows}
-									format={format}
-									month={month}
-									edit={edit}
-								/>
+								<section>
+									<div className="vd-between">
+										<h2>
+											<ChartNoAxesColumn />
+											Fluxo financeiro
+										</h2>
+										<select
+											aria-label="Histórico"
+											value={range}
+											onChange={(e) => span(+e.target.value)}
+										>
+											{[3, 6, 12].map((n) => (
+												<option key={n} value={n}>
+													{n} meses
+												</option>
+											))}
+										</select>
+									</div>
+									<p className="legend">
+										<span>● Entradas</span>　● Saídas
+									</p>
+									{hidden ? (
+										<p>Valores ocultos</p>
+									) : (
+										<div className="plot">
+											{series.map((s) => (
+												<div
+													key={s.name}
+													title={
+														s.name +
+														" · " +
+														format(s.revenue) +
+														" / " +
+														format(s.expense)
+													}
+												>
+													<div className="bars">
+														{[s.revenue, s.expense].map((v, i) => (
+															<i
+																key={i}
+																aria-label={format(v)}
+																style={{
+																	height: (v / max) * 92 + "%",
+																	visibility: v ? "visible" : "hidden",
+																}}
+															/>
+														))}
+													</div>
+													<small>{s.name}</small>
+												</div>
+											))}
+										</div>
+									)}
+									{!hidden &&
+										max === 1 &&
+										!series.some((s) => s.rows.length) && (
+											<small>
+												Adicione lançamentos para preencher o gráfico.
+											</small>
+										)}
+								</section>
+								{finance ? (
+									hidden ? (
+										<section>Valores ocultos</section>
+									) : (
+										<Categories rows={rows} format={format} />
+									)
+								) : (
+									<Tasks key={month} board={false} month={month} last={31} />
+								)}
+								{!finance && (
+									<Entries
+										key={month}
+										full={false}
+										rows={rows}
+										format={format}
+										month={month}
+										edit={edit}
+									/>
+								)}
 								{!finance && (
 									<section>
 										<h2>

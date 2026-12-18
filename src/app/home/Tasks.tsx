@@ -11,6 +11,8 @@ import {
 	type Task,
 } from "./model";
 
+import { period } from "../financeiro/ledger";
+const order = [0, 1, 3, 2];
 function Editor({
 	task,
 	last,
@@ -67,6 +69,23 @@ function Editor({
 					onChange={(e) => set({ ...draft, title: e.target.value })}
 				/>
 			</label>
+			<label>
+				Descrição
+				<textarea
+					rows={2}
+					maxLength={500}
+					value={draft.description || ""}
+					onChange={(e) => set({ ...draft, description: e.target.value })}
+				/>
+			</label>
+			<label>
+				Categoria
+				<input
+					maxLength={50}
+					value={draft.category || ""}
+					onChange={(e) => set({ ...draft, category: e.target.value })}
+				/>
+			</label>
 			<div className="edit-fields">
 				<label>
 					Prioridade
@@ -75,7 +94,7 @@ function Editor({
 						onChange={(e) => set({ ...draft, priority: +e.target.value })}
 					>
 						{priorities.map((v, i) => (
-							<option key={v} value={i}>
+							<option key={i} value={i}>
 								{v}
 							</option>
 						))}
@@ -98,9 +117,9 @@ function Editor({
 					value={draft.status}
 					onChange={(e) => set(setStatus(draft, +e.target.value))}
 				>
-					{columns.map((v, i) => (
-						<option key={v} value={i}>
-							{v}
+					{order.map((i) => (
+						<option key={i} value={i}>
+							{columns[i]}
 						</option>
 					))}
 				</select>
@@ -197,7 +216,37 @@ export default function Tasks({
 	last: number;
 	board: boolean;
 }) {
-	const key = "vt-board-" + month;
+	const [boards, changeBoards] = useState<string[]>([]);
+	const [active, choose] = useState("");
+	const [priority, rank] = useState("");
+	const [category, tag] = useState("");
+	const [deadline, due] = useState("");
+	const base = "vt-board-" + month;
+	const key = active ? base + "-extra-" + active : base;
+	const now = new Date();
+	const today =
+		period(now.getFullYear() * 12 + now.getMonth()) +
+		"-" +
+		String(now.getDate()).padStart(2, "0");
+	const date = (t: Task) =>
+		period(month) + "-" + String(t.day).padStart(2, "0");
+	function reset() {
+		rank("");
+		tag("");
+		due("");
+	}
+	function create() {
+		const name = window.prompt("Nome do novo quadro")?.trim();
+		if (!name || name === "Meu quadro" || boards.includes(name)) return;
+		try {
+			localStorage.setItem(base + "-names", JSON.stringify([...boards, name]));
+			changeBoards([...boards, name]);
+			choose(name);
+			reset();
+		} catch {
+			warn(true);
+		}
+	}
 	const [tasks, set] = useState<Task[]>([]);
 	const [error, warn] = useState(false);
 	const [editing, edit] = useState<Task | null>(null);
@@ -211,16 +260,31 @@ export default function Tasks({
 	useEffect(() => {
 		function read() {
 			try {
-				const stored = JSON.parse(localStorage.getItem(key) || "null");
-				set(
-					Array.isArray(stored)
-						? stored
-						: seed(
-								JSON.parse(
-									localStorage.getItem("vt-demo-tasks-" + month) || "null",
-								),
-							),
+				const names: string[] = JSON.parse(
+					localStorage.getItem(base + "-names") || "[]",
 				);
+				changeBoards(names);
+				const extras = board
+					? []
+					: names.flatMap((n) => {
+							const k = base + "-extra-" + n;
+							return JSON.parse(localStorage.getItem(k) || "[]").map(
+								(v: Task) => ({ ...v, id: k + "|" + v.id }),
+							);
+						});
+				const stored = JSON.parse(localStorage.getItem(key) || "null");
+				set([
+					...(Array.isArray(stored)
+						? stored
+						: active
+							? []
+							: seed(
+									JSON.parse(
+										localStorage.getItem("vt-demo-tasks-" + month) || "null",
+									),
+								)),
+					...extras,
+				]);
 			} catch {
 				warn(true);
 				set(seed(null));
@@ -238,7 +302,27 @@ export default function Tasks({
 		set(next);
 		edit(null);
 		try {
-			localStorage.setItem(key, JSON.stringify(next));
+			if (board) localStorage.setItem(key, JSON.stringify(next));
+			else {
+				const changed = next.find(
+					(t) => tasks.find((old) => old.id === t.id)?.status !== t.status,
+				);
+				if (!changed) return;
+				const split = changed.id.lastIndexOf("|");
+				const origin = split < 0 ? base : changed.id.slice(0, split);
+				const id = changed.id.slice(split + 1);
+				const saved =
+					JSON.parse(localStorage.getItem(origin) || "null") ||
+					seed(
+						JSON.parse(
+							localStorage.getItem("vt-demo-tasks-" + month) || "null",
+						),
+					);
+				localStorage.setItem(
+					origin,
+					JSON.stringify(reorder(saved, id, changed.status)),
+				);
+			}
 		} catch {
 			warn(true);
 		}
@@ -276,6 +360,9 @@ export default function Tasks({
 	const note = error && <p role="alert">Armazenamento local indisponível.</p>;
 	const a =
 		(tasks.filter((t) => t.status === 0).length * 100) / (tasks.length || 1);
+	const review =
+		a +
+		(tasks.filter((t) => t.status === 1).length * 100) / (tasks.length || 1);
 	const b = 100 - (done * 100) / (tasks.length || 1);
 	if (!board)
 		return (
@@ -289,16 +376,16 @@ export default function Tasks({
 						className="ring"
 						style={{
 							background: tasks.length
-								? `conic-gradient(#9caebf 0 ${a}%, #6e9eef ${a}% ${b}%, #44dfa9 ${b}% 100%)`
+								? `conic-gradient(#9caebf 0 ${a}%, #6e9eef ${a}% ${review}%,#e9bf77 ${review}% ${b}%, #44dfa9 ${b}% 100%)`
 								: "#39404b",
 						}}
 					>
 						<b>{tasks.length}</b>
 					</div>
 					<div>
-						{columns.map((v, i) => (
-							<div className="vd-between" key={v}>
-								<span>{v}</span>
+						{order.map((i) => (
+							<div className="vd-between" key={i}>
+								<span>{columns[i]}</span>
 								{tasks.filter((t) => t.status === i).length}
 							</div>
 						))}
@@ -353,9 +440,72 @@ export default function Tasks({
 				{done} de {tasks.length} concluídas · Salvas neste navegador
 			</p>
 			{note}
+			<div className="filterrow">
+				<select
+					aria-label="Quadro"
+					value={active}
+					onChange={(e) => {
+						choose(e.target.value);
+						reset();
+					}}
+				>
+					<option value="">Meu quadro</option>
+					{boards.map((n) => (
+						<option key={n}>{n}</option>
+					))}
+				</select>
+				<select
+					aria-label="Prioridades"
+					value={priority}
+					onChange={(e) => rank(e.target.value)}
+				>
+					<option value="">Prioridades</option>
+					{priorities.map((n) => (
+						<option key={n}>{n}</option>
+					))}
+				</select>
+				<select
+					aria-label="Categorias"
+					value={category}
+					onChange={(e) => tag(e.target.value)}
+				>
+					<option value="">Categorias</option>
+					{[...new Set(tasks.map((t) => t.category || "Sem categoria"))].map(
+						(n) => (
+							<option key={n}>{n}</option>
+						),
+					)}
+				</select>
+				<select
+					aria-label="Prazos"
+					value={deadline}
+					onChange={(e) => due(e.target.value)}
+				>
+					<option value="">Prazos</option>
+					<option>Atrasadas</option>
+					<option>Hoje</option>
+					<option>Futuras</option>
+				</select>
+				<button className="new" onClick={create}>
+					<Plus />
+					Novo quadro
+				</button>
+			</div>
 			<div className="vd-grid vt-columns">
-				{columns.map((name, status) => {
-					const list = tasks.filter((t) => t.status === status);
+				{order.map((status, position) => {
+					const name = columns[status];
+					const list = tasks.filter(
+						(t) =>
+							t.status === status &&
+							(!priority || priorities[t.priority] === priority) &&
+							(!category || (t.category || "Sem categoria") === category) &&
+							(!deadline ||
+								(deadline === "Hoje"
+									? date(t) === today
+									: deadline === "Atrasadas"
+										? date(t) < today && status !== 2
+										: date(t) > today)),
+					);
 					return (
 						<section
 							key={name}
@@ -412,10 +562,10 @@ export default function Tasks({
 												commit(reorder(tasks, t.id, status, list[i - 1].id));
 											if (e.key === "ArrowDown" && i < list.length - 1)
 												commit(reorder(tasks, t.id, status, list[i + 2]?.id));
-											if (e.key === "ArrowLeft" && status > 0)
-												commit(reorder(tasks, t.id, status - 1));
-											if (e.key === "ArrowRight" && status < 2)
-												commit(reorder(tasks, t.id, status + 1));
+											if (e.key === "ArrowLeft" && position > 0)
+												commit(reorder(tasks, t.id, order[position - 1]));
+											if (e.key === "ArrowRight" && position < 3)
+												commit(reorder(tasks, t.id, order[position + 1]));
 										}}
 									>
 										<GripVertical />
@@ -425,8 +575,15 @@ export default function Tasks({
 											{priorities[t.priority]}
 										</span>
 										<b>{t.title}</b>
+										{t.description && <p>{t.description}</p>}
+										<span className="pos">{t.category || "Sem categoria"}</span>
 										<small>
-											Dia {t.day}{" "}
+											<span
+												className={date(t) < today && status !== 2 ? "neg" : ""}
+											>
+												{date(t) < today && status !== 2 ? "Atrasada · " : ""}
+												{date(t).split("-").reverse().join("/")}
+											</span>{" "}
 											{t.items.length > 0 &&
 												" · " +
 													t.items.filter((v) => v.done).length +
@@ -458,7 +615,7 @@ export default function Tasks({
 								}
 							>
 								<Plus />
-								Adicionar tarefa
+								Adicionar atividade
 							</button>
 						</section>
 					);

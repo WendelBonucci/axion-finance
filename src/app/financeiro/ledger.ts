@@ -43,3 +43,22 @@ export function totals(entries: Entry[], month: number) {
 		balance: entries.filter((e) => e.date.slice(0, 7) <= key).reduce(sum, 0),
 	};
 }
+export function daily(entries: Entry[], date: string) {
+	let previous = 0,
+		incoming = 0,
+		outgoing = 0;
+	for (const e of entries) {
+		if (e.date < date) previous += e.cents;
+		if (e.date === date) {
+			if (e.cents > 0) incoming += e.cents;
+			else outgoing -= e.cents;
+		}
+	}
+	return [
+		previous,
+		incoming,
+		outgoing,
+		incoming - outgoing,
+		previous + incoming - outgoing,
+	];
+}
