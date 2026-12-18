@@ -18,6 +18,8 @@ import {
 	CalendarDays,
 } from "lucide-react";
 import { Statement, Categories } from "../financeiro/Statement";
+import { ArrowLeftRight } from "lucide-react";
+import Exchange from "../cambio/Exchange";
 import Tasks from "./Tasks";
 import Landscape from "../Landscape";
 import { Entries, Editor } from "../financeiro/Entries";
@@ -33,12 +35,15 @@ const reais = new Intl.NumberFormat("pt-BR", {
 const links = [
 	["/home", "Visão geral", LayoutDashboard],
 	["/financeiro", "Financeiro", Wallet],
+	["/cambio", "Câmbio", ArrowLeftRight],
 	["/tarefas", "Atividades", Columns3],
 ] as const;
 export default function Dashboard({
+	exchange = false,
 	board = false,
 	finance = false,
 }: {
+	exchange?: boolean;
 	board?: boolean;
 	finance?: boolean;
 }) {
@@ -93,7 +98,7 @@ export default function Dashboard({
 		};
 	}, []);
 	if (!today) return <main>Carregando…</main>;
-	const current = board ? 2 : finance ? 1 : 0;
+	const current = exchange ? 2 : board ? 3 : finance ? 1 : 0;
 	function change(value: string) {
 		const [year, m] = value.split("-").map(Number);
 		if (year < 1900 || year > 2999 || !m) return;
@@ -184,249 +189,266 @@ export default function Dashboard({
 						<PanelLeft />
 					</button>
 					{links[current][1]}
-					<small>Dados locais · sem sincronização</small>
+					<small>
+						{exchange ? "USD · EUR · BRL" : "Dados locais · sem sincronização"}
+					</small>
 				</header>
 				<main>
-					<div className="banner">
-						<Landscape />
-						<small>
-							<CalendarDays />
-							{today.toLocaleDateString("pt-BR", { dateStyle: "full" })}
-						</small>
-						<h1>{finance ? "Gestão financeira" : links[current][1]}</h1>
-						<p>
-							{board
-								? "Organize prioridades e acompanhe prazos."
-								: finance
-									? "Gerencie entradas, saídas e categorias."
-									: "Suas finanças e atividades do mês."}
-						</p>
-					</div>
-					<div className="tools">
-						<h2>{board ? "Quadro de atividades" : "Resumo financeiro"}</h2>
-						{!board && (
-							<button
-								aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
-								onClick={() => hide(!hidden)}
-							>
-								{hidden ? <EyeOff /> : <Eye />}
-							</button>
-						)}
-						<input
-							type="month"
-							aria-label="Mês"
-							value={period(month)}
-							min="1900-01"
-							max="2999-12"
-							onChange={(e) => change(e.target.value)}
-						/>
-						{!board && (
-							<button
-								className="new"
-								disabled={locked}
-								onClick={() =>
-									edit({
-										id: "",
-										title: "",
-										category: "",
-										date:
-											period(month) +
-											"-" +
-											(month === today.getFullYear() * 12 + today.getMonth()
-												? String(today.getDate()).padStart(2, "0")
-												: "01"),
-										cents: 0,
-									})
-								}
-							>
-								<Plus />
-								Novo lançamento
-							</button>
-						)}
-					</div>
-					{error && <p role="alert">{error}</p>}
-					{board ? (
-						<Tasks
-							key={month}
-							board
-							month={month}
-							last={new Date(
-								Math.floor(month / 12),
-								(month % 12) + 1,
-								0,
-							).getDate()}
-						/>
+					{exchange ? (
+						<Exchange />
 					) : (
 						<>
-							<div className="metrics">
-								{metrics.map(([name, n, info, Icon]) => (
-									<section key={name}>
-										<h3>
-											<Icon />
-											{name}
-										</h3>
-										<strong>{format(n)}</strong>
-										<small>{info}</small>
-									</section>
-								))}
+							<div className="banner">
+								<Landscape />
+								<small>
+									<CalendarDays />
+									{today.toLocaleDateString("pt-BR", { dateStyle: "full" })}
+								</small>
+								<h1>{finance ? "Gestão financeira" : links[current][1]}</h1>
+								<p>
+									{board
+										? "Organize prioridades e acompanhe prazos."
+										: finance
+											? "Gerencie entradas, saídas e categorias."
+											: "Suas finanças e atividades do mês."}
+								</p>
 							</div>
-							<div className={finance ? "overview finance-view" : "overview"}>
-								{finance && (
-									<Statement
-										key={month}
-										entries={entries}
-										month={month}
-										edit={edit}
-										save={save}
-										format={format}
-									/>
+							<div className="tools">
+								<h2>{board ? "Quadro de atividades" : "Resumo financeiro"}</h2>
+								{!board && (
+									<button
+										aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
+										onClick={() => hide(!hidden)}
+									>
+										{hidden ? <EyeOff /> : <Eye />}
+									</button>
 								)}
-								<section>
-									<div className="vd-between">
-										<h2>
-											<ChartNoAxesColumn />
-											Fluxo financeiro
-										</h2>
-										<select
-											aria-label="Histórico"
-											value={range}
-											onChange={(e) => span(+e.target.value)}
-										>
-											{[3, 6, 12].map((n) => (
-												<option key={n} value={n}>
-													{n} meses
-												</option>
-											))}
-										</select>
+								<input
+									type="month"
+									aria-label="Mês"
+									value={period(month)}
+									min="1900-01"
+									max="2999-12"
+									onChange={(e) => change(e.target.value)}
+								/>
+								{!board && (
+									<button
+										className="new"
+										disabled={locked}
+										onClick={() =>
+											edit({
+												id: "",
+												title: "",
+												category: "",
+												date:
+													period(month) +
+													"-" +
+													(month === today.getFullYear() * 12 + today.getMonth()
+														? String(today.getDate()).padStart(2, "0")
+														: "01"),
+												cents: 0,
+											})
+										}
+									>
+										<Plus />
+										Novo lançamento
+									</button>
+								)}
+							</div>
+							{error && <p role="alert">{error}</p>}
+							{board ? (
+								<Tasks
+									key={month}
+									board
+									month={month}
+									last={new Date(
+										Math.floor(month / 12),
+										(month % 12) + 1,
+										0,
+									).getDate()}
+								/>
+							) : (
+								<>
+									<div className="metrics">
+										{metrics.map(([name, n, info, Icon]) => (
+											<section key={name}>
+												<h3>
+													<Icon />
+													{name}
+												</h3>
+												<strong>{format(n)}</strong>
+												<small>{info}</small>
+											</section>
+										))}
 									</div>
-									<p className="legend">
-										<span>● Entradas</span>　● Saídas
-									</p>
-									{hidden ? (
-										<p>Valores ocultos</p>
-									) : (
-										<div className="plot">
-											{series.map((s) => (
-												<div
-													key={s.name}
-													title={
-														s.name +
-														" · " +
-														format(s.revenue) +
-														" / " +
-														format(s.expense)
-													}
+									<div
+										className={finance ? "overview finance-view" : "overview"}
+									>
+										{finance && (
+											<Statement
+												key={month}
+												entries={entries}
+												month={month}
+												edit={edit}
+												save={save}
+												format={format}
+											/>
+										)}
+										<section>
+											<div className="vd-between">
+												<h2>
+													<ChartNoAxesColumn />
+													Fluxo financeiro
+												</h2>
+												<select
+													aria-label="Histórico"
+													value={range}
+													onChange={(e) => span(+e.target.value)}
 												>
-													<div className="bars">
-														{[s.revenue, s.expense].map((v, i) => (
-															<i
-																key={i}
-																aria-label={format(v)}
-																style={{
-																	height: (v / max) * 92 + "%",
-																	visibility: v ? "visible" : "hidden",
-																}}
-															/>
-														))}
-													</div>
-													<small>{s.name}</small>
-												</div>
-											))}
-										</div>
-									)}
-									{!hidden &&
-										max === 1 &&
-										!series.some((s) => s.rows.length) && (
-											<small>
-												Adicione lançamentos para preencher o gráfico.
-											</small>
-										)}
-								</section>
-								{finance ? (
-									hidden ? (
-										<section>Valores ocultos</section>
-									) : (
-										<Categories rows={rows} format={format} />
-									)
-								) : (
-									<Tasks key={month} board={false} month={month} last={31} />
-								)}
-								{!finance && (
-									<Entries
-										key={month}
-										full={false}
-										rows={rows}
-										format={format}
-										month={month}
-										edit={edit}
-									/>
-								)}
-								{!finance && (
-									<section>
-										<h2>
-											<ChartLine />
-											Evolução do saldo
-										</h2>
-										{hidden ? (
-											<p>Valores ocultos</p>
-										) : (
-											<>
-												<div className="vd-between">
-													<small>{format(low)}</small>
-													<small>{format(high)}</small>
-												</div>
-												<svg className="trend" viewBox="-6 0 492 148">
-													<polygon
-														points={"0,145 " + points.join(" ") + " 480,145"}
-														fill="#39dda31a"
-													/>
-													<polyline
-														points={points.join(" ")}
-														fill="none"
-														stroke="currentColor"
-														strokeWidth="3"
-													/>
-													{points.map(([x, y], i) => (
-														<circle
-															key={x}
-															cx={x}
-															cy={y}
-															r="4"
-															fill="currentColor"
-														>
-															<title>{format(balances[i])}</title>
-														</circle>
+													{[3, 6, 12].map((n) => (
+														<option key={n} value={n}>
+															{n} meses
+														</option>
 													))}
-												</svg>
-												<div className="vd-between">
-													<small>{series[0].name}</small>
-													<small>{series[range - 1].name}</small>
+												</select>
+											</div>
+											<p className="legend">
+												<span>● Entradas</span>　● Saídas
+											</p>
+											{hidden ? (
+												<p>Valores ocultos</p>
+											) : (
+												<div className="plot">
+													{series.map((s) => (
+														<div
+															key={s.name}
+															title={
+																s.name +
+																" · " +
+																format(s.revenue) +
+																" / " +
+																format(s.expense)
+															}
+														>
+															<div className="bars">
+																{[s.revenue, s.expense].map((v, i) => (
+																	<i
+																		key={i}
+																		aria-label={format(v)}
+																		style={{
+																			height: (v / max) * 92 + "%",
+																			visibility: v ? "visible" : "hidden",
+																		}}
+																	/>
+																))}
+															</div>
+															<small>{s.name}</small>
+														</div>
+													))}
 												</div>
-											</>
+											)}
+											{!hidden &&
+												max === 1 &&
+												!series.some((s) => s.rows.length) && (
+													<small>
+														Adicione lançamentos para preencher o gráfico.
+													</small>
+												)}
+										</section>
+										{finance ? (
+											hidden ? (
+												<section>Valores ocultos</section>
+											) : (
+												<Categories rows={rows} format={format} />
+											)
+										) : (
+											<Tasks
+												key={month}
+												board={false}
+												month={month}
+												last={31}
+											/>
 										)}
-									</section>
-								)}
-							</div>
+										{!finance && (
+											<Entries
+												key={month}
+												full={false}
+												rows={rows}
+												format={format}
+												month={month}
+												edit={edit}
+											/>
+										)}
+										{!finance && (
+											<section>
+												<h2>
+													<ChartLine />
+													Evolução do saldo
+												</h2>
+												{hidden ? (
+													<p>Valores ocultos</p>
+												) : (
+													<>
+														<div className="vd-between">
+															<small>{format(low)}</small>
+															<small>{format(high)}</small>
+														</div>
+														<svg className="trend" viewBox="-6 0 492 148">
+															<polygon
+																points={
+																	"0,145 " + points.join(" ") + " 480,145"
+																}
+																fill="#39dda31a"
+															/>
+															<polyline
+																points={points.join(" ")}
+																fill="none"
+																stroke="currentColor"
+																strokeWidth="3"
+															/>
+															{points.map(([x, y], i) => (
+																<circle
+																	key={x}
+																	cx={x}
+																	cy={y}
+																	r="4"
+																	fill="currentColor"
+																>
+																	<title>{format(balances[i])}</title>
+																</circle>
+															))}
+														</svg>
+														<div className="vd-between">
+															<small>{series[0].name}</small>
+															<small>{series[range - 1].name}</small>
+														</div>
+													</>
+												)}
+											</section>
+										)}
+									</div>
+								</>
+							)}
+							{editing && (
+								<Editor
+									entry={editing}
+									save={save}
+									close={() => edit(null)}
+									options={[
+										...new Set([
+											"Salário",
+											"Moradia",
+											"Transporte",
+											"Alimentação",
+											"Saúde",
+											"Lazer",
+											"Outros",
+											...entries.map((e) => e.category),
+										]),
+									]}
+								/>
+							)}
 						</>
-					)}
-					{editing && (
-						<Editor
-							entry={editing}
-							save={save}
-							close={() => edit(null)}
-							options={[
-								...new Set([
-									"Salário",
-									"Moradia",
-									"Transporte",
-									"Alimentação",
-									"Saúde",
-									"Lazer",
-									"Outros",
-									...entries.map((e) => e.category),
-								]),
-							]}
-						/>
 					)}
 				</main>
 			</div>
