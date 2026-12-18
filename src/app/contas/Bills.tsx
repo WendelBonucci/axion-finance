@@ -1,3 +1,4 @@
+import ConfirmAction from "../ConfirmAction";
 import { useEffect, useState, useRef } from "react";
 import {
 	CalendarDays,
@@ -282,49 +283,32 @@ export default function Bills({
 							</div>
 							<b>{format(Math.abs(e.cents))}</b>
 							<div className="bill-actions">
-								<button
-									className="pos"
-									onClick={() =>
-										e.settled
-											? confirm(
-													"Desfazer a baixa e retirar a movimentação do extrato?",
-												) && save({ ...e, settled: false, date: e.due! })
-											: open(e, true)
-									}
-								>
-									{e.settled ? (
-										<>
-											<Undo2 />
-											Desfazer
-										</>
-									) : (
-										<>
-											<Check />
-											{income ? "Receber" : "Pagar"}
-										</>
-									)}
-								</button>
+								{e.settled ? (
+									<ConfirmAction undo className="pos" title="Desfazer baixa?" item={e.title}
+										message="A conta voltará a ficar em aberto e a movimentação será removida do extrato."
+										onConfirm={() => save({ ...e, settled: false, date: e.due! })}>
+										<Undo2 /> Desfazer
+									</ConfirmAction>
+								) : (
+									<button className="pos" onClick={() => open(e, true)}>
+										<Check />{income ? "Receber" : "Pagar"}
+									</button>
+								)}
 								<button
 									aria-label={"Editar " + e.title}
 									onClick={() => open(e)}
 								>
 									<Pencil />
 								</button>
-								<button
-									aria-label={"Excluir " + e.title}
-									onClick={() => {
-										if (
-											confirm(
-												e.settled
-													? "Excluir a conta e a movimentação do extrato?"
-													: "Excluir esta conta?",
-											)
-										)
-											save(e, true);
-									}}
+								<ConfirmAction
+									label={"Excluir " + e.title}
+									title="Excluir conta?"
+									item={e.title}
+									message={e.settled ? "A movimentação também será removida do extrato. Esta ação não poderá ser desfeita." : "Esta conta será removida da lista. Esta ação não poderá ser desfeita."}
+									onConfirm={() => save(e, true)}
 								>
 									<Trash2 />
-								</button>
+								</ConfirmAction>
 							</div>
 						</article>
 					);

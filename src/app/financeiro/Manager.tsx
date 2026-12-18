@@ -1,3 +1,4 @@
+import ConfirmAction from "../ConfirmAction";
 import { Bank } from "./Bank";
 import { useEffect, useRef, useState } from "react";
 import { X, Pencil, Trash2, Plus } from "lucide-react";
@@ -101,14 +102,15 @@ export default function Manager({
 						<button aria-label={"Renomear " + n} onClick={() => reset(n)}>
 							<Pencil />
 						</button>
-						<button
-							aria-label={"Excluir " + n}
-							onClick={() => {
-								if (confirm("Excluir " + n + "?")) change(n, "");
-							}}
+						<ConfirmAction
+							label={"Excluir " + n}
+							title={group === "account" ? "Excluir conta?" : "Excluir categoria?"}
+							item={n}
+							message="Esta exclusão não poderá ser desfeita."
+							onConfirm={() => change(n, "")}
 						>
 							<Trash2 />
-						</button>
+						</ConfirmAction>
 					</div>
 				))}
 			</div>

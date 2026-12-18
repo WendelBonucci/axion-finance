@@ -1,3 +1,4 @@
+import ConfirmAction from "../ConfirmAction";
 import { AccountSelect, Bank } from "./Bank";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,7 +25,6 @@ export function Editor({
 }) {
 	const [income, chooseType] = useState(entry.cents >= 0);
 	const ref = useRef<HTMLDialogElement>(null);
-	const [remove, ask] = useState(false);
 	const [error, setError] = useState("");
 	useEffect(() => {
 		ref.current?.showModal();
@@ -132,13 +132,14 @@ export function Editor({
 				{error && <p role="alert">{error}</p>}
 				<div className="vd-between">
 					{entry.id && (
-						<button
-							type="button"
-							onClick={() => (remove ? save(entry, true) : ask(true))}
+						<ConfirmAction
+							title="Excluir movimentação?"
+							item={entry.title}
+							message={entry.due ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto." : "Esta ação não poderá ser desfeita."}
+							onConfirm={() => save(entry, true)}
 						>
-							<Trash2 />
-							{remove ? "Confirmar exclusão" : "Excluir"}
-						</button>
+							<Trash2 /> Excluir
+						</ConfirmAction>
 					)}
 					<button className="vt-save">Salvar</button>
 				</div>

@@ -150,11 +150,6 @@ export default function Dashboard({
 		if (locked) return false;
 		const linked = all.find((v) => v.id === e.id && v.due);
 		if (linked && !bills) {
-			if (
-				remove &&
-				!confirm("A conta será reaberta em Contas a pagar. Continuar?")
-			)
-				return false;
 			if (!remove && Math.sign(linked.cents) !== Math.sign(e.cents)) {
 				alert("Não é possível inverter o tipo de uma conta vinculada.");
 				return false;

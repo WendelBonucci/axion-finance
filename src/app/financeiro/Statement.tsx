@@ -1,3 +1,4 @@
+import ConfirmAction from "../ConfirmAction";
 import { Bank } from "./Bank";
 import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { useState } from "react";
@@ -246,15 +247,15 @@ export function Statement({ entries, month, format, edit, save }: Props) {
 									>
 										<Pencil />
 									</button>
-									<button
-										aria-label={"Excluir " + e.title}
-										onClick={() => {
-											if (window.confirm("Excluir " + e.title + "?"))
-												save(e, true);
-										}}
+									<ConfirmAction
+										label={"Excluir " + e.title}
+										title="Excluir movimentação?"
+										item={e.title}
+										message={e.due ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto." : "Esta ação não poderá ser desfeita."}
+										onConfirm={() => save(e, true)}
 									>
 										<Trash2 />
-									</button>
+									</ConfirmAction>
 								</div>
 							</div>
 						))}
