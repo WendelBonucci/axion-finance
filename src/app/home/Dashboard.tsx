@@ -468,7 +468,7 @@ export default function Dashboard({
 											)
 										) : (
 											<Tasks
-												key={month}
+												key={`tasks-${month}`}
 												board={false}
 												month={month}
 												last={31}
@@ -476,7 +476,7 @@ export default function Dashboard({
 										)}
 										{!finance && (
 											<Entries
-												key={month}
+												key={`entries-${month}`}
 												full={false}
 												rows={rows}
 												format={format}
