@@ -1,4 +1,6 @@
 export type Entry = {
+	due?: string;
+	settled?: boolean;
 	account?: string;
 	id: string;
 	date: string;
@@ -62,4 +64,10 @@ export function daily(entries: Entry[], date: string) {
 		incoming - outgoing,
 		previous + incoming - outgoing,
 	];
+}
+export function realized(entries: Entry[]) {
+	return entries.filter((e) => !e.due || e.settled);
+}
+export function billStatus(e: Entry, today: string) {
+	return e.settled ? 2 : (e.due || e.date) < today ? 1 : 0;
 }

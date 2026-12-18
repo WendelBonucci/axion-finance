@@ -28,10 +28,12 @@ import {
 	revise,
 	type Catalog,
 } from "../financeiro/catalog";
+import Bills from "../contas/Bills";
+import { ReceiptText } from "lucide-react";
 import Tasks from "./Tasks";
 import Landscape from "../Landscape";
 import { Entries, Editor } from "../financeiro/Entries";
-import { type Entry, period, totals } from "../financeiro/ledger";
+import { type Entry, period, totals, realized } from "../financeiro/ledger";
 import "./dashboard.css";
 import "./sections.css";
 
@@ -43,14 +45,17 @@ const reais = new Intl.NumberFormat("pt-BR", {
 const links = [
 	["/home", "Visão geral", LayoutDashboard],
 	["/financeiro", "Financeiro", Wallet],
+	["/contas", "Contas a pagar", ReceiptText],
 	["/cambio", "Câmbio", ArrowLeftRight],
 	["/tarefas", "Atividades", Columns3],
 ] as const;
 export default function Dashboard({
+	bills = false,
 	exchange = false,
 	board = false,
 	finance = false,
 }: {
+	bills?: boolean;
 	exchange?: boolean;
 	board?: boolean;
 	finance?: boolean;
@@ -118,10 +123,11 @@ export default function Dashboard({
 		};
 	}, []);
 	if (!today) return <main>Carregando…</main>;
-	const entries =
+	const entries = realized(
 		finance && account
 			? all.filter((e) => (e.account || "Sem conta") === account)
-			: all;
+			: all,
+	);
 	function write(next: Entry[], lists: Catalog) {
 		if (locked || snapshot !== (localStorage.getItem(storage) || "[]"))
 			throw Error("Dados alterados. Recarregue a página.");
@@ -132,7 +138,7 @@ export default function Dashboard({
 		configure(lists);
 		warn("");
 	}
-	const current = exchange ? 2 : board ? 3 : finance ? 1 : 0;
+	const current = bills ? 2 : exchange ? 3 : board ? 4 : finance ? 1 : 0;
 	function change(value: string) {
 		const [year, m] = value.split("-").map(Number);
 		if (year < 1900 || year > 2999 || !m) return;
@@ -141,19 +147,41 @@ export default function Dashboard({
 		history.replaceState(null, "", "?mes=" + id);
 	}
 	function save(e: Entry, remove = false) {
-		if (locked) return;
+		if (locked) return false;
+		const linked = all.find((v) => v.id === e.id && v.due);
+		if (linked && !bills) {
+			if (
+				remove &&
+				!confirm("A conta será reaberta em Contas a pagar. Continuar?")
+			)
+				return false;
+			if (!remove && Math.sign(linked.cents) !== Math.sign(e.cents)) {
+				alert("Não é possível inverter o tipo de uma conta vinculada.");
+				return false;
+			}
+			if (!remove && e.date > new Date().toLocaleDateString("sv-SE")) {
+				alert("A data da baixa não pode ser futura.");
+				return false;
+			}
+			e = remove
+				? { ...linked, settled: false, date: linked.due! }
+				: { ...e, due: linked.due, settled: true };
+			remove = false;
+		}
 		const next = all.filter((v) => v.id !== e.id);
 		if (!remove) next.unshift(e);
 		try {
 			write(next, catalogFor(next, catalog));
 			if (!remove && account) filterAccount(e.account || "Sem conta");
-			if (!remove) change(e.date);
+			if (!remove && !bills) change(e.date);
 		} catch {
 			warn(
 				"Alteração não salva. Confira o armazenamento e recarregue a página.",
 			);
+			return false;
 		}
 		edit(null);
+		return true;
 	}
 	const format = (value: number) =>
 		hidden ? "R$ ••••" : reais.format(value / 100);
@@ -225,7 +253,22 @@ export default function Dashboard({
 					</small>
 				</header>
 				<main>
-					{exchange ? (
+					{bills ? (
+						<>
+							{error && <p role="alert">{error}</p>}
+							<Bills
+								entries={all}
+								month={month}
+								change={change}
+								save={save}
+								catalog={catalog}
+								format={format}
+								hidden={hidden}
+								hide={hide}
+								locked={locked}
+							/>
+						</>
+					) : exchange ? (
 						<Exchange />
 					) : (
 						<>
@@ -460,7 +503,7 @@ export default function Dashboard({
 																points={
 																	"0,145 " + points.join(" ") + " 480,145"
 																}
-																fill="#38bf781a"
+																fill="#39dda31a"
 															/>
 															<polyline
 																points={points.join(" ")}
