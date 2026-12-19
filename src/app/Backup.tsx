@@ -5,7 +5,7 @@ export default function Backup() {
     const records = Object.fromEntries(
       store
         .keys()
-        .filter((k) => k === "valtrenza-ledger-v1" || /^vt-board-\d+/.test(k) || k === "ax-rates")
+        .filter((k) => k === "valtrenza-ledger-v1" || /^vt-board-\d+/.test(k) || k === "ax-rates" || k === "ax-goals")
         .map((k) => [k, JSON.parse(store.getItem(k) ?? "null")]),
     );
     const file = new Blob([JSON.stringify({ version: 1, created: new Date().toISOString(), records }, null, 2)], { type: "application/json" });
@@ -20,7 +20,7 @@ export default function Backup() {
       <button type="button" className="pos" onClick={download}>
         Baixar backup em JSON
       </button>
-      <small>Finanças, cartões, alertas e tarefas com anexos. Guarde este arquivo privado em local seguro.</small>
+      <small>Finanças, cartões, objetivos, alertas e tarefas com anexos. Guarde este arquivo privado em local seguro.</small>
     </div>
   );
 }

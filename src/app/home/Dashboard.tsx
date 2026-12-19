@@ -9,12 +9,14 @@ import {
   CreditCard,
   Eye,
   EyeOff,
+  FileChartColumn,
   LayoutDashboard,
   LogOut,
   PanelLeft,
   ReceiptText,
   Scale,
   Settings,
+  Target,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -35,8 +37,10 @@ import { Categories, Statement } from "../financeiro/Statement";
 import { Outlook, Tools } from "../financeiro/Tools";
 import Landscape from "../Landscape";
 import { useLanguage } from "../language";
+import Goals from "../objetivos/Goals";
 import PeriodFilter from "../PeriodFilter";
 import Preferences from "../Preferences";
+import Reports from "../relatorios/Reports";
 import Session, { logout, useStore } from "../Session";
 import "./planning.css";
 import Tasks from "./Tasks";
@@ -52,8 +56,10 @@ const links = [
   ["/cambio", "Câmbio", ArrowLeftRight],
   ["/tarefas", "Atividades", Columns3],
   ["/cartoes", "Cartões", CreditCard],
+  ["/objetivos", "Objetivos", Target],
+  ["/relatorios", "Relatórios", FileChartColumn],
 ] as const;
-type PanelProps = { cards?: boolean; bills?: boolean; exchange?: boolean; board?: boolean; finance?: boolean };
+type PanelProps = { objetivos?: boolean; relatorios?: boolean; cards?: boolean; bills?: boolean; exchange?: boolean; board?: boolean; finance?: boolean };
 export default function Dashboard(props: PanelProps) {
   return (
     <Session>
@@ -61,7 +67,7 @@ export default function Dashboard(props: PanelProps) {
     </Session>
   );
 }
-function Panel({ cards = false, bills = false, exchange = false, board = false, finance = false }: PanelProps) {
+function Panel({ objetivos = false, relatorios = false, cards = false, bills = false, exchange = false, board = false, finance = false }: PanelProps) {
   const { t: tr, language: locale } = useLanguage();
 
   const store = useStore();
@@ -131,7 +137,7 @@ function Panel({ cards = false, bills = false, exchange = false, board = false, 
     configure(lists);
     warn("");
   }
-  const current = cards ? 5 : bills ? 2 : exchange ? 3 : board ? 4 : finance ? 1 : 0;
+  const current = objetivos ? 6 : relatorios ? 7 : cards ? 5 : bills ? 2 : exchange ? 3 : board ? 4 : finance ? 1 : 0;
   function change(value: string) {
     if (value === "todos") {
       showAll(true);
@@ -248,7 +254,15 @@ function Panel({ cards = false, bills = false, exchange = false, board = false, 
           {exchange ? <small>USD · EUR · BRL</small> : preview ? <small>Dados locais · sem sincronização</small> : null}
         </header>
         <main key={current}>
-          {cards ? (
+          {objetivos ? (
+            <Goals format={format} />
+          ) : relatorios ? (
+            locked ? (
+              <output>{error || tr("Carregando…")}</output>
+            ) : (
+              <Reports all={all} catalog={catalog} format={format} month={month} allDates={allDates} />
+            )
+          ) : cards ? (
             <>
               {error && <p role="alert">{error}</p>}
               <Cards all={all} catalog={catalog} write={write} format={format} />

@@ -75,3 +75,27 @@
  .vd .board-controls {display:grid;grid-template-columns:minmax(0,1fr)}
  .vd .board-controls .new {grid-row:1}
 }
+
+.vd .ax-plans>.vd-between,.vd .ax-plans .ax-box .vd-between {flex-wrap:wrap;gap:10px}
+.vd .ax-plans .vd-between>* {min-width:0;overflow-wrap:anywhere}
+.vd .ax-plans .metrics section {min-width:0;overflow-wrap:anywhere}
+.vd .ax-plans .metrics strong {font-size:clamp(18px,2vw,28px)}
+.vd .goal-list {display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));align-items:start}
+.vd .goal-list .ax-box:only-child {max-width:680px}
+.vd .goal-list progress {width:100%;height:12px}
+.vd .goal-list .new,.vd .ax-plans dialog .new {justify-content:center;min-height:44px}
+.vd .goal-list h2 {flex:1 1 160px}
+.vd .goal-list .ax-line button {width:40px;padding:0}
+.vd .ax-plans .ax-curve {width:100%;height:190px;overflow:visible;color:var(--mint)}
+.vd .ax-report-row {display:grid;grid-template-columns:100px repeat(4,minmax(0,1fr));gap:12px;align-items:center;border-top:1px solid var(--border);padding-block:12px}
+.vd .ax-report-row small {display:block;margin-bottom:4px}
+.vd .ax-plans .ax-fields {margin:0}
+.vd .ax-plans .bank-choice select {padding-left:32px}
+.vd aside {overflow-y:auto}
+@media(max-height:740px){.vd aside .brand{margin-bottom:14px}.vd aside nav a{padding-block:10px}}
+@media(max-width:860px){
+ .vd .ax-report-row {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vd .ax-report-row b {grid-column:1/-1}
+ .vd .ax-plans .ax-line button {flex:1 1 auto;justify-content:center}
+ .vd .ax-plans .ax-curve {height:142px}
+}

@@ -6,14 +6,14 @@ const green = "0.02 0.42 0.27";
 const ink = "0.08 0.15 0.14";
 const muted = "0.31 0.38 0.38";
 
-function hex(value: string) {
+export function hex(value: string) {
   return Array.from(value.normalize("NFC").replace(/[–—]/g, "-").replace(/[“”]/g, '"').replace(/[‘’]/g, "'"), (c) => {
     const code = c === "•" ? 149 : c.charCodeAt(0);
     return (code > 255 ? 63 : code).toString(16).padStart(2, "0");
   }).join("");
 }
 
-function lines(value: string, width: number) {
+export function lines(value: string, width: number) {
   const result: string[] = [];
   let rest = value.trim().replace(/\s+/g, " ");
   while (rest.length > width) {
@@ -26,7 +26,7 @@ function lines(value: string, width: number) {
   return result;
 }
 
-function pdf(pages: string[]) {
+export function pdf(pages: string[]) {
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(" ")}] >>`,

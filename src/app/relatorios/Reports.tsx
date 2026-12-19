@@ -1,0 +1,197 @@
+import { ChartLine, FileSpreadsheet, FileText } from "lucide-react";
+import { useState } from "react";
+import { AccountSelect } from "../financeiro/Bank";
+import { period, realized } from "../financeiro/ledger";
+import { indexOfMonth } from "../financeiro/planning";
+import type { Plan } from "../financeiro/Tools";
+import Landscape from "../Landscape";
+import { useLanguage } from "../language";
+import { analyze, sheets } from "./model";
+
+export default function Reports({ all, catalog, format, month, allDates }: Omit<Plan, "write"> & { month: number; allDates: boolean }) {
+  const { t } = useLanguage();
+  const [account, choose] = useState("");
+  const [annual, group] = useState(false);
+  const [error, report] = useState(false);
+  const openings = catalog.openings ?? [];
+  const months = [...realized(all).map((e) => indexOfMonth(e.date)), ...openings.map((o) => indexOfMonth(o.month))].filter(Number.isFinite);
+  const first = months.length ? Math.min(...months) : month,
+    last = months.length ? Math.max(...months) : month;
+  const [from, start] = useState(period(allDates ? first : Math.max(22800, month - 11)));
+  const [to, end] = useState(period(allDates ? last : month));
+  const min = indexOfMonth(from),
+    max = indexOfMonth(to);
+  const valid = !!from && !!to && min <= max && min >= 22800 && max < 36000;
+  const data = analyze(all, openings, account, valid ? min : month, valid ? max : month);
+  const rows = annual ? data.years : data.months;
+  const range = `${from.split("-").reverse().join("/")} - ${to.split("-").reverse().join("/")}`;
+  const curve = [{ label: t("Saldo inicial"), balance: data.start }, ...rows];
+  const high = Math.max(0, ...curve.map((r) => r.balance)),
+    low = Math.min(0, ...curve.map((r) => r.balance));
+  const y = (value: number) => 148 - (132 * (value - low)) / (high - low || 1);
+  const points = curve.map((r, i) => [(i * 600) / (curve.length - 1), y(r.balance)]);
+  async function download(type: "pdf" | "xlsx") {
+    try {
+      report(false);
+      const { exportFile } = await import("./export");
+      exportFile(type, sheets(data, range, account || "Todas as contas"), `Axion-${from}-${to}`);
+    } catch {
+      report(true);
+    }
+  }
+  return (
+    <div className="ax-stack ax-plans">
+      <div className="banner">
+        <Landscape />
+        <h1>{t("Relatórios")}</h1>
+        <p>{t("Compare receitas, despesas e o saldo das suas contas.")}</p>
+      </div>
+      <section className="ax-box">
+        <div className="ax-fields">
+          <label htmlFor="report-bank">
+            {t("Banco ou carteira")}
+            <AccountSelect id="report-bank" accounts={catalog.account} value={account} filter={choose} />
+          </label>
+          <label>
+            {t("De")}
+            <input type="month" min="1900-01" max="2999-12" value={from} onChange={(e) => start(e.target.value)} />
+          </label>
+          <label>
+            {t("Até")}
+            <input type="month" min="1900-01" max="2999-12" value={to} onChange={(e) => end(e.target.value)} />
+          </label>
+        </div>
+        <div className="ax-line">
+          <button
+            type="button"
+            onClick={() => {
+              start(period(first));
+              end(period(last));
+            }}
+          >
+            {t("Mostrar todas as datas")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              start(period(Math.max(22800, month - 11)));
+              end(period(month));
+            }}
+          >
+            12 {t("meses")}
+          </button>
+          <button type="button" disabled={!valid} onClick={() => download("pdf")}>
+            <FileText />
+            PDF
+          </button>
+          <button type="button" disabled={!valid} onClick={() => download("xlsx")}>
+            <FileSpreadsheet />
+            Excel
+          </button>
+        </div>
+        {error && <p role="alert">{t("Falha na exportação.")}</p>}
+      </section>
+      {!valid ? (
+        <p role="alert">{t("Confira o período selecionado.")}</p>
+      ) : (
+        <>
+          <div className="metrics">
+            {[
+              [t("Saldo final"), format(data.balance)],
+              [t("Resultado"), format(data.net)],
+              [t("Economia"), data.saving === null ? "—" : `${data.saving.toLocaleString("pt-BR")}%`],
+              [t("Gasto médio mensal"), format(data.average)],
+            ].map(([k, v]) => (
+              <section key={k}>
+                <h3>{k}</h3>
+                <strong>{v}</strong>
+              </section>
+            ))}
+          </div>
+          <section className="ax-box">
+            <div className="vd-between">
+              <h2>
+                <ChartLine />
+                {t("Evolução do saldo")}
+              </h2>
+              <div className="ax-line">
+                {["Mensal", "Anual"].map((key, i) => (
+                  <button key={key} type="button" aria-pressed={annual === !!i} onClick={() => group(!!i)}>
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <small>{t("Patrimônio em contas cadastradas. Apenas valores realizados, com saldos iniciais.")}</small>
+            <div className="vd-between">
+              <b className="pos">
+                {t("Receitas")} · {format(data.income)}
+              </b>
+              <b className="neg">
+                {t("Despesas")} · {format(data.expense)}
+              </b>
+            </div>
+            <svg className="ax-curve" viewBox="0 0 600 164" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="ax-fade" x2="0" y2="1">
+                  <stop stopColor="currentColor" stopOpacity=".27" />
+                  <stop offset="1" stopColor="currentColor" stopOpacity=".01" />
+                </linearGradient>
+              </defs>
+              <path d={`M0 ${y(0)}H600`} stroke="currentColor" opacity=".4" strokeDasharray="5 6" />
+              <polygon points={`0,164 ${points.join(" ")} 600,164`} fill="url(#ax-fade)" />
+              <polyline points={points.join(" ")} stroke="currentColor" fill="none" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+              {points.length <= 24 &&
+                points.map(([x, y], i) => (
+                  <circle key={curve[i].label} cx={x} cy={y} r="4" fill="currentColor">
+                    <title>
+                      {curve[i].label} · {format(curve[i].balance)}
+                    </title>
+                  </circle>
+                ))}
+            </svg>
+            <div className="vd-between">
+              <small>
+                {curve[0].label} · {format(data.start)}
+              </small>
+              <small>
+                {rows.at(-1)?.label} · {format(data.balance)}
+              </small>
+            </div>
+            <div className="ax-scroll">
+              {[...rows].reverse().map((r) => (
+                <div className="ax-report-row" key={r.label}>
+                  <b>{r.label}</b>
+                  {[r.income, r.expense, r.net, r.balance].map((n, i) => (
+                    <span key={["in", "out", "net", "end"][i]}>
+                      <small>{t(["Receitas", "Despesas", "Resultado", "Saldo final"][i])}</small>
+                      {format(n)}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <small>
+              {t("A média inclui meses sem gastos. A economia é o resultado dividido pelas receitas. Transferências não entram nas receitas ou despesas.")}
+            </small>
+          </section>
+          <section className="ax-box">
+            <h2>{t("Maiores despesas")}</h2>
+            {!data.top.length && <p>{t("Sem despesas no período.")}</p>}
+            {data.top.map((e) => (
+              <div className="vd-between" key={e.id}>
+                <div>
+                  <b>{e.title}</b>
+                  <p>
+                    {e.date.split("-").reverse().join("/")} · {e.category} · {e.account || t("Sem conta")}
+                  </p>
+                </div>
+                <b className="neg">{format(-e.cents)}</b>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
