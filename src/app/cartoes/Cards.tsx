@@ -2,12 +2,14 @@ import { CreditCard } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import ConfirmAction from "../ConfirmAction";
+import { Bank, bankColor } from "../financeiro/Bank";
 import type { Catalog } from "../financeiro/catalog";
 import { defaults } from "../financeiro/catalog";
 import type { Entry } from "../financeiro/ledger";
 import { parseMoney } from "../financeiro/ledger";
 import { type Card, invoices, type Purchase, reconcile } from "../financeiro/planning";
 import type { Plan } from "../financeiro/Tools";
+import { useLanguage } from "../language";
 
 function example() {
   const date = new Date().toLocaleDateString("sv-SE");
@@ -34,6 +36,7 @@ export default function Cards(props: Plan) {
   );
 }
 function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolean }) {
+  const { t } = useLanguage();
   const cards = catalog.cards ?? [],
     purchases = catalog.purchases ?? [];
   const [selected, pick] = useState("");
@@ -45,7 +48,12 @@ function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolea
   function update(c: Card, items: Purchase[], remove = false) {
     try {
       const next = reconcile(all, c, items);
-      write(next, { ...catalog, cards: [...cards.filter((v) => v.id !== c.id), ...(remove ? [] : [c])], purchases: items });
+      write(next, {
+        ...catalog,
+        account: remove ? catalog.account : [...new Set([...catalog.account, c.account])],
+        cards: [...cards.filter((v) => v.id !== c.id), ...(remove ? [] : [c])],
+        purchases: items,
+      });
       pick(remove ? "" : c.id);
       warn("");
       return true;
@@ -72,13 +80,14 @@ function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolea
                 warn("");
               }}
             >
-              <CreditCard />
+              <CreditCard style={{ color: bankColor(c.issuer || c.name) }} />
               {c.name}
+              {c.issuer && c.issuer !== c.name && <Bank name={c.issuer} />}
             </button>
           ))}
         </div>
         <details open={!card} key={card?.id ?? "first"}>
-          <summary>Adicionar cartão</summary>
+          <summary className="card-add">{t("Novo cartão")}</summary>
           <p>{demo ? "Nada será salvo. Saia da simulação para descartar os dados." : "As faturas serão adicionadas às contas a pagar."}</p>
           <CardForm accounts={catalog.account} submit={(c) => update(c, purchases)} />
         </details>
@@ -102,13 +111,14 @@ function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolea
       {card && (
         <>
           <div className="ax-columns">
-            <section className="ax-box ax-plastic">
+            <section className="ax-box ax-plastic" style={{ borderTop: `3px solid ${bankColor(card.issuer || card.name)}` }}>
               <h2>
                 <CreditCard />
                 {card.name}
+                {card.issuer && <Bank name={card.issuer} />}
               </h2>
               <small>
-                {card.account} · Fecha dia {card.close} · Vence dia {card.due}
+                {t("Pagamento")} · {card.account} · Fecha dia {card.close} · Vence dia {card.due}
               </small>
               <h3>Limite disponível</h3>
               <strong>{format(card.limit - used)}</strong>
@@ -240,7 +250,27 @@ function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolea
   );
 }
 function CardForm({ card, accounts, submit }: { card?: Card; accounts: string[]; submit: (c: Card) => boolean }) {
+  const { t } = useLanguage();
   const [error, warn] = useState("");
+  const [issuer, setIssuer] = useState(card?.issuer || (card?.account === "Carteira" ? "" : card?.account) || "");
+  const [custom, customize] = useState(false);
+  const banks = Array.from(
+    new Set([
+      "Caixa",
+      "Santander",
+      "Bradesco",
+      "Banco do Brasil",
+      "Itaú",
+      "Nubank",
+      "Inter",
+      "Mercado Pago",
+      "C6 Bank",
+      "Sicredi",
+      "Sicoob",
+      ...accounts.filter((a) => a !== "Carteira"),
+      ...(card?.issuer ? [card.issuer] : []),
+    ]),
+  );
   return (
     <form
       className="ax-fields"
@@ -250,20 +280,53 @@ function CardForm({ card, accounts, submit }: { card?: Card; accounts: string[];
         const get = (k: string) => String(data.get(k)).trim();
         const c = {
           id: card?.id ?? crypto.randomUUID(),
-          name: get("name"),
-          account: get("account"),
+          issuer: issuer.trim(),
+          name: get("name") || issuer.trim(),
+          account:
+            get("account") === ":issuer:"
+              ? (accounts.find((a) => a.localeCompare(issuer.trim(), "pt-BR", { sensitivity: "base" }) === 0) ?? issuer.trim())
+              : get("account"),
           limit: parseMoney(get("limit")),
           close: Number(get("close")),
           due: Number(get("due")),
         };
+        if (!c.issuer || c.issuer.toLowerCase() === "sem conta" || /\d{8}/.test(c.issuer.replace(/\D/g, ""))) return warn("Informe apenas o nome do banco.");
         if (!c.limit || !c.name || /\d{12}/.test(c.name.replace(/\D/g, ""))) return warn("Confira o limite e use apenas um apelido.");
         warn("");
-        if (submit(c) && !card) e.currentTarget.reset();
+        if (submit(c) && !card) {
+          setIssuer("");
+          customize(false);
+          e.currentTarget.reset();
+        }
       }}
     >
       <label>
-        Apelido
-        <input required name="name" maxLength={35} defaultValue={card?.name} />
+        {t("Banco emissor")}
+        <select
+          required
+          value={custom ? ":custom:" : issuer}
+          onChange={(e) => {
+            const other = e.target.value === ":custom:";
+            customize(other);
+            setIssuer(other ? "" : e.target.value);
+          }}
+        >
+          <option value="">{t("Selecione o banco")}</option>
+          {banks.map((b) => (
+            <option key={b}>{b}</option>
+          ))}
+          <option value=":custom:">{t("Outro banco")}</option>
+        </select>
+      </label>
+      {custom && (
+        <label>
+          {t("Nome do banco")}
+          <input required maxLength={35} autoComplete="off" value={issuer} onChange={(e) => setIssuer(e.target.value)} />
+        </label>
+      )}
+      <label>
+        {t("Apelido opcional")}
+        <input placeholder={issuer || "Ex.: Platinum"} name="name" maxLength={35} defaultValue={card?.name} />
       </label>
       <label>
         Limite (R$)
@@ -278,8 +341,9 @@ function CardForm({ card, accounts, submit }: { card?: Card; accounts: string[];
         <input type="number" name="due" min="1" max="31" required defaultValue={card?.due ?? 5} />
       </label>
       <label>
-        Conta para pagamento
-        <select name="account" required defaultValue={card?.account}>
+        {t("Conta para pagamento")}
+        <select name="account" required defaultValue={card?.account ?? ":issuer:"}>
+          <option value=":issuer:">{t("Mesmo banco emissor")}</option>
           {accounts.map((a) => (
             <option key={a}>{a}</option>
           ))}

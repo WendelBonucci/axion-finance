@@ -1,5 +1,5 @@
 import { type Entry, period } from "./ledger";
-export type Card = { id: string; name: string; limit: number; close: number; due: number; account: string };
+export type Card = { issuer?: string; id: string; name: string; limit: number; close: number; due: number; account: string };
 export type Purchase = { id: string; card: string; date: string; title: string; cents: number; count: number; category: string };
 export function indexOfMonth(date: string) {
   return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;

@@ -20,3 +20,58 @@
 .vd .ax-week button[aria-pressed=true]{outline:1px solid var(--mint)}
 .vd .ax-week button:disabled {opacity:.5}
 @media(max-width:850px){.vd .ax-columns{grid-template-columns:minmax(0,1fr)}.vd .ax-fields :is(input,select){font-size:16px}}
+
+.vd dialog.task-dialog {width:min(630px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:clamp(18px,4vw,30px);scrollbar-gutter:stable;overscroll-behavior:contain}
+.vd dialog.board-dialog {width:min(490px,calc(100vw - 28px));scrollbar-gutter:auto}
+.board-dialog form {display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.vd .task-dialog .vd-between:first-child {display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center}
+.vd .task-dialog :is(.vd-between:first-child,.edit-item) button,.vd .task-dialog .calendar-field button {width:42px;height:42px;display:grid;place-items:center;padding:0;background:color-mix(in srgb,currentColor 6%,transparent);border-radius:10px}
+.vd .task-dialog .edit-item {display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:10px}
+.vd .task-dialog .edit-item label {display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}
+.vd .task-dialog input[type=checkbox] {flex:none;inline-size:17px;block-size:17px}
+.vd .task-dialog :is(label,input,textarea,select,.calendar-field,.ax-line a) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.vd .task-dialog .edit-fields {align-items:end}
+.vd .task-dialog input[type=file] {overflow:hidden;text-overflow:ellipsis}
+.vd .board-controls {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:14px}
+.vd .board-controls button {min-height:44px;padding-inline:14px}
+.vd .task-dialog button:hover {color:var(--mint);background:var(--border)}
+.vd .ax-stack .ax-line button[aria-pressed],.vd .ax-plastic h2 {max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere}
+.vd .ax-stack .card-add {background:color-mix(in srgb,var(--mint) 9%,transparent);border-radius:10px;padding:12px 14px}
+.vd .ax-fields>* {min-width:0}
+@media(max-width:760px){
+ .vd .workspace>header {min-height:56px;padding:6px 4%;gap:8px}
+ .vd .workspace>header button {width:42px;height:42px;justify-content:center}
+ .vd .workspace>main {width:92%;min-width:0}
+ .vd .banner h1 {font-size:clamp(24px,6.6vw,33px);line-height:1.18;overflow-wrap:anywhere}
+ .vd .banner {padding:20px;height:auto;min-height:132px}
+ .vd .workspace :is(.tools,.metrics,.ax-stack,.overview,.vt-columns,.quotes,.accountbar) {min-width:0;gap:12px}
+ .vd .metrics section {min-width:0;overflow-wrap:anywhere}
+ .vd .metrics strong {white-space:normal;line-height:1.3}
+ .vd .ax-box .ax-line>* {max-width:100%;min-width:0}
+ .vd .tools .period-filter button {flex:1 1 144px;min-height:44px;white-space:normal}
+ .vd .tools .period-filter input {min-height:44px}
+ .vd .workspace .filterrow:has(select[aria-label="Quadro"]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .vd .workspace .filterrow:has(select[aria-label="Quadro"])>* {width:100%;min-width:0;min-height:44px}
+ .vd .workspace .filterrow:has(select[aria-label="Quadro"]) .new {grid-column:1/-1;justify-content:center}
+ .vd .fx-top,.vd .account-actions,.vd .ax-line {flex-wrap:wrap;gap:8px}
+ .vd .fx-top .ranges {max-width:100%;flex-wrap:wrap}
+ .vd .vt-columns .vt-add {min-height:44px}
+ .vd dialog.task-dialog {scrollbar-gutter:auto}
+}
+@media(max-width:520px){
+ .vd .task-dialog .edit-fields:has(.calendar-field),.vd .ax-stack .ax-fields {grid-template-columns:minmax(0,1fr)}
+ .vd .task-dialog .calendar-field {grid-template-columns:minmax(0,1fr) 42px}
+ .vd .workspace .ax-box input:not([type=checkbox]),.vd .workspace .ax-box select {width:100%;min-height:44px;font-size:16px}
+ .vd .workspace .tools .new,.vd .workspace .tools .bill-export {min-height:44px;justify-content:center}
+ .vd .accountbar .account-actions {align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr)}
+ .vd .accountbar .account-actions>button {justify-content:center;background:var(--background);border-radius:9px;padding:8px}
+ .vd .workspace .ax-line button[aria-pressed] {flex:1 1 125px}
+ .vd .workspace .metrics h3 {flex-wrap:wrap}
+ .vd .workspace .ax-week {gap:3px}
+ .vd .workspace .ax-week button {padding-inline:0}
+}
+@media(max-width:365px){
+ .vd .workspace .metrics {grid-template-columns:minmax(0,1fr)}
+ .vd .board-controls {display:grid;grid-template-columns:minmax(0,1fr)}
+ .vd .board-controls .new {grid-row:1}
+}

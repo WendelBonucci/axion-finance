@@ -48,7 +48,7 @@ function Editor({
     input("");
   }
   return (
-    <dialog className="vt-editor" ref={dialog} onCancel={close} aria-label="Detalhes da tarefa">
+    <dialog className="vt-editor task-dialog" ref={dialog} onCancel={close} aria-label="Detalhes da tarefa">
       <div className="vd-between">
         <h2>{task.id ? tr("Editar tarefa") : tr("Nova tarefa")}</h2>
         <button type="button" onClick={close} aria-label={tr("Fechar")}>
@@ -226,16 +226,26 @@ export default function Tasks({
     tag("");
     due("");
   }
-  function create() {
-    const name = window.prompt("Nome do novo quadro")?.trim();
-    if (!name || name === "Meu quadro" || boards.includes(name)) return;
+  const boardDialog = useRef<HTMLDialogElement>(null);
+  const [issue, reportIssue] = useState("");
+  const [creating, setCreating] = useState(false);
+  async function create(name: string) {
+    if (creating) return;
+    if (!name) return reportIssue("Digite um nome para o quadro.");
+    if ([tr("Meu quadro"), "Meu quadro", ...boards].some((b) => b.localeCompare(name, "pt-BR", { sensitivity: "base" }) === 0))
+      return reportIssue("Já existe um quadro com esse nome.");
+    setCreating(true);
     try {
-      store.setItem(`${base}-names`, JSON.stringify([...boards, name]));
-      changeBoards([...boards, name]);
+      const next = [...boards, name];
+      if (!(await store.setMany(new Map([[`${base}-names`, JSON.stringify(next)]])))) throw Error();
+      changeBoards(next);
       choose(name);
       reset();
+      boardDialog.current?.close();
     } catch {
-      warn(true);
+      reportIssue("Não foi possível criar o quadro. Tente novamente.");
+    } finally {
+      setCreating(false);
     }
   }
   const [tasks, set] = useState<ListedTask[]>([]);
@@ -499,12 +509,57 @@ export default function Tasks({
           <option value="Futuras">{tr("Futuras")}</option>
         </select>
         {!allDates && (
-          <button type="button" className="new" onClick={create}>
+          <button
+            type="button"
+            className="new"
+            onClick={() => {
+              reportIssue("");
+              boardDialog.current?.querySelector("form")?.reset();
+              boardDialog.current?.showModal();
+              boardDialog.current?.querySelector("input")?.focus();
+            }}
+          >
             <Plus />
             {tr("Novo quadro")}
           </button>
         )}
       </div>
+      <dialog
+        ref={boardDialog}
+        className="vt-editor task-dialog board-dialog"
+        aria-labelledby="board-title"
+        onCancel={(e) => {
+          if (creating) e.preventDefault();
+        }}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create(String(new FormData(e.currentTarget).get("board") ?? "").trim());
+          }}
+        >
+          <div className="vd-between">
+            <h2 id="board-title">{tr("Novo quadro")}</h2>
+            <button type="button" disabled={creating} aria-label={tr("Fechar")} onClick={() => boardDialog.current?.close()}>
+              <X />
+            </button>
+          </div>
+          <label>
+            {tr("Nome do novo quadro")}
+            <input name="board" required maxLength={60} onChange={() => reportIssue("")} disabled={creating} />
+          </label>
+          {issue && <p role="alert">{tr(issue)}</p>}
+          <div className="board-controls">
+            <button type="button" disabled={creating} onClick={() => boardDialog.current?.close()}>
+              {tr("Cancelar")}
+            </button>
+            <button type="submit" className="new" disabled={creating}>
+              <Plus />
+              {tr("Criar quadro")}
+            </button>
+          </div>
+        </form>
+      </dialog>
       <div className="vd-grid vt-columns">
         {order.map((status, position) => {
           const name = columns[status];

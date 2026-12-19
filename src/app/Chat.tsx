@@ -18,7 +18,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   const [animated, animate] = useState("");
   const [drafts, review] = useState<Draft[]>([]);
   const file = useRef<HTMLInputElement>(null);
-  const [insight, show] = useState<"balance" | "bills" | null>(null);
+  const [insight, show] = useState<"balance" | "bills" | "cards" | null>(null);
   const [open, toggle] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -40,7 +40,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
     toggle(false);
     button.current?.focus();
   }
-  function summary(kind: "balance" | "bills") {
+  function summary(kind: "balance" | "bills" | "cards") {
     try {
       return insights(raw, kind, language, tr);
     } catch {
@@ -54,6 +54,16 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       .trim()
       .toLowerCase()
       .replace(/[?!]+$/, "");
+    if (
+      /^(?:steve,? )?(?:(?:qual (?:é )?(?:o )?|mostre |ver |consultar )?(?:(?:meus?|minhas?|os|as) )?(?:cartões|cartoes|faturas?|limite disponível|limite disponivel|limite)(?: (?:do|dos) (?:meus? )?(?:cartão|cartões|cartao|cartoes))?|my cards|mis tarjetas)$/.test(
+        question,
+      )
+    ) {
+      show("cards");
+      setDraft("");
+      setError("");
+      return;
+    }
     if (["saldo", "meu saldo", "qual meu saldo", "qual é meu saldo", "saldo por banco", "my balance", "mi saldo"].includes(question)) {
       show("balance");
       setDraft("");
@@ -150,6 +160,9 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                 </button>
                 <button type="button" aria-pressed={insight === "bills"} onClick={() => show(insight === "bills" ? null : "bills")}>
                   {tr("Contas a pagar")}
+                </button>
+                <button type="button" aria-pressed={insight === "cards"} onClick={() => show(insight === "cards" ? null : "cards")}>
+                  {tr("Cartões")}
                 </button>
               </div>
               {insight && (
