@@ -15,7 +15,7 @@ type Props = {
 };
 const figureLabels = ["Saldo anterior", "Entradas", "Saídas", "Resultado do dia", "Saldo de fechamento"];
 const br = (date: string) => date.split("-").reverse().join("/");
-export function Statement({ entries, offsets, month, format, edit, save, locked }: Props & { locked: boolean }) {
+export function Statement({ entries, offsets, month, format, edit, save, locked, allDates }: Props & { allDates: boolean; locked: boolean }) {
   const [from, start] = useState(""),
     [to, end] = useState(""),
     [category, filter] = useState(""),
@@ -31,6 +31,7 @@ export function Statement({ entries, offsets, month, format, edit, save, locked 
   );
   const list = entries.filter(
     (e) =>
+      (allDates || e.date.startsWith(period(month))) &&
       (!from || e.date >= from) &&
       (!to || e.date <= to) &&
       (!category || e.category === category) &&
@@ -52,64 +53,66 @@ export function Statement({ entries, offsets, month, format, edit, save, locked 
   const selected = entries.filter((e) => e.date === day);
   return (
     <>
-      <section className="daily">
-        <div className="vd-between">
-          <h2>
-            <CalendarDays />
-            Extrato diário
-          </h2>
-          <label>
-            Data do extrato{" "}
-            <input
-              type="date"
-              value={day}
-              min={days[0]}
-              max={days.at(-1)}
-              onChange={(e) => {
-                if (days.includes(e.target.value)) select(e.target.value);
-              }}
-            />
-          </label>
-        </div>
-        <div className="figures">
-          {daily(entries, day, offsets).map((n, i) => (
-            <div key={figureLabels[i]}>
-              <small>{figureLabels[i]}</small>
-              <b>{format(n)}</b>
-            </div>
-          ))}
-        </div>
-        <div className="vd-between">
-          <b>Lançamentos de {br(day)}</b>
-          <button type="button" className="pos" onClick={() => edit({ title: "", date: day, category: "", id: "", cents: 0 })}>
-            + Adicionar lançamento
-          </button>
-        </div>
-        {selected.length ? (
-          selected.map((e) => (
-            <button type="button" className="vd-between dayentry" key={e.id} onClick={() => edit(e)}>
-              <span className="entry-label">
-                {e.title}
-                <small className="bank-name">
-                  <Bank name={e.account} />
-                </small>
-              </span>
-              <b>{format(e.cents)}</b>
+      {!allDates && (
+        <section className="daily">
+          <div className="vd-between">
+            <h2>
+              <CalendarDays />
+              Extrato diário
+            </h2>
+            <label>
+              Data do extrato{" "}
+              <input
+                type="date"
+                value={day}
+                min={days[0]}
+                max={days.at(-1)}
+                onChange={(e) => {
+                  if (days.includes(e.target.value)) select(e.target.value);
+                }}
+              />
+            </label>
+          </div>
+          <div className="figures">
+            {daily(entries, day, offsets).map((n, i) => (
+              <div key={figureLabels[i]}>
+                <small>{figureLabels[i]}</small>
+                <b>{format(n)}</b>
+              </div>
+            ))}
+          </div>
+          <div className="vd-between">
+            <b>Lançamentos de {br(day)}</b>
+            <button type="button" className="pos" onClick={() => edit({ title: "", date: day, category: "", id: "", cents: 0 })}>
+              + Adicionar lançamento
             </button>
-          ))
-        ) : (
-          <p>Sem lançamentos nesta data. O saldo anterior foi mantido.</p>
-        )}
-        <details>
-          <summary>Ver fechamentos do mês</summary>
-          {days.map((d) => (
-            <button type="button" key={d} className="vd-between dayentry" onClick={() => select(d)}>
-              {br(d)}
-              <b>{format(daily(entries, d, offsets)[4])}</b>
-            </button>
-          ))}
-        </details>
-      </section>
+          </div>
+          {selected.length ? (
+            selected.map((e) => (
+              <button type="button" className="vd-between dayentry" key={e.id} onClick={() => edit(e)}>
+                <span className="entry-label">
+                  {e.title}
+                  <small className="bank-name">
+                    <Bank name={e.account} />
+                  </small>
+                </span>
+                <b>{format(e.cents)}</b>
+              </button>
+            ))
+          ) : (
+            <p>Sem lançamentos nesta data. O saldo anterior foi mantido.</p>
+          )}
+          <details>
+            <summary>Ver fechamentos do mês</summary>
+            {days.map((d) => (
+              <button type="button" key={d} className="vd-between dayentry" onClick={() => select(d)}>
+                {br(d)}
+                <b>{format(daily(entries, d, offsets)[4])}</b>
+              </button>
+            ))}
+          </details>
+        </section>
+      )}
       <section className="history">
         <div className="vd-between">
           <h2>
@@ -247,7 +250,7 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
           </div>
         </div>
       ) : (
-        <p>Sem despesas neste mês.</p>
+        <p>Sem despesas no período.</p>
       )}
     </section>
   );

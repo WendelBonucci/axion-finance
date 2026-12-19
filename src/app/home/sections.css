@@ -205,3 +205,10 @@
 @media (max-width: 480px) {
   .vd .edit-fields:has(.calendar-field) { grid-template-columns: minmax(0, 1fr); }
 }
+
+.vd .tools .period-filter { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; max-width:100%; }
+.vd .tools .period-filter input[type=month] { margin:0; flex:1 1 158px; min-width:0; max-width:100%; }
+.vd .period-filter button { flex:1 0 auto; justify-content:center; padding:10px; border:1px solid var(--border); border-radius:9px; font-size:12px; }
+.vd .period-filter button[aria-pressed=true] { color:var(--mint); border-color:var(--mint); background:color-mix(in srgb,var(--mint) 9%,transparent); }
+.vd .plot.all-periods > div { min-width:76px; }
+@media(max-width:680px){.vd .tools .period-filter {width:100%;}}

@@ -104,7 +104,7 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
     </dialog>
   );
 }
-export function Entries({ rows, month, format }: { rows: Entry[]; month: number; format: (v: number) => string }) {
+export function Entries({ rows, month, format }: { rows: Entry[]; month: number | "todos"; format: (v: number) => string }) {
   return (
     <section>
       <div className="vd-between">
@@ -116,7 +116,7 @@ export function Entries({ rows, month, format }: { rows: Entry[]; month: number;
         </Link>
       </div>
       {rows.length === 0 ? (
-        <p className="empty">Nenhum lançamento neste mês.</p>
+        <p className="empty">Nenhum lançamento no período.</p>
       ) : (
         rows.slice(0, 5).map((e) => (
           <div key={e.id} className="entry">

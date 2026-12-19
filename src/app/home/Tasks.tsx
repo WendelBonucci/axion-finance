@@ -144,12 +144,16 @@ function Editor({
   );
 }
 
+type ListedTask = Task & { sourceMonth?: number; sourceBoard?: string };
+
 export default function Tasks({
+  allDates,
   month,
   board,
   initialBoard = "",
   navigate,
 }: {
+  allDates: boolean;
   month: number;
   board: boolean;
   initialBoard?: string;
@@ -165,7 +169,7 @@ export default function Tasks({
   const key = active ? `${base}-extra-${active}` : base;
   const now = new Date();
   const today = `${period(now.getFullYear() * 12 + now.getMonth())}-${String(now.getDate()).padStart(2, "0")}`;
-  const date = (t: Task) => `${period(month)}-${String(t.day).padStart(2, "0")}`;
+  const date = (t: ListedTask) => `${period(t.sourceMonth ?? month)}-${String(t.day).padStart(2, "0")}`;
   function reset() {
     rank("");
     tag("");
@@ -183,13 +187,30 @@ export default function Tasks({
       warn(true);
     }
   }
-  const [tasks, set] = useState<Task[]>([]);
+  const [tasks, set] = useState<ListedTask[]>([]);
   const [error, warn] = useState(false);
   const [editing, edit] = useState<Task | null>(null);
   const [drag, show] = useState<{ id: string; x: number; y: number; status: number; before?: string } | null>(null);
   useEffect(() => {
     function read() {
       try {
+        if (allDates) {
+          const names = new Set<string>();
+          const combined: ListedTask[] = [];
+          for (const storageKey of store.keys()) {
+            const match = /^vt-board-(\d+)(?:-extra-(.+))?$/.exec(storageKey);
+            if (!match) continue;
+            const sourceMonth = Number(match[1]);
+            const sourceBoard = match[2] || "";
+            if (sourceBoard) names.add(sourceBoard);
+            if (active && sourceBoard !== active) continue;
+            const rows: Task[] = JSON.parse(store.getItem(storageKey) || "[]");
+            for (const row of rows) combined.push({ ...row, sourceMonth, sourceBoard, id: JSON.stringify([storageKey, row.id]) });
+          }
+          changeBoards([...names]);
+          set(combined.sort((a, b) => (b.sourceMonth ?? 0) - (a.sourceMonth ?? 0) || b.day - a.day));
+          return;
+        }
         const names: string[] = JSON.parse(store.getItem(`${base}-names`) || "[]");
         changeBoards(names);
         const extras = board
@@ -212,7 +233,7 @@ export default function Tasks({
       window.removeEventListener("storage", read);
       window.removeEventListener("pageshow", read);
     };
-  }, [key, month, board, base, active, store]);
+  }, [key, month, board, base, active, store, allDates]);
   async function saveTask(task: Task, selected: string) {
     const [year, m, day] = selected.split("-").map(Number);
     const target = year * 12 + m - 1;
@@ -240,6 +261,7 @@ export default function Tasks({
     }
   }
   function commit(next: Task[]) {
+    if (allDates) return;
     set(next);
     edit(null);
     try {
@@ -308,8 +330,8 @@ export default function Tasks({
     return (
       <section>
         <div className="vd-between">
-          <h2>Tarefas do mês</h2>
-          <Link href={`/tarefas?mes=${month}`}>
+          <h2>{allDates ? "Todas as tarefas" : "Tarefas do mês"}</h2>
+          <Link href={`/tarefas?mes=${allDates ? "todos" : month}`}>
             Ver quadro <ArrowUpRight />
           </Link>
         </div>
@@ -338,18 +360,23 @@ export default function Tasks({
                 {t.status === 2 && <Check aria-hidden="true" />}
                 <div>
                   {t.title}
-                  <small>{t.status === 2 ? "100% concluído" : `${columns[t.status]} · Dia ${t.day}${t.items.length ? ` · ${progress(t)}%` : ""}`}</small>
+                  <small>
+                    {t.status === 2
+                      ? "100% concluído"
+                      : `${columns[t.status]} · ${date(t).split("-").reverse().join("/")}${t.items.length ? ` · ${progress(t)}%` : ""}`}
+                  </small>
                 </div>
               </div>
             ))}
         </details>
-        {!tasks.length && <p>Sem tarefas neste mês.</p>}
+        {!tasks.length && <p>Sem tarefas no período.</p>}
       </section>
     );
   return (
     <>
       <p>
-        {done} de {tasks.length} concluídas · {preview ? "Salvas neste navegador" : "Firestore"} · Arraste os cartões para mudar de etapa
+        {done} de {tasks.length} concluídas · {preview ? "Salvas neste navegador" : "Firestore"} ·{" "}
+        {allDates ? "Selecione uma tarefa para abrir o mês e editar." : "Arraste os cartões para mudar de etapa"}
       </p>
       {note}
       <div className="filterrow">
@@ -361,7 +388,7 @@ export default function Tasks({
             reset();
           }}
         >
-          <option value="">Meu quadro</option>
+          <option value="">{allDates ? "Todos os quadros" : "Meu quadro"}</option>
           {boards.map((n) => (
             <option key={n}>{n}</option>
           ))}
@@ -384,10 +411,12 @@ export default function Tasks({
           <option>Hoje</option>
           <option>Futuras</option>
         </select>
-        <button type="button" className="new" onClick={create}>
-          <Plus />
-          Novo quadro
-        </button>
+        {!allDates && (
+          <button type="button" className="new" onClick={create}>
+            <Plus />
+            Novo quadro
+          </button>
+        )}
       </div>
       <div className="vd-grid vt-columns">
         {order.map((status, position) => {
@@ -406,33 +435,37 @@ export default function Tasks({
               </h2>
               {list.map((t, i) => (
                 <article key={t.id} data-task={t.id} className={drag?.before === t.id ? "insert" : drag?.id === t.id ? "moving" : ""}>
-                  <button
-                    type="button"
-                    className="vt-grip"
-                    aria-label={`Mover ${t.title} com setas`}
-                    {...dragHandlers(t.id, true)}
-                    onKeyDown={(e) => {
-                      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
-                      e.preventDefault();
-                      if (e.key === "ArrowUp" && i > 0) commit(reorder(tasks, t.id, status, list[i - 1].id));
-                      if (e.key === "ArrowDown" && i < list.length - 1) commit(reorder(tasks, t.id, status, list[i + 2]?.id));
-                      if (e.key === "ArrowLeft" && position > 0) commit(reorder(tasks, t.id, order[position - 1]));
-                      if (e.key === "ArrowRight" && position < 3) commit(reorder(tasks, t.id, order[position + 1]));
-                    }}
-                  >
-                    <GripVertical />
-                  </button>
+                  {!allDates && (
+                    <button
+                      type="button"
+                      className="vt-grip"
+                      aria-label={`Mover ${t.title} com setas`}
+                      {...dragHandlers(t.id, true)}
+                      onKeyDown={(e) => {
+                        if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+                        e.preventDefault();
+                        if (e.key === "ArrowUp" && i > 0) commit(reorder(tasks, t.id, status, list[i - 1].id));
+                        if (e.key === "ArrowDown" && i < list.length - 1) commit(reorder(tasks, t.id, status, list[i + 2]?.id));
+                        if (e.key === "ArrowLeft" && position > 0) commit(reorder(tasks, t.id, order[position - 1]));
+                        if (e.key === "ArrowRight" && position < 3) commit(reorder(tasks, t.id, order[position + 1]));
+                      }}
+                    >
+                      <GripVertical />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="vt-card"
-                    {...dragHandlers(t.id)}
+                    {...(allDates ? {} : dragHandlers(t.id))}
                     onClick={(e) => {
+                      if (allDates) return navigate?.(date(t), t.sourceBoard || "");
                       if (!e.detail || !moved.current) edit(t);
                       moved.current = false;
                     }}
                   >
                     <span className={`priority p${t.priority}`}>{priorities[t.priority]}</span>
                     <b>{t.title}</b>
+                    {allDates && <small>{t.sourceBoard || "Meu quadro"}</small>}
                     {t.description && <p>{t.description}</p>}
                     <span className="pos">{t.category || "Sem categoria"}</span>
                     <small>
@@ -451,14 +484,16 @@ export default function Tasks({
                   </button>
                 </article>
               ))}
-              <button
-                type="button"
-                className={`vt-add ${drag?.status === status && !drag.before ? "insert" : ""}`}
-                onClick={() => edit({ id: "", title: "", status, items: [], priority: 1, day: 1 })}
-              >
-                <Plus />
-                Adicionar atividade
-              </button>
+              {!allDates && (
+                <button
+                  type="button"
+                  className={`vt-add ${drag?.status === status && !drag.before ? "insert" : ""}`}
+                  onClick={() => edit({ id: "", title: "", status, items: [], priority: 1, day: 1 })}
+                >
+                  <Plus />
+                  Adicionar atividade
+                </button>
+              )}
             </section>
           );
         })}

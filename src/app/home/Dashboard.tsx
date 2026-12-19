@@ -24,11 +24,12 @@ import Bills from "../contas/Bills";
 import { AccountSelect } from "../financeiro/Bank";
 import { type Catalog, catalogFor, defaults, revise } from "../financeiro/catalog";
 import { Editor, Entries } from "../financeiro/Entries";
-import { adjustments, type Entry, period, realized, totals } from "../financeiro/ledger";
+import { adjustments, type Entry, historySeries, realized, totals } from "../financeiro/ledger";
 import Manager from "../financeiro/Manager";
 import OpeningBalance from "../financeiro/OpeningBalance";
 import { Categories, Statement } from "../financeiro/Statement";
 import Landscape from "../Landscape";
+import PeriodFilter from "../PeriodFilter";
 import Session, { logout, useStore } from "../Session";
 import ThemeToggle from "../ThemeToggle";
 import Tasks from "./Tasks";
@@ -56,6 +57,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
   const store = useStore();
   const [today, init] = useState<Date>();
   const [selectedBoard, selectBoard] = useState("");
+  const [allDates, showAll] = useState(false);
   const [month, setMonth] = useState(0);
   const [menu, toggle] = useState(false);
   const [hidden, hide] = useState(false);
@@ -71,6 +73,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
   useEffect(() => {
     const now = new Date();
     init(now);
+    showAll(new URLSearchParams(location.search).get("mes") === "todos");
     const q = Number(new URLSearchParams(location.search).get("mes"));
     setMonth(Number.isInteger(q) && q >= 22800 && q < 36000 ? q : now.getFullYear() * 12 + now.getMonth());
   }, []);
@@ -122,8 +125,14 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
   }
   const current = bills ? 2 : exchange ? 3 : board ? 4 : finance ? 1 : 0;
   function change(value: string) {
+    if (value === "todos") {
+      showAll(true);
+      history.replaceState(null, "", "?mes=todos");
+      return;
+    }
     const [year, m] = value.split("-").map(Number);
     if (year < 1900 || year > 2999 || !m) return;
+    showAll(false);
     const id = year * 12 + m - 1;
     selectBoard("");
     setMonth(id);
@@ -149,7 +158,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
     try {
       write(next, catalogFor(next, catalog));
       if (!remove && account) filterAccount(e.account || "Sem conta");
-      if (!remove && !bills) change(e.date);
+      if (!remove && !bills && !allDates) change(e.date);
     } catch {
       warn("Alteração não salva. Confira o armazenamento e recarregue a página.");
       return false;
@@ -158,23 +167,29 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
     return true;
   }
   const format = (value: number) => (hidden ? "R$ ••••" : reais.format(value / 100));
-  const summary = totals(entries, month, offsets);
+  const selectedPeriod = allDates ? "todos" : month;
+  const summary = totals(entries, allDates ? null : month, offsets);
   const { balance, revenue, expense, result, count, rows } = summary;
   const metrics = [
-    ["Saldo total", balance, "Acumulado até o mês", Wallet],
+    ["Saldo total", balance, allDates ? "Saldo acumulado" : "Acumulado até o mês", Wallet],
     ["Receitas", revenue, `${count} entradas`, TrendingUp],
     ["Despesas", expense, `${rows.length - count} saídas`, TrendingDown],
-    ["Resultado mensal", result, "Receitas menos despesas", Scale],
+    [allDates ? "Resultado geral" : "Resultado mensal", result, "Receitas menos despesas", Scale],
   ] as const;
-  const series = Array.from({ length: range }, (_, i) => {
-    const id = month - range + i + 1;
-    return { ...totals(entries, id, offsets), name: new Date(Math.floor(id / 12), id % 12, 1).toLocaleString("pt-BR", { month: "short" }).replace(".", "") };
-  });
+  const series = allDates
+    ? historySeries(entries, offsets, month)
+    : Array.from({ length: range }, (_, i) => {
+        const id = month - range + i + 1;
+        return {
+          ...totals(entries, id, offsets),
+          name: new Date(Math.floor(id / 12), id % 12, 1).toLocaleString("pt-BR", { month: "short" }).replace(".", ""),
+        };
+      });
   const max = Math.max(1, ...series.flatMap((s) => [s.revenue, s.expense]));
   const balances = series.map((s) => s.balance),
     low = Math.min(0, ...balances),
     high = Math.max(0, ...balances);
-  const points = balances.map((n, i) => [(i * 480) / (range - 1), 138 - (128 * (n - low)) / (high - low || 1)]);
+  const points = balances.map((n, i) => [series.length === 1 ? 240 : (i * 480) / (series.length - 1), 138 - (128 * (n - low)) / (high - low || 1)]);
   return (
     <div className={`vd ${menu ? "expanded" : ""}`}>
       {menu && <button type="button" className="shade" aria-label="Fechar menu" onClick={() => toggle(false)} />}
@@ -185,7 +200,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
         </Link>
         <nav>
           {links.map(([href, label, Icon], i) => (
-            <Link key={href} href={`${href}?mes=${month}`} aria-current={current === i ? "page" : undefined} onClick={() => toggle(false)}>
+            <Link key={href} href={`${href}?mes=${selectedPeriod}`} aria-current={current === i ? "page" : undefined} onClick={() => toggle(false)}>
               <Icon />
               <span>{label}</span>
             </Link>
@@ -209,10 +224,21 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
           {bills ? (
             <>
               {error && <p role="alert">{error}</p>}
-              <Bills entries={all} month={month} change={change} save={save} catalog={catalog} format={format} hidden={hidden} hide={hide} locked={locked} />
+              <Bills
+                allDates={allDates}
+                entries={all}
+                month={month}
+                change={change}
+                save={save}
+                catalog={catalog}
+                format={format}
+                hidden={hidden}
+                hide={hide}
+                locked={locked}
+              />
             </>
           ) : exchange ? (
-            <Exchange />
+            <Exchange allDates={allDates} change={change} month={month} />
           ) : (
             <>
               <div className="banner">
@@ -227,7 +253,9 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                     ? "Organize prioridades e acompanhe prazos."
                     : finance
                       ? "Gerencie entradas, saídas e categorias."
-                      : "Suas finanças e atividades do mês."}
+                      : allDates
+                        ? "Suas finanças e atividades de todo o período."
+                        : "Suas finanças e atividades do mês."}
                 </p>
               </div>
               {finance && (
@@ -271,12 +299,13 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                     {hidden ? <EyeOff /> : <Eye />}
                   </button>
                 )}
-                <input type="month" aria-label="Mês" value={period(month)} min="1900-01" max="2999-12" onChange={(e) => change(e.target.value)} />
+                <PeriodFilter month={month} allDates={allDates} change={change} />
               </div>
               {error && <p role="alert">{error}</p>}
               {board ? (
                 <Tasks
-                  key={month}
+                  key={selectedPeriod}
+                  allDates={allDates}
                   board
                   month={month}
                   initialBoard={selectedBoard}
@@ -303,7 +332,8 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                     {finance && (
                       <Statement
                         locked={locked}
-                        key={`${month}-${account}`}
+                        allDates={allDates}
+                        key={`${selectedPeriod}-${account}`}
                         offsets={offsets}
                         entries={entries}
                         month={month}
@@ -318,13 +348,17 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                           <ChartNoAxesColumn />
                           Fluxo financeiro
                         </h2>
-                        <select aria-label="Histórico" value={range} onChange={(e) => span(+e.target.value)}>
-                          {[3, 6, 12].map((n) => (
-                            <option key={n} value={n}>
-                              {n} meses
-                            </option>
-                          ))}
-                        </select>
+                        {allDates ? (
+                          <small>Meses com registros</small>
+                        ) : (
+                          <select aria-label="Histórico" value={range} onChange={(e) => span(+e.target.value)}>
+                            {[3, 6, 12].map((n) => (
+                              <option key={n} value={n}>
+                                {n} meses
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                       <p className="legend">
                         <span>● Entradas</span>　● Saídas
@@ -332,7 +366,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                       {hidden ? (
                         <p>Valores ocultos</p>
                       ) : (
-                        <div className="plot">
+                        <div className={allDates ? "plot all-periods" : "plot"}>
                           {series.map((s) => (
                             <div key={s.name} title={`${s.name} · ${format(s.revenue)} / ${format(s.expense)}`}>
                               <div className="bars">
@@ -362,9 +396,9 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                         <Categories rows={rows} format={format} />
                       )
                     ) : (
-                      <Tasks key={`tasks-${month}`} board={false} month={month} />
+                      <Tasks allDates={allDates} key={`tasks-${selectedPeriod}`} board={false} month={month} />
                     )}
-                    {!finance && <Entries key={`entries-${month}`} rows={rows} format={format} month={month} />}
+                    {!finance && <Entries key={`entries-${month}`} rows={rows} format={format} month={selectedPeriod} />}
                     {!finance && (
                       <section>
                         <h2>
@@ -391,7 +425,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                             </svg>
                             <div className="vd-between">
                               <small>{series[0].name}</small>
-                              <small>{series[range - 1].name}</small>
+                              <small>{series[series.length - 1].name}</small>
                             </div>
                           </>
                         )}

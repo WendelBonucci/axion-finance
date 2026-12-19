@@ -6,6 +6,7 @@ import { firebaseClient, preview } from "@/lib/firebase";
 import Chat from "./Chat";
 
 const local = {
+  keys: () => Object.keys(localStorage),
   async setMany(changes: Map<string, string>) {
     const previous = new Map([...changes.keys()].map((key) => [key, localStorage.getItem(key)]));
     try {
@@ -172,6 +173,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
   return (
     <Store.Provider
       value={{
+        keys: () => Array.from(data.keys()),
         setMany: persist,
         getItem: (key) => data.get(key) ?? null,
         setItem: (key, value) => {

@@ -5,6 +5,7 @@ import { AccountSelect, Bank } from "../financeiro/Bank";
 import type { Catalog } from "../financeiro/catalog";
 import { billStatus, type Entry, parseMoney, period } from "../financeiro/ledger";
 import Landscape from "../Landscape";
+import PeriodFilter from "../PeriodFilter";
 import { downloadBills } from "./report";
 import "./bills.css";
 const br = (date: string) => date.split("-").reverse().join("/");
@@ -15,6 +16,7 @@ function localDay() {
 type Props = {
   entries: Entry[];
   month: number;
+  allDates: boolean;
   change: (s: string) => void;
   save: (e: Entry, remove?: boolean) => boolean;
   catalog: Catalog;
@@ -23,7 +25,7 @@ type Props = {
   hide: (b: boolean) => void;
   locked: boolean;
 };
-export default function Bills({ entries, month, change, save, catalog, format, hidden, hide, locked }: Props) {
+export default function Bills({ entries, allDates, month, change, save, catalog, format, hidden, hide, locked }: Props) {
   const [today, setToday] = useState(localDay);
   const [income, tab] = useState(false);
   const [status, filter] = useState("");
@@ -47,7 +49,10 @@ export default function Bills({ entries, month, change, save, catalog, format, h
   const monthRows = entries
     .filter(
       (e): e is Entry & { due: string } =>
-        typeof e.due === "string" && e.due.startsWith(period(month)) && e.cents > 0 === income && (!account || (e.account || "Sem conta") === account),
+        typeof e.due === "string" &&
+        (allDates || e.due.startsWith(period(month))) &&
+        e.cents > 0 === income &&
+        (!account || (e.account || "Sem conta") === account),
     )
     .sort((a, b) => a.due.localeCompare(b.due));
   const rows = monthRows.filter(
@@ -75,7 +80,7 @@ export default function Bills({ entries, month, change, save, catalog, format, h
           {new Date(`${today}T12:00:00`).toLocaleDateString("pt-BR", { dateStyle: "full" })}
         </small>
         <h1>Contas a {income ? "receber" : "pagar"}</h1>
-        <p>{income ? "Acompanhe recebimentos e valores em aberto." : "Organize vencimentos e acompanhe os pagamentos do mês."}</p>
+        <p>{income ? "Acompanhe recebimentos e valores em aberto." : "Organize vencimentos e acompanhe os pagamentos."}</p>
       </div>
       <div className="tools">
         <div className="groups">
@@ -96,13 +101,13 @@ export default function Bills({ entries, month, change, save, catalog, format, h
         <button type="button" aria-label={hidden ? "Mostrar valores" : "Ocultar valores"} onClick={() => hide(!hidden)}>
           {hidden ? <EyeOff /> : <Eye />}
         </button>
-        <input type="month" min="1900-01" max="2999-12" aria-label="Mês de vencimento" value={period(month)} onChange={(e) => change(e.target.value)} />
+        <PeriodFilter allDates={allDates} month={month} change={change} />
         <button
           type="button"
           className="bill-export"
           disabled={!rows.length || locked}
           title="Exportar as contas filtradas desta aba"
-          onClick={() => downloadBills(rows, income, period(month), today, format)}
+          onClick={() => downloadBills(rows, income, allDates ? "todos" : period(month), today, format)}
         >
           <Download /> Exportar PDF
         </button>
@@ -117,7 +122,7 @@ export default function Bills({ entries, month, change, save, catalog, format, h
               date: "",
               category: "",
               account: account === "Sem conta" ? "" : account,
-              due: today.startsWith(period(month)) ? today : `${period(month)}-01`,
+              due: allDates || today.startsWith(period(month)) ? today : `${period(month)}-01`,
               cents: 0,
             })
           }
@@ -127,7 +132,7 @@ export default function Bills({ entries, month, change, save, catalog, format, h
         </button>
       </div>
       <div className="metrics">
-        {["Total do mês", "Pendentes", "Vencidas", income ? "Recebidas" : "Pagas"].map((title, i) => {
+        {[allDates ? "Total geral" : "Total do mês", "Pendentes", "Vencidas", income ? "Recebidas" : "Pagas"].map((title, i) => {
           const group = monthRows.filter((e) => !i || billStatus(e, today) === i - 1);
           const Icon = [Wallet, Clock, TriangleAlert, Check][i];
           return (
@@ -148,7 +153,7 @@ export default function Bills({ entries, month, change, save, catalog, format, h
         <div className="vd-between">
           <h2>
             <CalendarDays />
-            Vencimentos do mês
+            {allDates ? "Todos os vencimentos" : "Vencimentos do mês"}
           </h2>
           <label htmlFor="bill-filter-bank">
             Banco ou carteira <AccountSelect id="bill-filter-bank" accounts={catalog.account} value={account} filter={bank} />
@@ -193,8 +198,8 @@ export default function Bills({ entries, month, change, save, catalog, format, h
             {monthRows.length
               ? "Nenhuma conta corresponde aos filtros."
               : account
-                ? "Sem contas neste banco para o mês selecionado."
-                : "Nenhuma conta com vencimento neste mês. Use “Nova conta” para começar."}
+                ? "Sem contas neste banco no período."
+                : "Nenhuma conta no período. Use “Nova conta” para começar."}
           </p>
         )}
         {rows.map((e) => {
@@ -277,7 +282,7 @@ export default function Bills({ entries, month, change, save, catalog, format, h
                 cents: income ? cents : -cents,
               };
               if (!save(next)) return warn("Não foi possível salvar. Recarregue a página e tente novamente.");
-              change(due);
+              if (!allDates) change(due);
               reset();
               if (account) bank(next.account || "Sem conta");
               edit(null);

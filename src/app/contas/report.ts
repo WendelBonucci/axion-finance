@@ -61,7 +61,7 @@ export function billsReport(rows: Bill[], income: boolean, month: string, today:
     page = "";
     text(38, 551, "AXION", 17, green, true);
     text(126, 551, income ? "Contas a receber" : "Contas a pagar", 17, ink, true);
-    text(607, 552, `Vencimento: ${date(month)}   |   Emissão: ${date(today)}`, 10, muted);
+    text(607, 552, `${month === "todos" ? "Todas as datas" : `Vencimento: ${date(month)}`}   |   Emissão: ${date(today)}`, 10, muted);
     ["Total", ...states].forEach((label, i) => {
       const group = i ? rows.filter((e) => billStatus(e, today) === i - 1) : rows;
       text(38 + i * 195, 517, `${label} (${group.length})`, 9, muted);

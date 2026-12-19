@@ -1,7 +1,8 @@
 import { ArrowLeftRight, ChartLine, History, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { parseMoney } from "../financeiro/ledger";
+import { period as monthKey, parseMoney } from "../financeiro/ledger";
+import type { PeriodProps } from "../PeriodFilter";
 import "./exchange.css";
 
 const pairs = ["USD", "EUR"] as const;
@@ -12,7 +13,7 @@ const price = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curr
 const date = (s: string) => s.split("-").reverse().join("/");
 const delta = (n: number, p: number) => (n / p - 1).toLocaleString("pt-BR", { style: "percent", signDisplay: "exceptZero", minimumFractionDigits: 2 });
 const cache = "vt-ecb-v1";
-export default function Exchange() {
+export default function Exchange({ allDates, change, month }: PeriodProps) {
   const [data, set] = useState<Rate[]>([]);
   const [busy, loading] = useState(true),
     [failed, fail] = useState(false);
@@ -61,7 +62,8 @@ export default function Exchange() {
   }, [refresh]);
   const last = data.at(-1),
     prev = data.at(-2);
-  const rows = last ? data.filter((r) => Date.parse(last.date) - Date.parse(r.date) < days * 86400000) : [];
+  const duration = allDates ? "Todas as datas" : `${days} dias`;
+  const rows = allDates ? data : last ? data.filter((r) => Date.parse(last.date) - Date.parse(r.date) < days * 86400000) : [];
   const units = parseMoney(amount) / 100;
   const codes = (code: Code, side: boolean) => (
     <select
@@ -119,10 +121,12 @@ export default function Exchange() {
                   </small>
                   <div className="bounds">
                     <span>
-                      Mínima · {days} dias<b>{price(Math.min(...values))}</b>
+                      Mínima · {duration}
+                      <b>{price(Math.min(...values))}</b>
                     </span>
                     <span>
-                      Máxima · {days} dias<b>{price(Math.max(...values))}</b>
+                      Máxima · {duration}
+                      <b>{price(Math.max(...values))}</b>
                     </span>
                   </div>
                 </section>
@@ -137,17 +141,21 @@ export default function Exchange() {
                   Evolução em reais
                 </h2>
                 <div className="ranges">
-                  {[7, 30, 90, 180, 365].map((n) => (
+                  {[7, 30, 90, 180, 365, 0].map((n) => (
                     <button
                       type="button"
                       key={n}
-                      aria-pressed={days === n}
+                      aria-pressed={allDates ? n === 0 : days === n}
                       onClick={() => {
-                        period(n);
+                        if (!n) change("todos");
+                        else {
+                          if (allDates) change(monthKey(month));
+                          period(n);
+                        }
                         more(7);
                       }}
                     >
-                      {n === 365 ? "1 ano" : `${n}d`}
+                      {!n ? "Mostrar todas as datas" : n === 365 ? "1 ano" : `${n}d`}
                     </button>
                   ))}
                 </div>
@@ -230,7 +238,7 @@ export default function Exchange() {
           <section>
             <h2>
               <History />
-              Histórico · {days} dias
+              Histórico · {duration}
             </h2>
             <div className="fx-row">
               <span>Data</span>

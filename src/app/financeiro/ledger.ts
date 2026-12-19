@@ -31,10 +31,10 @@ export function adjustments(entries: Entry[], openings: Opening[]): Adjustment[]
     });
 }
 
-export function totals(entries: Entry[], month: number, offsets: Adjustment[] = []) {
-  const key = period(month);
-  const rows = entries.filter((e) => e.date.slice(0, 7) === key).sort((a, b) => b.date.localeCompare(a.date));
-  const sum = (a: number, e: Entry) => a + e.cents;
+export function totals(entries: Entry[], month: number | null, offsets: Adjustment[] = []) {
+  const key = month === null ? "" : period(month);
+  const rows = entries.filter((e) => !key || e.date.slice(0, 7) === key).sort((a, b) => b.date.localeCompare(a.date));
+  const sum = (a: number, e: Adjustment) => a + e.cents;
   const income = rows.filter((e) => e.cents > 0);
   const revenue = income.reduce(sum, 0);
   const result = rows.reduce(sum, 0);
@@ -44,7 +44,8 @@ export function totals(entries: Entry[], month: number, offsets: Adjustment[] = 
     result,
     expense: revenue - result,
     count: income.length,
-    balance: entries.filter((e) => e.date.slice(0, 7) <= key).reduce(sum, 0) + offsets.reduce((n, e) => (e.date.slice(0, 7) <= key ? n + e.cents : n), 0),
+    balance:
+      entries.filter((e) => !key || e.date.slice(0, 7) <= key).reduce(sum, 0) + offsets.filter((e) => !key || e.date.slice(0, 7) <= key).reduce(sum, 0),
   };
 }
 export function daily(entries: Entry[], date: string, offsets: Adjustment[] = []) {
@@ -65,4 +66,29 @@ export function realized(entries: Entry[]) {
 }
 export function billStatus(e: Entry, today: string) {
   return e.settled ? 2 : (e.due || e.date) < today ? 1 : 0;
+}
+
+export function historySeries(entries: Entry[], offsets: Adjustment[], fallback: number) {
+  const groups = new Map<string, { revenue: number; expense: number; adjustment: number; rows: Entry[] }>();
+  function group(date: string) {
+    const key = date.slice(0, 7);
+    const row = groups.get(key) ?? { revenue: 0, expense: 0, adjustment: 0, rows: [] as Entry[] };
+    groups.set(key, row);
+    return row;
+  }
+  for (const entry of entries) {
+    const row = group(entry.date);
+    row.rows.push(entry);
+    if (entry.cents > 0) row.revenue += entry.cents;
+    else row.expense -= entry.cents;
+  }
+  for (const offset of offsets) group(offset.date).adjustment += offset.cents;
+  if (!groups.size) group(period(fallback));
+  let balance = 0;
+  return [...groups]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, row]) => {
+      balance += row.revenue - row.expense + row.adjustment;
+      return { ...row, balance, name: key.split("-").reverse().join("/") };
+    });
 }
