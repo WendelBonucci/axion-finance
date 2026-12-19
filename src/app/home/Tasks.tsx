@@ -2,13 +2,27 @@ import { ArrowUpRight, Check, GripVertical, Plus, Trash2, X } from "lucide-react
 import Link from "next/link";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { preview } from "@/lib/firebase";
+import CalendarField from "../CalendarField";
 import { period } from "../financeiro/ledger";
 import { useStore } from "../Session";
 import { columns, priorities, progress, reorder, seed, setStatus, type Task } from "./model";
 import TaskPie from "./TaskPie";
 
 const order = [0, 1, 3, 2];
-function Editor({ task, last, save, close, remove }: { task: Task; last: number; save: (t: Task) => void; close: () => void; remove: () => void }) {
+function Editor({
+  task,
+  initial,
+  save,
+  close,
+  remove,
+}: {
+  task: Task;
+  initial: string;
+  save: (t: Task, date: string) => void;
+  close: () => void;
+  remove: () => void;
+}) {
+  const [selected, select] = useState(initial);
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, set] = useState<Task>(() => ({ ...task, items: task.items.map((item, index) => ({ ...item, id: item.id ?? `legacy-${index}` })) }));
   const [item, input] = useState("");
@@ -56,10 +70,7 @@ function Editor({ task, last, save, close, remove }: { task: Task; last: number;
             ))}
           </select>
         </label>
-        <label>
-          Dia
-          <input type="number" min={1} max={last} value={draft.day || ""} onChange={(e) => set({ ...draft, day: +e.target.value })} />
-        </label>
+        <CalendarField initial={initial} onChange={select} />
       </div>
       <label>
         Coluna
@@ -112,7 +123,7 @@ function Editor({ task, last, save, close, remove }: { task: Task; last: number;
         <button
           type="button"
           className="vt-save"
-          disabled={!draft.title.trim() || !Number.isInteger(draft.day) || draft.day < 1 || draft.day > last}
+          disabled={!draft.title.trim() || !selected}
           onClick={() =>
             save(
               item.trim()
@@ -122,6 +133,7 @@ function Editor({ task, last, save, close, remove }: { task: Task; last: number;
                     items: [...draft.items, { id: crypto.randomUUID(), title: item.trim(), done: false }],
                   }
                 : draft,
+              selected,
             )
           }
         >
@@ -132,10 +144,20 @@ function Editor({ task, last, save, close, remove }: { task: Task; last: number;
   );
 }
 
-export default function Tasks({ month, last, board }: { month: number; last: number; board: boolean }) {
+export default function Tasks({
+  month,
+  board,
+  initialBoard = "",
+  navigate,
+}: {
+  month: number;
+  board: boolean;
+  initialBoard?: string;
+  navigate?: (date: string, name: string) => void;
+}) {
   const store = useStore();
   const [boards, changeBoards] = useState<string[]>([]);
-  const [active, choose] = useState("");
+  const [active, choose] = useState(initialBoard);
   const [priority, rank] = useState("");
   const [category, tag] = useState("");
   const [deadline, due] = useState("");
@@ -191,6 +213,32 @@ export default function Tasks({ month, last, board }: { month: number; last: num
       window.removeEventListener("pageshow", read);
     };
   }, [key, month, board, base, active, store]);
+  async function saveTask(task: Task, selected: string) {
+    const [year, m, day] = selected.split("-").map(Number);
+    const target = year * 12 + m - 1;
+    const updated = { ...task, day, id: task.id || crypto.randomUUID() };
+    if (target === month) {
+      commit(task.id ? tasks.map((v) => (v.id === task.id ? updated : v)) : [...tasks, updated]);
+      return;
+    }
+    const destination = `vt-board-${target}`;
+    const targetKey = active ? `${destination}-extra-${active}` : destination;
+    try {
+      const rows: Task[] = JSON.parse(store.getItem(targetKey) || "[]");
+      const changes = new Map([[targetKey, JSON.stringify([...rows, updated])]]);
+      if (active) {
+        const namesKey = `${destination}-names`;
+        const names: string[] = JSON.parse(store.getItem(namesKey) || "[]");
+        if (!names.includes(active)) changes.set(namesKey, JSON.stringify([...names, active]));
+      }
+      if (task.id) changes.set(key, JSON.stringify(tasks.filter((v) => v.id !== task.id)));
+      if (!(await store.setMany(changes))) return warn(true);
+      edit(null);
+      navigate?.(selected, active);
+    } catch {
+      warn(true);
+    }
+  }
   function commit(next: Task[]) {
     set(next);
     edit(null);
@@ -423,10 +471,10 @@ export default function Tasks({ month, last, board }: { month: number; last: num
       {editing && (
         <Editor
           task={editing}
-          last={last}
+          initial={editing.id ? date(editing) : ""}
           close={() => edit(null)}
           remove={() => commit(tasks.filter((t) => t.id !== editing.id))}
-          save={(t) => commit(t.id ? tasks.map((v) => (v.id === t.id ? t : v)) : [...tasks, { ...t, id: crypto.randomUUID() }])}
+          save={saveTask}
         />
       )}
     </>

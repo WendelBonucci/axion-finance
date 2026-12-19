@@ -1,6 +1,7 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Pencil, Trash2, Wallet } from "lucide-react";
 import { useState } from "react";
 import ConfirmAction from "../ConfirmAction";
+import TaskPie from "../home/TaskPie";
 import { Bank } from "./Bank";
 import { type Adjustment, daily, type Entry, period } from "./ledger";
 
@@ -87,7 +88,7 @@ export function Statement({ entries, offsets, month, format, edit, save }: Props
         {selected.length ? (
           selected.map((e) => (
             <button type="button" className="vd-between dayentry" key={e.id} onClick={() => edit(e)}>
-              <span>
+              <span className="entry-label">
                 {e.title}
                 <small className="bank-name">
                   <Bank name={e.account} />
@@ -163,7 +164,7 @@ export function Statement({ entries, offsets, month, format, edit, save }: Props
               <div className="record" key={e.id}>
                 <b>
                   <span className={e.cents > 0 ? "pos" : "neg"}>{e.cents > 0 ? <ArrowDownLeft /> : <ArrowUpRight />}</span>
-                  <span>
+                  <span className="entry-label">
                     {e.title}
                     <small className="bank-name">
                       <Bank name={e.account} />
@@ -213,13 +214,10 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
       total -= e.cents;
       map.set(e.category, (map.get(e.category) || 0) - e.cents);
     }
-  let angle = 0;
   const values = [...map]
     .sort((a, b) => b[1] - a[1])
     .map(([label, n], i) => {
-      const start = angle;
-      angle += (360 * n) / total;
-      return { label, n, color: ["#50cf89", "#86a9db", "#dcb875", "#30ada4", "#d68899"][i % 5], start, angle };
+      return { label, n, color: ["#50cf89", "#86a9db", "#dcb875", "#30ada4", "#d68899"][i % 5] };
     });
   return (
     <section>
@@ -229,9 +227,12 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
       </h2>
       {total ? (
         <div className="activity">
-          <div className="ring" style={{ background: `conic-gradient(${values.map((v) => `${v.color} ${v.start}deg ${v.angle}deg`).join(",")})` }}>
-            <b>{values.length}</b>
-          </div>
+          <TaskPie
+            counts={values.map((v) => v.n)}
+            colors={values.map((v) => v.color)}
+            labels={values.map((v) => `${v.label}: ${format(v.n)}`)}
+            caption={format(total)}
+          />
           <div>
             {values.map((v) => (
               <div className="vd-between" key={v.label}>

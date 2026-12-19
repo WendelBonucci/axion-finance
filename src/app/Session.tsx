@@ -5,7 +5,23 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 import { firebaseClient, preview } from "@/lib/firebase";
 import Chat from "./Chat";
 
-const local = { getItem: (key: string): string | null => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value) };
+const local = {
+  async setMany(changes: Map<string, string>) {
+    const previous = new Map([...changes.keys()].map((key) => [key, localStorage.getItem(key)]));
+    try {
+      for (const [key, value] of changes) localStorage.setItem(key, value);
+      return true;
+    } catch {
+      for (const [key, value] of previous) {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      }
+      return false;
+    }
+  },
+  getItem: (key: string): string | null => localStorage.getItem(key),
+  setItem: (key: string, value: string) => localStorage.setItem(key, value),
+};
 const Store = createContext(local);
 export const useStore = () => useContext(Store);
 const ledger = "valtrenza-ledger-v1";
@@ -111,7 +127,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
   }, [busy]);
 
   async function persist(changes: Map<string, string>) {
-    if (!data || busy || conflict) return;
+    if (!data || busy || conflict) return false;
     saving(true);
     try {
       const { db, auth } = firebaseClient();
@@ -130,9 +146,11 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
       });
       setData((old) => new Map([...(old ?? []), ...changes]));
       report("");
+      return true;
     } catch {
       stop(true);
       report("Alteração não salva. Confira a conexão, as regras e possíveis alterações em outra sessão. Recarregue para consultar os dados salvos.");
+      return false;
     } finally {
       saving(false);
     }
@@ -154,6 +172,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
   return (
     <Store.Provider
       value={{
+        setMany: persist,
         getItem: (key) => data.get(key) ?? null,
         setItem: (key, value) => {
           void persist(new Map([[key, value]]));

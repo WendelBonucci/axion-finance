@@ -1,12 +1,12 @@
 import { useId } from "react";
 
-const colors = ["#9caebf", "#739acc", "#dcb875", "#41c987"];
+const defaults = ["#9caebf", "#739acc", "#dcb875", "#41c987"];
 const tau = Math.PI * 2;
 function point(angle: number, depth = 0) {
   return [100 + 90 * Math.cos(angle), 68 + 58 * Math.sin(angle) + depth].join(" ");
 }
 
-export default function TaskPie({ counts, labels }: { counts: number[]; labels: string[] }) {
+export default function TaskPie({ counts, labels, colors = defaults, caption }: { counts: number[]; labels: string[]; colors?: string[]; caption?: string }) {
   const id = useId();
   const total = counts.reduce((sum, count) => sum + count, 0);
   let offset = 0;
@@ -19,9 +19,9 @@ export default function TaskPie({ counts, labels }: { counts: number[]; labels: 
       const edge = Math.min(end, Math.PI);
       return {
         count,
-        color: total ? colors[i] : "var(--border)",
-        label: total ? `${labels[i]}: ${count}` : "Sem tarefas",
-        top: `M100 68 L${point(start)} A90 58 0 0 1 ${point(mid)} A90 58 0 0 1 ${point(end)} Z`,
+        color: total ? colors[i % colors.length] : "var(--border)",
+        label: total ? (caption ? labels[i] : `${labels[i]}: ${count}`) : "Sem tarefas",
+        top: `${count === total ? "M" : "M100 68 L"}${point(start)} A90 58 0 0 1 ${point(mid)} A90 58 0 0 1 ${point(end)} Z`,
         side: start < edge ? `M${point(start)} A90 58 0 0 1 ${point(edge)} L${point(edge, 17)} A90 58 0 0 0 ${point(start, 17)} Z` : "",
       };
     })
@@ -44,9 +44,7 @@ export default function TaskPie({ counts, labels }: { counts: number[]; labels: 
         ))}
         <ellipse cx="100" cy="68" rx="89" ry="57" fill={`url(#${id})`} pointerEvents="none" />
       </svg>
-      <small>
-        {total} {total === 1 ? "tarefa" : "tarefas"}
-      </small>
+      <small>{caption ?? `${total} ${total === 1 ? "tarefa" : "tarefas"}`}</small>
     </div>
   );
 }

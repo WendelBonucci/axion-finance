@@ -1,6 +1,7 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import CalendarField from "../CalendarField";
 import ConfirmAction from "../ConfirmAction";
 import { AccountSelect, Bank } from "./Bank";
 import type { Catalog } from "./catalog";
@@ -59,10 +60,7 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
             defaultValue={entry.cents ? (Math.abs(entry.cents) / 100).toFixed(2).replace(".", ",") : ""}
           />
         </label>
-        <label>
-          Data
-          <input type="date" name="date" min="1900-01-01" max="2999-12-31" required defaultValue={entry.date} />
-        </label>
+        <CalendarField initial={entry.date} />
         <label htmlFor="entry-bank">
           Banco ou carteira
           <AccountSelect id="entry-bank" value={entry.account} accounts={options.account} />

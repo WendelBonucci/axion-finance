@@ -56,6 +56,7 @@ export default function Dashboard(props: PanelProps) {
 function Panel({ bills = false, exchange = false, board = false, finance = false }: PanelProps) {
   const store = useStore();
   const [today, init] = useState<Date>();
+  const [selectedBoard, selectBoard] = useState("");
   const [month, setMonth] = useState(0);
   const [menu, toggle] = useState(false);
   const [hidden, hide] = useState(false);
@@ -125,6 +126,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
     const [year, m] = value.split("-").map(Number);
     if (year < 1900 || year > 2999 || !m) return;
     const id = year * 12 + m - 1;
+    selectBoard("");
     setMonth(id);
     history.replaceState(null, "", `?mes=${id}`);
   }
@@ -272,20 +274,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                 )}
                 <input type="month" aria-label="Mês" value={period(month)} min="1900-01" max="2999-12" onChange={(e) => change(e.target.value)} />
                 {finance && (
-                  <button
-                    type="button"
-                    className="new"
-                    disabled={locked}
-                    onClick={() =>
-                      edit({
-                        id: "",
-                        title: "",
-                        category: "",
-                        date: `${period(month)}-${month === today.getFullYear() * 12 + today.getMonth() ? String(today.getDate()).padStart(2, "0") : "01"}`,
-                        cents: 0,
-                      })
-                    }
-                  >
+                  <button type="button" className="new" disabled={locked} onClick={() => edit({ id: "", title: "", category: "", date: "", cents: 0 })}>
                     <Plus />
                     Novo lançamento
                   </button>
@@ -293,7 +282,16 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
               </div>
               {error && <p role="alert">{error}</p>}
               {board ? (
-                <Tasks key={month} board month={month} last={new Date(Math.floor(month / 12), (month % 12) + 1, 0).getDate()} />
+                <Tasks
+                  key={month}
+                  board
+                  month={month}
+                  initialBoard={selectedBoard}
+                  navigate={(date, name) => {
+                    change(date);
+                    selectBoard(name);
+                  }}
+                />
               ) : (
                 <>
                   <div className="metrics">
@@ -362,7 +360,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                         <Categories rows={rows} format={format} />
                       )
                     ) : (
-                      <Tasks key={`tasks-${month}`} board={false} month={month} last={31} />
+                      <Tasks key={`tasks-${month}`} board={false} month={month} />
                     )}
                     {!finance && <Entries key={`entries-${month}`} rows={rows} format={format} month={month} />}
                     {!finance && (

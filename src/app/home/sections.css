@@ -21,6 +21,7 @@
 }
 .record > b:first-child { color: light-dark(#17241f, #f1f2f3); }
 .record b { font-weight: 500; }
+.record > b:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .record > div { display: flex; }
 .record button { width: 40px; height: 38px; justify-content: center; }
 .record button:hover { color: var(--mint); }
@@ -192,4 +193,15 @@
 }
 @media (forced-colors: active) {
   .dark .vd .workspace select:not([multiple]), .vd .workspace select:not([multiple]) { appearance: auto; background-image: none; padding-inline-end: 9px; }
+}
+
+.calendar-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; min-width: 0; }
+.calendar-field label { grid-column: 1 / -1; }
+.calendar-field input::-webkit-calendar-picker-indicator { display: none; }
+.vd .calendar-field button { color: var(--mint); border: 1px solid var(--border); border-radius: 9px; }
+.vd .edit-fields:has(.calendar-field) { grid-template-columns: minmax(0, 1fr) minmax(205px, 1.4fr); }
+.vd .entry-label { display: flex; align-items: center; gap: 5px 10px; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; text-align: left; }
+.vd .entry-label .bank-name { margin: 0; min-width: 0; max-width: 100%; }
+@media (max-width: 480px) {
+  .vd .edit-fields:has(.calendar-field) { grid-template-columns: minmax(0, 1fr); }
 }
