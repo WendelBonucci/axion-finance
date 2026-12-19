@@ -3,6 +3,7 @@ import s from "./Chat.module.css";
 import { catalogFor } from "./financeiro/catalog";
 import type { Entry } from "./financeiro/ledger";
 import { type Draft, duplicate, prepare, readLedger } from "./financeiro/proposals";
+import { useLanguage } from "./language";
 
 type Props = {
   raw: string;
@@ -13,6 +14,8 @@ type Props = {
   locked: boolean;
 };
 export default function ChatReview({ raw, drafts, update, commit, done, locked }: Props) {
+  const { t: tr } = useLanguage();
+
   const [busy, setBusy] = useState(false);
   const [error, warn] = useState("");
   const [accepted, accept] = useState("");
@@ -56,8 +59,10 @@ export default function ChatReview({ raw, drafts, update, commit, done, locked }
   }
   return (
     <div className={s.review}>
-      <strong>Revisar registros ({rows.length})</strong>
-      <small>Confira os dados. Contas a pagar ficam pendentes e não alteram o saldo.</small>
+      <strong>
+        {tr("Revisar registros")} ({rows.length})
+      </strong>
+      <small>{tr("Confira os dados. Contas a pagar ficam pendentes e não alteram o saldo.")}</small>
       <datalist id="ax-banks">
         {catalog.account.map((name) => (
           <option key={name} value={name} />
@@ -66,52 +71,53 @@ export default function ChatReview({ raw, drafts, update, commit, done, locked }
       {drafts.map((d, i) => (
         <fieldset key={d.id} disabled={busy}>
           <label>
-            Tipo
+            {tr("Tipo")}
             <select value={d.kind} onChange={(e) => edit(d.id, { kind: e.target.value as Draft["kind"] })}>
-              <option value="income">Entrada</option>
-              <option value="expense">Saída</option>
-              <option value="payable">Conta a pagar</option>
+              <option value="income">{tr("Entrada")}</option>
+              <option value="expense">{tr("Saída")}</option>
+              <option value="payable">{tr("Conta a pagar")}</option>
             </select>
           </label>
           <label>
-            Valor (R$)
+            {tr("Valor (R$)")}
             <input inputMode="decimal" value={d.amount} onChange={(e) => edit(d.id, { amount: e.target.value })} />
           </label>
           <label className={s.wide}>
-            Descrição
+            {tr("Descrição")}
             <input maxLength={100} value={d.title} onChange={(e) => edit(d.id, { title: e.target.value })} />
           </label>
           <label className={s.wide}>
-            {d.kind === "payable" ? "Vencimento" : "Data"}
+            {d.kind === "payable" ? tr("Vencimento") : tr("Data")}
             <input type="date" min="1900-01-01" max="2999-12-31" value={d.date} onChange={(e) => edit(d.id, { date: e.target.value })} />
           </label>
           <label>
-            Categoria
+            {tr("Categoria")}
             <input maxLength={45} value={d.category} onChange={(e) => edit(d.id, { category: e.target.value })} />
           </label>
           <label>
-            Banco
+            {tr("Banco")}
             <input list="ax-banks" placeholder="Sem conta" maxLength={45} value={d.account} onChange={(e) => edit(d.id, { account: e.target.value })} />
           </label>
-          {!rows[i] && <small className={s.wide}>Confira descrição, valor positivo, data e categoria.</small>}
-          {duplicates[i] && <strong className={s.wide}>Possível duplicata</strong>}
+          {!rows[i] && <small className={s.wide}>{tr("Confira descrição, valor positivo, data e categoria.")}</small>}
+          {duplicates[i] && <strong className={s.wide}>{tr("Possível duplicata")}</strong>}
           <button type="button" onClick={() => update(drafts.filter((item) => item.id !== d.id))}>
-            Remover
+            {tr("Remover")}
           </button>
         </fieldset>
       ))}
       {duplicates.some(Boolean) && (
         <label>
-          <input type="checkbox" checked={accepted === signature} onChange={(e) => accept(e.target.checked ? signature : "")} /> Manter possíveis duplicatas
+          <input type="checkbox" checked={accepted === signature} onChange={(e) => accept(e.target.checked ? signature : "")} />{" "}
+          {tr("Manter possíveis duplicatas")}
         </label>
       )}
       {error && <small role="alert">{error}</small>}
       <footer>
         <button type="button" disabled={busy} onClick={() => update([])}>
-          Cancelar
+          {tr("Cancelar")}
         </button>
         <button type="button" disabled={busy || locked || rows.includes(null) || (duplicates.some(Boolean) && accepted !== signature)} onClick={save}>
-          {busy ? "Salvando…" : "Confirmar e salvar"}
+          {busy ? tr("Salvando…") : tr("Confirmar e salvar")}
         </button>
       </footer>
     </div>

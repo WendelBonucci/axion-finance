@@ -3,10 +3,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import CalendarField from "../CalendarField";
 import ConfirmAction from "../ConfirmAction";
+import { useLanguage } from "../language";
 import { AccountSelect, Bank } from "./Bank";
 import type { Catalog } from "./catalog";
 import { type Entry, parseMoney } from "./ledger";
 export function Editor({ entry, save, close, options }: { entry: Entry; save: (e: Entry, remove?: boolean) => void; close: () => void; options: Catalog }) {
+  const { t: tr } = useLanguage();
+
   const [income, chooseType] = useState(entry.cents >= 0);
   const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
@@ -14,7 +17,7 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close} aria-label="Lançamento" className="vt-editor">
+    <dialog ref={ref} onCancel={close} aria-label={tr("Lançamento")} className="vt-editor">
       <form
         className="fields"
         onSubmit={(e) => {
@@ -34,24 +37,26 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
         }}
       >
         <div className="vd-between">
-          <h2>{entry.id ? "Editar" : "Novo"} lançamento</h2>
-          <button type="button" aria-label="Fechar" onClick={close}>
+          <h2>
+            {entry.id ? tr("Editar") : tr("Novo")} {tr("lançamento")}
+          </h2>
+          <button type="button" aria-label={tr("Fechar")} onClick={close}>
             <X />
           </button>
         </div>
         <label>
-          Tipo
+          {tr("Tipo")}
           <select onChange={(e) => chooseType(+e.target.value > 0)} value={income ? 1 : -1} name="type">
-            <option value="1">Entrada</option>
-            <option value="-1">Saída</option>
+            <option value="1">{tr("Entrada")}</option>
+            <option value="-1">{tr("Saída")}</option>
           </select>
         </label>
         <label>
-          Descrição
+          {tr("Descrição")}
           <input name="title" maxLength={100} required defaultValue={entry.title} />
         </label>
         <label>
-          Valor (R$)
+          {tr("Valor (R$)")}
           <input
             name="amount"
             inputMode="decimal"
@@ -62,17 +67,17 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
         </label>
         <CalendarField initial={entry.date} />
         <label htmlFor="entry-bank">
-          Banco ou carteira
+          {tr("Banco ou carteira")}
           <AccountSelect id="entry-bank" value={entry.account} accounts={options.account} />
         </label>
         <label>
-          Categoria
+          {tr("Categoria")}
           <input
             name="category"
             required
             maxLength={45}
             list="cats"
-            placeholder="Escolha ou digite uma categoria"
+            placeholder={tr("Escolha ou digite uma categoria")}
             key={String(income)}
             defaultValue={income === entry.cents >= 0 ? entry.category : ""}
           />
@@ -86,18 +91,18 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
         <div className="vd-between">
           {entry.id && (
             <ConfirmAction
-              title="Excluir movimentação?"
+              title={tr("Excluir movimentação?")}
               item={entry.title}
               message={
-                entry.due ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto." : "Esta ação não poderá ser desfeita."
+                entry.due ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto." : tr("Esta ação não poderá ser desfeita.")
               }
               onConfirm={() => save(entry, true)}
             >
-              <Trash2 /> Excluir
+              <Trash2 /> {tr("Excluir")}
             </ConfirmAction>
           )}
           <button type="submit" className="vt-save">
-            Salvar
+            {tr("Salvar")}
           </button>
         </div>
       </form>
@@ -105,18 +110,20 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
   );
 }
 export function Entries({ rows, month, format }: { rows: Entry[]; month: number | "todos"; format: (v: number) => string }) {
+  const { t: tr } = useLanguage();
+
   return (
     <section>
       <div className="vd-between">
         <h2>
-          <ArrowLeftRight /> Últimas movimentações
+          <ArrowLeftRight /> {tr("Últimas movimentações")}
         </h2>
         <Link href={`/financeiro?mes=${month}`}>
-          Ver todas <ArrowUpRight />
+          {tr("Ver todas")} <ArrowUpRight />
         </Link>
       </div>
       {rows.length === 0 ? (
-        <p className="empty">Nenhum lançamento no período.</p>
+        <p className="empty">{tr("Nenhum lançamento no período.")}</p>
       ) : (
         rows.slice(0, 5).map((e) => (
           <div key={e.id} className="entry">

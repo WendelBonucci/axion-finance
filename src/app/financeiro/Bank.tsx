@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../language";
 
 const brands: [RegExp, string][] = [
   [/\bmercado ?pago\b/, "#ffdc48"],
@@ -38,12 +39,14 @@ export function Bank({ name = "Sem conta" }: { name?: string }) {
   );
 }
 export function AccountSelect({ id, value = "", accounts, filter }: { id: string; value?: string; accounts: string[]; filter?: (v: string) => void }) {
+  const { t: tr } = useLanguage();
+
   const [selection, set] = useState(value);
   const current = filter ? value : selection;
   return (
     <span className="bank-choice" style={{ color: bankInk(current || "Sem conta") }}>
       <select id={id} name={filter ? undefined : "account"} value={current} onChange={(e) => (filter || set)(e.target.value)}>
-        <option value="">{filter ? "Todas as contas" : "Sem conta"}</option>
+        <option value="">{filter ? tr("Todas as contas") : tr("Sem conta")}</option>
         {(filter ? [...accounts, "Sem conta"] : accounts).map((a) => (
           <option value={a} style={{ color: bankInk(a) }} key={a}>
             {a}

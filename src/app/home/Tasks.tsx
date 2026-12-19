@@ -4,6 +4,7 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { preview } from "@/lib/firebase";
 import CalendarField from "../CalendarField";
 import { period } from "../financeiro/ledger";
+import { useLanguage } from "../language";
 import { useStore } from "../Session";
 import { columns, priorities, progress, reorder, seed, setStatus, type Task } from "./model";
 import TaskPie from "./TaskPie";
@@ -22,6 +23,8 @@ function Editor({
   close: () => void;
   remove: () => void;
 }) {
+  const { t: tr } = useLanguage();
+
   const [selected, select] = useState(initial);
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, set] = useState<Task>(() => ({ ...task, items: task.items.map((item, index) => ({ ...item, id: item.id ?? `legacy-${index}` })) }));
@@ -42,30 +45,30 @@ function Editor({
   return (
     <dialog className="vt-editor" ref={dialog} onCancel={close} aria-label="Detalhes da tarefa">
       <div className="vd-between">
-        <h2>{task.id ? "Editar tarefa" : "Nova tarefa"}</h2>
-        <button type="button" onClick={close} aria-label="Fechar">
+        <h2>{task.id ? tr("Editar tarefa") : tr("Nova tarefa")}</h2>
+        <button type="button" onClick={close} aria-label={tr("Fechar")}>
           <X />
         </button>
       </div>
       <label>
-        Título
+        {tr("Título")}
         <input autoFocus value={draft.title} maxLength={140} onChange={(e) => set({ ...draft, title: e.target.value })} />
       </label>
       <label>
-        Descrição
+        {tr("Descrição")}
         <textarea rows={2} maxLength={500} value={draft.description || ""} onChange={(e) => set({ ...draft, description: e.target.value })} />
       </label>
       <label>
-        Categoria
+        {tr("Categoria")}
         <input maxLength={50} value={draft.category || ""} onChange={(e) => set({ ...draft, category: e.target.value })} />
       </label>
       <div className="edit-fields">
         <label>
-          Prioridade
+          {tr("Prioridade")}
           <select value={draft.priority} onChange={(e) => set({ ...draft, priority: +e.target.value })}>
             {priorities.map((v, i) => (
-              <option key={v} value={i}>
-                {v}
+              <option key={tr(v)} value={i}>
+                {tr(v)}
               </option>
             ))}
           </select>
@@ -73,11 +76,11 @@ function Editor({
         <CalendarField initial={initial} onChange={select} />
       </div>
       <label>
-        Coluna
+        {tr("Coluna")}
         <select value={draft.status} onChange={(e) => set(setStatus(draft, +e.target.value))}>
           {order.map((i) => (
             <option key={i} value={i}>
-              {columns[i]}
+              {tr(columns[i])}
             </option>
           ))}
         </select>
@@ -99,8 +102,8 @@ function Editor({
       ))}
       <div className="edit-item">
         <input
-          placeholder="Adicionar subtarefa"
-          aria-label="Adicionar subtarefa"
+          placeholder={tr("Adicionar subtarefa")}
+          aria-label={tr("Adicionar subtarefa")}
           value={item}
           maxLength={140}
           onChange={(e) => input(e.target.value)}
@@ -117,7 +120,7 @@ function Editor({
         {task.id && (
           <button type="button" onClick={() => (confirm ? remove() : ask(true))}>
             <Trash2 />
-            {confirm ? "Confirmar exclusão" : "Excluir"}
+            {confirm ? tr("Confirmar exclusão") : tr("Excluir")}
           </button>
         )}
         <button
@@ -137,7 +140,7 @@ function Editor({
             )
           }
         >
-          Salvar
+          {tr("Salvar")}
         </button>
       </div>
     </dialog>
@@ -159,6 +162,8 @@ export default function Tasks({
   initialBoard?: string;
   navigate?: (date: string, name: string) => void;
 }) {
+  const { t: tr } = useLanguage();
+
   const store = useStore();
   const [boards, changeBoards] = useState<string[]>([]);
   const [active, choose] = useState(initialBoard);
@@ -330,9 +335,9 @@ export default function Tasks({
     return (
       <section>
         <div className="vd-between">
-          <h2>{allDates ? "Todas as tarefas" : "Tarefas do mês"}</h2>
+          <h2>{allDates ? tr("Todas as tarefas") : tr("Tarefas do mês")}</h2>
           <Link href={`/tarefas?mes=${allDates ? "todos" : month}`}>
-            Ver quadro <ArrowUpRight />
+            {tr("Ver quadro")} <ArrowUpRight />
           </Link>
         </div>
         <div className="activity">
@@ -340,19 +345,19 @@ export default function Tasks({
           <div>
             {order.map((i, index) => (
               <div className="vd-between" key={i}>
-                <span>{columns[i]}</span>
+                <span>{tr(columns[i])}</span>
                 {counts[index]}
               </div>
             ))}
           </div>
         </div>
         <p aria-live="polite">
-          {Math.round((done * 100) / (tasks.length || 1))}% · {done} de {tasks.length} concluídas
+          {Math.round((done * 100) / (tasks.length || 1))}% · {done} de {tasks.length} {tr("concluídas")}
         </p>
         {note}
         <progress value={done} max={tasks.length || 1} aria-label="Tarefas concluídas" />
         <details>
-          <summary>Detalhes das tarefas</summary>
+          <summary>{tr("Detalhes das tarefas")}</summary>
           {[...tasks]
             .sort((a, b) => Number(a.status === 2) - Number(b.status === 2))
             .map((t) => (
@@ -362,21 +367,21 @@ export default function Tasks({
                   {t.title}
                   <small>
                     {t.status === 2
-                      ? "100% concluído"
-                      : `${columns[t.status]} · ${date(t).split("-").reverse().join("/")}${t.items.length ? ` · ${progress(t)}%` : ""}`}
+                      ? tr("100% concluído")
+                      : `${tr(columns[t.status])} · ${date(t).split("-").reverse().join("/")}${t.items.length ? ` · ${progress(t)}%` : ""}`}
                   </small>
                 </div>
               </div>
             ))}
         </details>
-        {!tasks.length && <p>Sem tarefas no período.</p>}
+        {!tasks.length && <p>{tr("Sem tarefas no período.")}</p>}
       </section>
     );
   return (
     <>
       <p>
-        {done} de {tasks.length} concluídas · {preview ? "Salvas neste navegador" : "Firestore"} ·{" "}
-        {allDates ? "Selecione uma tarefa para abrir o mês e editar." : "Arraste os cartões para mudar de etapa"}
+        {done} de {tasks.length} {tr("concluídas ·")} {preview ? "Salvas neste navegador" : "Firestore"} ·{" "}
+        {allDates ? tr("Selecione uma tarefa para abrir o mês e editar.") : tr("Arraste os cartões para mudar de etapa")}
       </p>
       {note}
       <div className="filterrow">
@@ -388,33 +393,35 @@ export default function Tasks({
             reset();
           }}
         >
-          <option value="">{allDates ? "Todos os quadros" : "Meu quadro"}</option>
+          <option value="">{allDates ? tr("Todos os quadros") : tr("Meu quadro")}</option>
           {boards.map((n) => (
             <option key={n}>{n}</option>
           ))}
         </select>
-        <select aria-label="Prioridades" value={priority} onChange={(e) => rank(e.target.value)}>
-          <option value="">Prioridades</option>
+        <select aria-label={tr("Prioridades")} value={priority} onChange={(e) => rank(e.target.value)}>
+          <option value="">{tr("Prioridades")}</option>
           {priorities.map((n) => (
-            <option key={n}>{n}</option>
+            <option value={n} key={n}>
+              {tr(n)}
+            </option>
           ))}
         </select>
-        <select aria-label="Categorias" value={category} onChange={(e) => tag(e.target.value)}>
-          <option value="">Categorias</option>
+        <select aria-label={tr("Categorias")} value={category} onChange={(e) => tag(e.target.value)}>
+          <option value="">{tr("Categorias")}</option>
           {[...new Set(tasks.map((t) => t.category || "Sem categoria"))].map((n) => (
             <option key={n}>{n}</option>
           ))}
         </select>
-        <select aria-label="Prazos" value={deadline} onChange={(e) => due(e.target.value)}>
-          <option value="">Prazos</option>
-          <option>Atrasadas</option>
-          <option>Hoje</option>
-          <option>Futuras</option>
+        <select aria-label={tr("Prazos")} value={deadline} onChange={(e) => due(e.target.value)}>
+          <option value="">{tr("Prazos")}</option>
+          <option value="Atrasadas">{tr("Atrasadas")}</option>
+          <option value="Hoje">{tr("Hoje")}</option>
+          <option value="Futuras">{tr("Futuras")}</option>
         </select>
         {!allDates && (
           <button type="button" className="new" onClick={create}>
             <Plus />
-            Novo quadro
+            {tr("Novo quadro")}
           </button>
         )}
       </div>
@@ -431,7 +438,7 @@ export default function Tasks({
           return (
             <section key={name} data-column={status} className={drag?.status === status ? "target" : ""}>
               <h2>
-                {name} <small>{list.length}</small>
+                {tr(name)} <small>{list.length}</small>
               </h2>
               {list.map((t, i) => (
                 <article key={t.id} data-task={t.id} className={drag?.before === t.id ? "insert" : drag?.id === t.id ? "moving" : ""}>
@@ -463,7 +470,7 @@ export default function Tasks({
                       moved.current = false;
                     }}
                   >
-                    <span className={`priority p${t.priority}`}>{priorities[t.priority]}</span>
+                    <span className={`priority p${t.priority}`}>{tr(priorities[t.priority])}</span>
                     <b>{t.title}</b>
                     {allDates && <small>{t.sourceBoard || "Meu quadro"}</small>}
                     {t.description && <p>{t.description}</p>}
@@ -491,7 +498,7 @@ export default function Tasks({
                   onClick={() => edit({ id: "", title: "", status, items: [], priority: 1, day: 1 })}
                 >
                   <Plus />
-                  Adicionar atividade
+                  {tr("Adicionar atividade")}
                 </button>
               )}
             </section>

@@ -9,26 +9,42 @@ export function parseMoney(raw: string) {
   const cents = Number(whole) * 100 + Number(part.padEnd(2, "0"));
   return cents <= 99999999999 ? cents : 0;
 }
-export type Opening = { account: string; month: string; cents: number };
+export type Opening = { account: string; month: string; cents: number; delta?: number };
 export type Adjustment = Pick<Entry, "date" | "cents">;
 
-export function adjustments(entries: Entry[], openings: Opening[]): Adjustment[] {
+export function freezeOpenings(entries: Entry[], openings: Opening[]): Opening[] {
   if (!openings.length) return [];
-  const rows = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  const rows = realized(entries).sort((a, b) => a.date.localeCompare(b.date));
   const balances = new Map<string, number>();
   let i = 0;
   return [...openings]
     .sort((a, b) => a.month.localeCompare(b.month))
-    .map(({ account, month, cents }) => {
+    .map(({ account, month, cents, delta }) => {
       const date = `${month}-01`;
       while (i < rows.length && rows[i].date < date) {
         const row = rows[i++];
         if (row.account) balances.set(row.account, (balances.get(row.account) ?? 0) + row.cents);
       }
-      const delta = cents - (balances.get(account) ?? 0);
-      balances.set(account, cents);
-      return { date, cents: delta };
+      const previous = balances.get(account) ?? 0;
+      const difference = delta ?? cents - previous;
+      balances.set(account, previous + difference);
+      return { account, month, cents: previous + difference, delta: difference };
     });
+}
+
+export function adjustments(entries: Entry[], openings: Opening[]): Adjustment[] {
+  return freezeOpenings(entries, openings).map((o) => ({ date: o.month + "-01", cents: o.delta ?? 0 }));
+}
+
+export function accountLedger(all: Entry[], openings: Opening[], account: string) {
+  const entries = realized(all).filter((e) => !account || (e.account || "Sem conta") === account);
+  return {
+    entries,
+    offsets: adjustments(
+      entries,
+      openings.filter((o) => !account || o.account === account),
+    ),
+  };
 }
 
 export function totals(entries: Entry[], month: number | null, offsets: Adjustment[] = []) {
@@ -44,22 +60,31 @@ export function totals(entries: Entry[], month: number | null, offsets: Adjustme
     result,
     expense: revenue - result,
     count: income.length,
-    balance:
-      entries.filter((e) => !key || e.date.slice(0, 7) <= key).reduce(sum, 0) + offsets.filter((e) => !key || e.date.slice(0, 7) <= key).reduce(sum, 0),
+    balance: entries.filter((e) => !key || e.date.slice(0, 7) <= key).reduce(sum, 0) + offsets.filter((e) => !key || e.date.slice(0, 7) <= key).reduce(sum, 0),
   };
 }
-export function daily(entries: Entry[], date: string, offsets: Adjustment[] = []) {
-  let previous = offsets.reduce((n, e) => (e.date <= date ? n + e.cents : n), 0),
-    incoming = 0,
-    outgoing = 0;
-  for (const e of entries) {
-    if (e.date < date) previous += e.cents;
-    if (e.date === date) {
-      if (e.cents > 0) incoming += e.cents;
-      else outgoing -= e.cents;
-    }
+export function dailyBalances(entries: Entry[], offsets: Adjustment[], days: string[] = []) {
+  const events = new Map<string, { opening: number; income: number; expense: number }>();
+  function at(date: string) {
+    const row = events.get(date) ?? { opening: 0, income: 0, expense: 0 };
+    events.set(date, row);
+    return row;
   }
-  return [previous, incoming, outgoing, incoming - outgoing, previous + incoming - outgoing];
+  for (const date of days) at(date);
+  for (const offset of offsets) at(offset.date).opening += offset.cents;
+  for (const e of realized(entries)) {
+    if (e.cents > 0) at(e.date).income += e.cents;
+    else at(e.date).expense -= e.cents;
+  }
+  let balance = 0;
+  const result = new Map<string, number[]>();
+  for (const [date, row] of [...events].sort(([a], [b]) => a.localeCompare(b))) {
+    const before = balance + row.opening;
+    const net = row.income - row.expense;
+    balance = before + net;
+    result.set(date, [before, row.income, row.expense, net, balance]);
+  }
+  return result;
 }
 export function realized(entries: Entry[]) {
   return entries.filter((e) => !e.due || e.settled);

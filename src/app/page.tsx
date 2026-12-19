@@ -13,10 +13,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { firebaseClient, preview } from "@/lib/firebase";
 import Landscape from "./Landscape";
+import { useLanguage } from "./language";
 import ThemeToggle from "./ThemeToggle";
 import "./access.css";
 
 export default function Home() {
+  const { t: tr } = useLanguage();
+
   const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
   const [visible, setVisible] = useState(false);
   const [notice, setNotice] = useState("");
@@ -72,11 +75,11 @@ export default function Home() {
           Axion
         </div>
         <h2>
-          Suas finanças,
+          {tr("Suas finanças,")}
           <br />
-          <em>no seu ritmo.</em>
+          <em>{tr("no seu ritmo.")}</em>
         </h2>
-        <p>Acompanhe seus gastos e planeje seus próximos passos em um só lugar.</p>
+        <p>{tr("Acompanhe seus gastos e planeje seus próximos passos em um só lugar.")}</p>
         <Landscape />
       </section>
       <section className="vt-panel">
@@ -87,13 +90,13 @@ export default function Home() {
             void access(new FormData(event.currentTarget));
           }}
         >
-          <h1>{reset ? "Recuperar senha" : signup ? "Crie sua conta" : "Boas-vindas!"}</h1>
+          <h1>{reset ? tr("Recuperar senha") : signup ? tr("Crie sua conta") : tr("Boas-vindas!")}</h1>
           <p>
             {reset
-              ? "Informe o e-mail cadastrado para receber o link de recuperação."
+              ? tr("Informe o e-mail cadastrado para receber o link de recuperação.")
               : signup
-                ? "Comece com o Google ou use seu e-mail."
-                : "Entre na sua conta Axion."}
+                ? tr("Comece com o Google ou use seu e-mail.")
+                : tr("Entre na sua conta Axion.")}
           </p>
           {!reset && (
             <>
@@ -110,15 +113,15 @@ export default function Home() {
                     d="M12 5.35c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.58 10.58 0 0 0 12 1a11 11 0 0 0-9.85 6.04l3.69 2.84C6.71 7.28 9.14 5.35 12 5.35Z"
                   />
                 </svg>
-                Continuar com Google
+                {tr("Continuar com Google")}
               </button>
-              <div className="vt-or">ou use seu e-mail</div>
+              <div className="vt-or">{tr("ou use seu e-mail")}</div>
             </>
           )}
           {signup && (
             <label>
-              Nome
-              <input name="name" required autoComplete="name" pattern=".*\S.*" placeholder="Seu nome" />
+              {tr("Nome")}
+              <input name="name" required autoComplete="name" pattern=".*\S.*" placeholder={tr("Seu nome")} />
             </label>
           )}
           <label>
@@ -128,10 +131,10 @@ export default function Home() {
           {!reset && (
             <>
               <div className="vt-row">
-                <label htmlFor="password">Senha</label>
+                <label htmlFor="password">{tr("Senha")}</label>
                 {!signup && (
                   <button type="button" onClick={() => change("reset")}>
-                    Esqueci minha senha
+                    {tr("Esqueci minha senha")}
                   </button>
                 )}
               </div>
@@ -143,7 +146,7 @@ export default function Home() {
                   required
                   minLength={signup ? 8 : undefined}
                   autoComplete={signup ? "new-password" : "current-password"}
-                  placeholder={signup ? "Mínimo de 8 caracteres" : "Digite sua senha"}
+                  placeholder={signup ? tr("Mínimo de 8 caracteres") : tr("Digite sua senha")}
                 />
                 <button type="button" aria-label={visible ? "Ocultar senha" : "Mostrar senha"} onClick={() => setVisible(!visible)}>
                   {visible ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -152,13 +155,13 @@ export default function Home() {
             </>
           )}
           <button className="vt-submit" type="submit" disabled={busy || preview}>
-            {reset ? "Enviar link" : signup ? "Criar conta" : "Entrar"}
+            {reset ? tr("Enviar link") : signup ? tr("Criar conta") : tr("Entrar")}
             <ArrowRight size={20} />
           </button>
           <div className="vt-switch">
             {reset ? "" : signup ? "Já tem uma conta? " : "Ainda não tem conta? "}
             <button type="button" onClick={() => change(mode === "login" ? "signup" : "login")}>
-              {reset ? "Voltar ao login" : signup ? "Entrar" : "Criar conta"}
+              {reset ? tr("Voltar ao login") : signup ? tr("Entrar") : tr("Criar conta")}
             </button>
           </div>
           <output>{notice || (busy ? "Aguarde…" : preview ? "Prévia sem autenticação. Use apenas dados fictícios." : "")}</output>

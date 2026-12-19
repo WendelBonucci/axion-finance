@@ -1,4 +1,4 @@
-import type { Entry, Opening } from "./ledger";
+import { type Entry, freezeOpenings, type Opening } from "./ledger";
 export const defaults = {
   account: ["Mercado Pago", "Inter", "Nubank", "Carteira"],
   income: ["Salário", "Serviços", "Investimentos", "Outros"],
@@ -10,7 +10,7 @@ export function field(e: Entry, g: Group) {
   return g === "account" ? e.account : (e.cents > 0 ? "income" : "expense") === g ? e.category : undefined;
 }
 export function catalogFor(entries: Entry[], saved: Catalog = defaults) {
-  const result = { ...saved };
+  const result = { ...saved, openings: freezeOpenings(entries, saved.openings ?? []) };
   for (const g of Object.keys(defaults) as Group[]) {
     const names = new Set(saved[g]);
     for (const entry of entries) {

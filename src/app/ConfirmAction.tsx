@@ -2,10 +2,13 @@ import { Trash2, Undo2, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./ConfirmAction.module.css";
+import { useLanguage } from "./language";
 
 type Props = { title: string; item: string; message: string; onConfirm: () => void; children: ReactNode; label?: string; className?: string; undo?: boolean };
 
 export default function ConfirmAction({ title, item, message, onConfirm, children, label, className, undo }: Props) {
+  const { t: tr } = useLanguage();
+
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -40,7 +43,7 @@ export default function ConfirmAction({ title, item, message, onConfirm, childre
           >
             <div className={styles.top}>
               <span>{undo ? <Undo2 /> : <Trash2 />}</span>
-              <button type="button" aria-label="Fechar" onClick={close}>
+              <button type="button" aria-label={tr("Fechar")} onClick={close}>
                 <X />
               </button>
             </div>
@@ -51,7 +54,7 @@ export default function ConfirmAction({ title, item, message, onConfirm, childre
             </p>
             <div className={styles.actions}>
               <button type="button" data-cancel onClick={close}>
-                Cancelar
+                {tr("Cancelar")}
               </button>
               <button
                 type="button"
@@ -60,7 +63,7 @@ export default function ConfirmAction({ title, item, message, onConfirm, childre
                   onConfirm();
                 }}
               >
-                {undo ? "Desfazer baixa" : "Excluir"}
+                {undo ? "Desfazer baixa" : tr("Excluir")}
               </button>
             </div>
           </dialog>,

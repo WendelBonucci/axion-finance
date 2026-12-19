@@ -1,4 +1,5 @@
 "use client";
+
 import {
   ArrowLeftRight,
   CalendarDays,
@@ -12,6 +13,7 @@ import {
   PanelLeft,
   ReceiptText,
   Scale,
+  Settings,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -24,12 +26,14 @@ import Bills from "../contas/Bills";
 import { AccountSelect } from "../financeiro/Bank";
 import { type Catalog, catalogFor, defaults, revise } from "../financeiro/catalog";
 import { Editor, Entries } from "../financeiro/Entries";
-import { adjustments, type Entry, historySeries, realized, totals } from "../financeiro/ledger";
+import { accountLedger, type Entry, historySeries, realized, totals } from "../financeiro/ledger";
 import Manager from "../financeiro/Manager";
 import OpeningBalance from "../financeiro/OpeningBalance";
 import { Categories, Statement } from "../financeiro/Statement";
 import Landscape from "../Landscape";
+import { useLanguage } from "../language";
 import PeriodFilter from "../PeriodFilter";
+import Preferences from "../Preferences";
 import Session, { logout, useStore } from "../Session";
 import ThemeToggle from "../ThemeToggle";
 import Tasks from "./Tasks";
@@ -54,6 +58,8 @@ export default function Dashboard(props: PanelProps) {
   );
 }
 function Panel({ bills = false, exchange = false, board = false, finance = false }: PanelProps) {
+  const { t: tr, language: locale } = useLanguage();
+
   const store = useStore();
   const [today, init] = useState<Date>();
   const [selectedBoard, selectBoard] = useState("");
@@ -109,13 +115,10 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
     };
   }, [store]);
   if (!today) return <main>Carregando…</main>;
-  const entries = realized(finance && account ? all.filter((e) => (e.account || "Sem conta") === account) : all);
-  const offsets = adjustments(
-    entries,
-    (catalog.openings ?? []).filter((o) => !finance || !account || o.account === account),
-  );
+  const { entries, offsets } = accountLedger(all, catalog.openings ?? [], finance ? account : "");
   function write(next: Entry[], lists: Catalog) {
     if (locked || snapshot !== (store.getItem(storage) || "[]")) throw Error("Dados alterados. Recarregue a página.");
+    lists = catalogFor(next, lists);
     const raw = JSON.stringify({ entries: next, catalog: lists });
     store.setItem(storage, raw);
     remember(raw);
@@ -156,7 +159,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
     const next = all.filter((v) => v.id !== e.id);
     if (!remove) next.unshift(e);
     try {
-      write(next, catalogFor(next, catalog));
+      write(next, catalog);
       if (!remove && account) filterAccount(e.account || "Sem conta");
       if (!remove && !bills && !allDates) change(e.date);
     } catch {
@@ -171,19 +174,16 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
   const summary = totals(entries, allDates ? null : month, offsets);
   const { balance, revenue, expense, result, count, rows } = summary;
   const metrics = [
-    ["Saldo total", balance, allDates ? "Saldo acumulado" : "Acumulado até o mês", Wallet],
-    ["Receitas", revenue, `${count} entradas`, TrendingUp],
-    ["Despesas", expense, `${rows.length - count} saídas`, TrendingDown],
-    [allDates ? "Resultado geral" : "Resultado mensal", result, "Receitas menos despesas", Scale],
+    [tr("Saldo total"), balance, allDates ? tr("Saldo acumulado") : tr("Acumulado até o mês"), Wallet],
+    [tr("Receitas"), revenue, `${count} ${tr("entradas")}`, TrendingUp],
+    [tr("Despesas"), expense, `${rows.length - count} ${tr("saídas")}`, TrendingDown],
+    [allDates ? tr("Resultado geral") : tr("Resultado mensal"), result, tr("Receitas menos despesas"), Scale],
   ] as const;
   const series = allDates
     ? historySeries(entries, offsets, month)
     : Array.from({ length: range }, (_, i) => {
         const id = month - range + i + 1;
-        return {
-          ...totals(entries, id, offsets),
-          name: new Date(Math.floor(id / 12), id % 12, 1).toLocaleString("pt-BR", { month: "short" }).replace(".", ""),
-        };
+        return { ...totals(entries, id, offsets), name: new Date(Math.floor(id / 12), id % 12, 1).toLocaleString(locale, { month: "short" }).replace(".", "") };
       });
   const max = Math.max(1, ...series.flatMap((s) => [s.revenue, s.expense]));
   const balances = series.map((s) => s.balance),
@@ -202,22 +202,27 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
           {links.map(([href, label, Icon], i) => (
             <Link key={href} href={`${href}?mes=${selectedPeriod}`} aria-current={current === i ? "page" : undefined} onClick={() => toggle(false)}>
               <Icon />
-              <span>{label}</span>
+              <span>{tr(label)}</span>
             </Link>
           ))}
         </nav>
+        <button className="ax-settings" type="button" onClick={() => window.dispatchEvent(new CustomEvent("ax-settings"))}>
+          <Settings />
+          {tr("Configurações")}
+        </button>
         <button type="button" className="exit" onClick={logout}>
           <LogOut />
-          {preview ? "Sair da prévia" : "Sair da conta"}
+          {preview ? tr("Sair da prévia") : tr("Sair da conta")}
         </button>
       </aside>
+      <Preferences />
       <div className="workspace">
         <header>
           <button type="button" aria-label="Alternar menu" onClick={() => toggle(!menu)}>
             <PanelLeft />
           </button>
-          {links[current][1]}
-          <small>{exchange ? "USD · EUR · BRL" : preview ? "Dados locais · sem sincronização" : "Conta conectada"}</small>
+          {tr(links[current][1])}
+          <small>{exchange ? "USD · EUR · BRL" : preview ? "Dados locais · sem sincronização" : tr("Conta conectada")}</small>
           <ThemeToggle />
         </header>
         <main key={current}>
@@ -245,23 +250,23 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                 <Landscape />
                 <small>
                   <CalendarDays />
-                  {today.toLocaleDateString("pt-BR", { dateStyle: "full" })}
+                  {today.toLocaleDateString(locale, { dateStyle: "full" })}
                 </small>
-                <h1>{finance ? "Gestão financeira" : links[current][1]}</h1>
+                <h1>{finance ? tr("Gestão financeira") : tr(links[current][1])}</h1>
                 <p>
                   {board
-                    ? "Organize prioridades e acompanhe prazos."
+                    ? tr("Organize prioridades e acompanhe prazos.")
                     : finance
-                      ? "Gerencie entradas, saídas e categorias."
+                      ? tr("Gerencie entradas, saídas e categorias.")
                       : allDates
-                        ? "Suas finanças e atividades de todo o período."
-                        : "Suas finanças e atividades do mês."}
+                        ? tr("Suas finanças e atividades de todo o período.")
+                        : tr("Suas finanças e atividades do mês.")}
                 </p>
               </div>
               {finance && (
                 <div className="accountbar">
                   <label htmlFor="finance-bank">
-                    Banco ou carteira
+                    {tr("Banco ou carteira")}
                     <AccountSelect id="finance-bank" value={account} accounts={catalog.account} filter={filterAccount} />
                   </label>
                   <div className="account-actions">
@@ -276,7 +281,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                       save={(openings) => write(all, { ...catalog, openings })}
                     />
                     <button type="button" className="pos" disabled={locked} onClick={() => openManager(true)}>
-                      Gerenciar contas e categorias
+                      {tr("Gerenciar contas e categorias")}
                     </button>
                   </div>
                 </div>
@@ -293,9 +298,9 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                 />
               )}
               <div className="tools">
-                <h2>{board ? "Quadro de atividades" : "Resumo financeiro"}</h2>
+                <h2>{board ? tr("Quadro de atividades") : tr("Resumo financeiro")}</h2>
                 {!board && (
-                  <button type="button" aria-label={hidden ? "Mostrar valores" : "Ocultar valores"} onClick={() => hide(!hidden)}>
+                  <button type="button" aria-label={hidden ? tr("Mostrar valores") : tr("Ocultar valores")} onClick={() => hide(!hidden)}>
                     {hidden ? <EyeOff /> : <Eye />}
                   </button>
                 )}
@@ -346,33 +351,33 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                       <div className="vd-between">
                         <h2>
                           <ChartNoAxesColumn />
-                          Fluxo financeiro
+                          {tr("Fluxo financeiro")}
                         </h2>
                         {allDates ? (
-                          <small>Meses com registros</small>
+                          <small>{tr("Meses com registros")}</small>
                         ) : (
-                          <select aria-label="Histórico" value={range} onChange={(e) => span(+e.target.value)}>
+                          <select aria-label={tr("Histórico")} value={range} onChange={(e) => span(+e.target.value)}>
                             {[3, 6, 12].map((n) => (
                               <option key={n} value={n}>
-                                {n} meses
+                                {n} {tr("meses")}
                               </option>
                             ))}
                           </select>
                         )}
                       </div>
                       <p className="legend">
-                        <span>● Entradas</span>　● Saídas
+                        <span>{tr("● Entradas")}</span>　{tr("● Saídas")}
                       </p>
                       {hidden ? (
-                        <p>Valores ocultos</p>
+                        <p>{tr("Valores ocultos")}</p>
                       ) : (
                         <div className={allDates ? "plot all-periods" : "plot"}>
                           {series.map((s) => (
                             <div key={s.name} title={`${s.name} · ${format(s.revenue)} / ${format(s.expense)}`}>
                               <div className="bars">
                                 {[
-                                  { label: "Receitas", value: s.revenue },
-                                  { label: "Despesas", value: s.expense },
+                                  { label: tr("Receitas"), value: s.revenue },
+                                  { label: tr("Despesas"), value: s.expense },
                                 ].map(({ label, value: v }) => (
                                   <i
                                     key={label}
@@ -387,11 +392,11 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                           ))}
                         </div>
                       )}
-                      {!hidden && max === 1 && !series.some((s) => s.rows.length) && <small>Sem lançamentos no período.</small>}
+                      {!hidden && max === 1 && !series.some((s) => s.rows.length) && <small>{tr("Sem lançamentos no período.")}</small>}
                     </section>
                     {finance ? (
                       hidden ? (
-                        <section>Valores ocultos</section>
+                        <section>{tr("Valores ocultos")}</section>
                       ) : (
                         <Categories rows={rows} format={format} />
                       )
@@ -403,10 +408,10 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                       <section>
                         <h2>
                           <ChartLine />
-                          Evolução do saldo
+                          {tr("Evolução do saldo")}
                         </h2>
                         {hidden ? (
-                          <p>Valores ocultos</p>
+                          <p>{tr("Valores ocultos")}</p>
                         ) : (
                           <>
                             <div className="vd-between">
@@ -414,7 +419,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                               <small>{format(high)}</small>
                             </div>
                             <svg className="trend" viewBox="-6 0 492 148">
-                              <title>Evolução do saldo</title>
+                              <title>{tr("Evolução do saldo")}</title>
                               <polygon points={`0,145 ${points.join(" ")} 480,145`} fill="#39dda31a" />
                               <polyline points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth="3" />
                               {points.map(([x, y], i) => (

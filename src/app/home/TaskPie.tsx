@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useLanguage } from "../language";
 
 const defaults = ["#9caebf", "#739acc", "#dcb875", "#41c987"];
 const tau = Math.PI * 2;
@@ -7,6 +8,8 @@ function point(angle: number, depth = 0) {
 }
 
 export default function TaskPie({ counts, labels, colors = defaults, caption }: { counts: number[]; labels: string[]; colors?: string[]; caption?: string }) {
+  const { t: tr } = useLanguage();
+
   const id = useId();
   const total = counts.reduce((sum, count) => sum + count, 0);
   let offset = 0;
@@ -44,7 +47,7 @@ export default function TaskPie({ counts, labels, colors = defaults, caption }: 
         ))}
         <ellipse cx="100" cy="68" rx="89" ry="57" fill={`url(#${id})`} pointerEvents="none" />
       </svg>
-      <small>{caption ?? `${total} ${total === 1 ? "tarefa" : "tarefas"}`}</small>
+      <small>{caption ?? `${total} ${total === 1 ? tr("tarefa") : tr("tarefas")}`}</small>
     </div>
   );
 }

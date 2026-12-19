@@ -1,0 +1,10 @@
+.vd aside .ax-settings {margin-top:auto;padding:12px 0;justify-content:flex-start}
+.vd aside .exit {margin-top:4px}
+.vd aside {overflow-y:auto}
+.vd .ax-dialog form {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-top:16px;border-top:1px solid var(--border)}
+.ax-dialog small,.ax-dialog output {font-size:13px;overflow-wrap:anywhere}
+.ax-dialog input::file-selector-button {color:var(--mint);margin-right:8px;cursor:pointer}
+.has-wall .vd {background-image:linear-gradient(light-dark(#f4f6f7aa,#0e0f11aa),light-dark(#f4f6f7aa,#0e0f11aa)),var(--ax-wall);background-size:cover;background-position:center;background-attachment:fixed}
+.vd .bill-actions {flex-wrap:wrap}
+.vd .ax-floating {position:fixed;right:20px;bottom:calc(78px + env(safe-area-inset-bottom));width:42px;height:42px;border-radius:50%;background:var(--card);color:var(--mint);border:1px solid var(--border);display:grid;place-items:center;z-index:8;box-shadow:0 4px 16px #0002}
+.vd:has(.ax-dialog[open]) .ax-floating {visibility:hidden}

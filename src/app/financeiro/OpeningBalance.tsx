@@ -1,5 +1,6 @@
 import { Wallet, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { useLanguage } from "../language";
 import { adjustments, type Entry, type Opening, parseMoney, period, totals } from "./ledger";
 
 type Props = { month: number; selected: string; accounts: string[]; openings: Opening[]; entries: Entry[]; disabled: boolean; save: (next: Opening[]) => void };
@@ -7,6 +8,8 @@ type Props = { month: number; selected: string; accounts: string[]; openings: Op
 const decimal = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function OpeningBalance({ month, selected, accounts, openings, entries, disabled, save }: Props) {
+  const { t: tr } = useLanguage();
+
   const dialog = useRef<HTMLDialogElement>(null);
   const [account, choose] = useState("");
   const [value, setValue] = useState("");
@@ -41,7 +44,8 @@ export default function OpeningBalance({ month, selected, accounts, openings, en
         warn("Informe um valor válido, como 1.250,00 ou -50,00.");
         return;
       }
-      next.push({ account, month: key, cents: value.trim().startsWith("-") ? -cents : cents });
+      const amount = value.trim().startsWith("-") ? -cents : cents;
+      next.push({ account, month: key, cents: amount, delta: amount - previous });
     }
     try {
       save(next);
@@ -62,14 +66,14 @@ export default function OpeningBalance({ month, selected, accounts, openings, en
           dialog.current?.showModal();
         }}
       >
-        <Wallet /> Saldo inicial
+        <Wallet /> {tr("Saldo inicial")}
       </button>
       <dialog className="vt-editor opening" ref={dialog} aria-labelledby="opening-title">
         <div className="vd-between">
           <h2 id="opening-title">
-            Saldo inicial · {mm}/{year}
+            {tr("Saldo inicial ·")} {mm}/{year}
           </h2>
-          <button type="button" aria-label="Fechar" onClick={() => dialog.current?.close()}>
+          <button type="button" aria-label={tr("Fechar")} onClick={() => dialog.current?.close()}>
             <X />
           </button>
         </div>
@@ -80,7 +84,7 @@ export default function OpeningBalance({ month, selected, accounts, openings, en
           }}
         >
           <label>
-            Banco ou carteira
+            {tr("Banco ou carteira")}
             <select value={account} onChange={(e) => select(e.target.value)}>
               {accounts.map((n) => (
                 <option key={n}>{n}</option>
@@ -88,7 +92,8 @@ export default function OpeningBalance({ month, selected, accounts, openings, en
             </select>
           </label>
           <label>
-            Saldo em 01/{mm}/{year} antes dos lançamentos (R$)
+            {tr("Saldo em 01/")}
+            {mm}/{year} {tr("antes dos lançamentos (R$)")}
             <input
               required
               inputMode="text"
@@ -101,18 +106,18 @@ export default function OpeningBalance({ month, selected, accounts, openings, en
             />
           </label>
           <p>
-            Saldo trazido do mês anterior: R$ {decimal.format(previous / 100)}. O valor informado substitui esse saldo a partir deste mês, sem alterar receitas
-            ou despesas.
+            {tr("Saldo trazido do mês anterior: R$")} {decimal.format(previous / 100)}.{" "}
+            {tr("O ajuste é fixo. Alterações anteriores também atualizam este saldo.")}
           </p>
           {error && <p role="alert">{error}</p>}
           <div className="vd-between">
             {current && (
               <button type="button" className="pos" onClick={() => update(true)}>
-                Usar saldo anterior
+                {tr("Usar saldo anterior")}
               </button>
             )}
             <button type="submit" className="vt-save" disabled={disabled}>
-              Salvar saldo
+              {tr("Salvar saldo")}
             </button>
           </div>
         </form>

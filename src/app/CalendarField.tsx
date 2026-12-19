@@ -1,7 +1,10 @@
 import { CalendarDays } from "lucide-react";
 import { useId, useRef } from "react";
+import { useLanguage } from "./language";
 
 export default function CalendarField({ initial, onChange }: { initial: string; onChange?: (value: string) => void }) {
+  const { t: tr } = useLanguage();
+
   const id = useId();
   const ref = useRef<HTMLInputElement>(null);
   function open() {
@@ -16,7 +19,7 @@ export default function CalendarField({ initial, onChange }: { initial: string; 
   }
   return (
     <div className="calendar-field">
-      <label htmlFor={id}>Data</label>
+      <label htmlFor={id}>{tr("Data")}</label>
       <input
         ref={ref}
         id={id}

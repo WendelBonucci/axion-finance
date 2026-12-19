@@ -2,8 +2,9 @@ import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Pencil, Plus
 import { useState } from "react";
 import ConfirmAction from "../ConfirmAction";
 import TaskPie from "../home/TaskPie";
+import { useLanguage } from "../language";
 import { Bank } from "./Bank";
-import { type Adjustment, daily, type Entry, period } from "./ledger";
+import { type Adjustment, dailyBalances, type Entry, period } from "./ledger";
 
 type Props = {
   entries: Entry[];
@@ -16,6 +17,8 @@ type Props = {
 const figureLabels = ["Saldo anterior", "Entradas", "Saídas", "Resultado do dia", "Saldo de fechamento"];
 const br = (date: string) => date.split("-").reverse().join("/");
 export function Statement({ entries, offsets, month, format, edit, save, locked, allDates }: Props & { allDates: boolean; locked: boolean }) {
+  const { t: tr, language: locale } = useLanguage();
+
   const [from, start] = useState(""),
     [to, end] = useState(""),
     [category, filter] = useState(""),
@@ -31,7 +34,7 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
   );
   const list = entries.filter(
     (e) =>
-      (allDates || e.date.startsWith(period(month))) &&
+      (allDates || from || to || e.date.startsWith(period(month))) &&
       (!from || e.date >= from) &&
       (!to || e.date <= to) &&
       (!category || e.category === category) &&
@@ -39,12 +42,7 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
       e.title.toLowerCase().includes(query.toLowerCase()),
   );
   const groups = new Map<string, Entry[]>();
-  const balances = new Map<string, number>();
-  let running = 0;
-  for (const e of [...entries, ...offsets].sort((a, b) => a.date.localeCompare(b.date))) {
-    running += e.cents;
-    balances.set(e.date, running);
-  }
+  const balances = dailyBalances(entries, offsets, days);
   for (const e of list.sort((a, b) => b.date.localeCompare(a.date))) {
     const rows = groups.get(e.date) || [];
     rows.push(e);
@@ -58,10 +56,10 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
           <div className="vd-between">
             <h2>
               <CalendarDays />
-              Extrato diário
+              {tr("Extrato diário")}
             </h2>
             <label>
-              Data do extrato{" "}
+              {tr("Data do extrato")}{" "}
               <input
                 type="date"
                 value={day}
@@ -74,17 +72,19 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
             </label>
           </div>
           <div className="figures">
-            {daily(entries, day, offsets).map((n, i) => (
-              <div key={figureLabels[i]}>
-                <small>{figureLabels[i]}</small>
+            {(balances.get(day) ?? []).map((n, i) => (
+              <div key={tr(figureLabels[i])}>
+                <small>{tr(figureLabels[i])}</small>
                 <b>{format(n)}</b>
               </div>
             ))}
           </div>
           <div className="vd-between">
-            <b>Lançamentos de {br(day)}</b>
+            <b>
+              {tr("Lançamentos de")} {br(day)}
+            </b>
             <button type="button" className="pos" onClick={() => edit({ title: "", date: day, category: "", id: "", cents: 0 })}>
-              + Adicionar lançamento
+              {tr("+ Adicionar lançamento")}
             </button>
           </div>
           {selected.length ? (
@@ -100,14 +100,14 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
               </button>
             ))
           ) : (
-            <p>Sem lançamentos nesta data. O saldo anterior foi mantido.</p>
+            <p>{tr("Sem lançamentos nesta data. O saldo anterior foi mantido.")}</p>
           )}
           <details>
-            <summary>Ver fechamentos do mês</summary>
+            <summary>{tr("Ver fechamentos do mês")}</summary>
             {days.map((d) => (
               <button type="button" key={d} className="vd-between dayentry" onClick={() => select(d)}>
                 {br(d)}
-                <b>{format(daily(entries, d, offsets)[4])}</b>
+                <b>{format(balances.get(d)?.[4] ?? 0)}</b>
               </button>
             ))}
           </details>
@@ -116,31 +116,31 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
       <section className="history">
         <div className="vd-between">
           <h2>
-            <ArrowLeftRight /> Histórico de movimentações
+            <ArrowLeftRight /> {tr("Histórico de movimentações")}
           </h2>
           <button type="button" className="new" disabled={locked} onClick={() => edit({ id: "", title: "", category: "", date: "", cents: 0 })}>
-            <Plus /> Novo lançamento
+            <Plus /> {tr("Novo lançamento")}
           </button>
         </div>
         <div className="filterrow">
           <label>
-            De <input type="date" value={from} onChange={(e) => start(e.target.value)} />
+            {tr("De")} <input type="date" value={from} onChange={(e) => start(e.target.value)} />
           </label>
           <label>
-            Até <input type="date" value={to} onChange={(e) => end(e.target.value)} />
+            {tr("Até")} <input type="date" value={to} onChange={(e) => end(e.target.value)} />
           </label>
-          <select aria-label="Categoria" value={category} onChange={(e) => filter(e.target.value)}>
-            <option value="">Todas as categorias</option>
+          <select aria-label={tr("Categoria")} value={category} onChange={(e) => filter(e.target.value)}>
+            <option value="">{tr("Todas as categorias")}</option>
             {[...new Set([...entries.map((e) => e.category), category])].filter(Boolean).map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
-          <select aria-label="Tipo" value={kind} onChange={(e) => type(+e.target.value)}>
-            <option value={0}>Todos os tipos</option>
-            <option value={1}>Entradas</option>
-            <option value={-1}>Saídas</option>
+          <select aria-label={tr("Tipo")} value={kind} onChange={(e) => type(+e.target.value)}>
+            <option value={0}>{tr("Todos os tipos")}</option>
+            <option value={1}>{tr("Entradas")}</option>
+            <option value={-1}>{tr("Saídas")}</option>
           </select>
-          <input type="search" aria-label="Descrição" placeholder="Buscar descrição" value={query} onChange={(e) => search(e.target.value)} />
+          <input type="search" aria-label={tr("Descrição")} placeholder={tr("Buscar descrição")} value={query} onChange={(e) => search(e.target.value)} />
           <button
             type="button"
             onClick={() => {
@@ -151,21 +151,23 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
               search("");
             }}
           >
-            Limpar
+            {tr("Limpar")}
           </button>
         </div>
         <div className="record headings">
-          <span>Descrição</span>
-          <span>Categoria</span>
-          <span>Data</span>
-          <span>Valor</span>
-          <span>Ações</span>
+          <span>{tr("Descrição")}</span>
+          <span>{tr("Categoria")}</span>
+          <span>{tr("Data")}</span>
+          <span>{tr("Valor")}</span>
+          <span>{tr("Ações")}</span>
         </div>
         {[...groups].map(([d, rows]) => (
           <div key={d}>
             <div className="vd-between groupday">
-              <b>{new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { dateStyle: "long" })}</b>
-              <span>Saldo do dia　{format(balances.get(d) ?? 0)}</span>
+              <b>{new Date(`${d}T12:00:00`).toLocaleDateString(locale, { dateStyle: "long" })}</b>
+              <span>
+                {tr("Saldo do dia")}　{format(balances.get(d)?.[4] ?? 0)}
+              </span>
             </div>
             {rows.map((e) => (
               <div className="record" key={e.id}>
@@ -190,10 +192,12 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
                   </button>
                   <ConfirmAction
                     label={`Excluir ${e.title}`}
-                    title="Excluir movimentação?"
+                    title={tr("Excluir movimentação?")}
                     item={e.title}
                     message={
-                      e.due ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto." : "Esta ação não poderá ser desfeita."
+                      e.due
+                        ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto."
+                        : tr("Esta ação não poderá ser desfeita.")
                     }
                     onConfirm={() => save(e, true)}
                   >
@@ -206,14 +210,16 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
         ))}
         <p>
           {from && to && from > to
-            ? "Intervalo inválido"
-            : `${list.length} movimentações · Resultado filtrado ${format(list.reduce((n, e) => n + e.cents, 0))}`}
+            ? tr("Intervalo inválido")
+            : `${list.length} ${tr("movimentações · Resultado filtrado")} ${format(list.reduce((n, e) => n + e.cents, 0))}`}
         </p>
       </section>
     </>
   );
 }
 export function Categories({ rows, format }: { rows: Entry[]; format: Props["format"] }) {
+  const { t: tr } = useLanguage();
+
   const map = new Map<string, number>();
   let total = 0;
   for (const e of rows)
@@ -230,7 +236,7 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
     <section>
       <h2>
         <Wallet />
-        Despesas por categoria
+        {tr("Despesas por categoria")}
       </h2>
       {total ? (
         <div className="activity">
@@ -250,7 +256,7 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
           </div>
         </div>
       ) : (
-        <p>Sem despesas no período.</p>
+        <p>{tr("Sem despesas no período.")}</p>
       )}
     </section>
   );

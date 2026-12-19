@@ -2,6 +2,7 @@ import { ArrowLeftRight, ChartLine, History, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { period as monthKey, parseMoney } from "../financeiro/ledger";
+import { useLanguage } from "../language";
 import type { PeriodProps } from "../PeriodFilter";
 import "./exchange.css";
 
@@ -14,6 +15,8 @@ const date = (s: string) => s.split("-").reverse().join("/");
 const delta = (n: number, p: number) => (n / p - 1).toLocaleString("pt-BR", { style: "percent", signDisplay: "exceptZero", minimumFractionDigits: 2 });
 const cache = "vt-ecb-v1";
 export default function Exchange({ allDates, change, month }: PeriodProps) {
+  const { t: tr } = useLanguage();
+
   const [data, set] = useState<Rate[]>([]);
   const [busy, loading] = useState(true),
     [failed, fail] = useState(false);
@@ -62,7 +65,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
   }, [refresh]);
   const last = data.at(-1),
     prev = data.at(-2);
-  const duration = allDates ? "Todas as datas" : `${days} dias`;
+  const duration = allDates ? tr("Todas as datas") : `${days} ${tr("dias")}`;
   const rows = allDates ? data : last ? data.filter((r) => Date.parse(last.date) - Date.parse(r.date) < days * 86400000) : [];
   const units = parseMoney(amount) / 100;
   const codes = (code: Code, side: boolean) => (
@@ -89,12 +92,14 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
     <div className="fx">
       <div className="fx-top">
         <div>
-          <h1>Câmbio</h1>
-          <p>Referência diária do BCE via Frankfurter {last && ` · ${date(last.date)}`}</p>
+          <h1>{tr("Câmbio")}</h1>
+          <p>
+            {tr("Referência diária do BCE via Frankfurter")} {last && ` · ${date(last.date)}`}
+          </p>
         </div>
         <button type="button" className="new" disabled={busy} onClick={refresh}>
           <RefreshCw />
-          {busy ? "Consultando…" : "Atualizar"}
+          {busy ? "Consultando…" : tr("Atualizar")}
         </button>
       </div>
       {failed && <p role="alert">Não foi possível atualizar. {last ? "Exibindo a última consulta salva." : "Tente novamente em instantes."}</p>}
@@ -108,7 +113,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
                   <div className="fx-top">
                     <h2>
                       <b style={{ color: colors[code] }}>{code === "USD" ? "$" : "€"}</b>
-                      {code === "USD" ? "Dólar americano" : "Euro"}
+                      {code === "USD" ? tr("Dólar americano") : "Euro"}
                     </h2>
                     <small>{code} / BRL</small>
                   </div>
@@ -117,15 +122,15 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
                     <span className={last[code] >= prev[code] ? "pos" : "neg"}>{delta(last[code], prev[code])}</span>
                   </div>
                   <small>
-                    Anterior · {price(prev[code])} em {date(prev.date)}
+                    {tr("Anterior ·")} {price(prev[code])} em {date(prev.date)}
                   </small>
                   <div className="bounds">
                     <span>
-                      Mínima · {duration}
+                      {tr("Mínima ·")} {duration}
                       <b>{price(Math.min(...values))}</b>
                     </span>
                     <span>
-                      Máxima · {duration}
+                      {tr("Máxima ·")} {duration}
                       <b>{price(Math.max(...values))}</b>
                     </span>
                   </div>
@@ -138,7 +143,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
               <div className="fx-top">
                 <h2>
                   <ChartLine />
-                  Evolução em reais
+                  {tr("Evolução em reais")}
                 </h2>
                 <div className="ranges">
                   {[7, 30, 90, 180, 365, 0].map((n) => (
@@ -155,7 +160,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
                         more(7);
                       }}
                     >
-                      {!n ? "Mostrar todas as datas" : n === 365 ? "1 ano" : `${n}d`}
+                      {!n ? tr("Mostrar todas as datas") : n === 365 ? tr("1 ano") : `${n}d`}
                     </button>
                   ))}
                 </div>
@@ -163,7 +168,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
               <div className="ranges">
                 {["Ambas", ...pairs].map((v) => (
                   <button type="button" key={v} aria-pressed={focus === v} onClick={() => choose(v)}>
-                    {v}
+                    {tr(v)}
                   </button>
                 ))}
               </div>
@@ -205,7 +210,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
             <section className="converter">
               <h2>
                 <ArrowLeftRight />
-                Conversor
+                {tr("Conversor")}
               </h2>
               <label htmlFor="fx-amount">Valor de origem</label>
               <div>
@@ -222,7 +227,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
               >
                 <ArrowLeftRight />
               </button>
-              <label htmlFor="fx-result">Equivalente</label>
+              <label htmlFor="fx-result">{tr("Equivalente")}</label>
               <div>
                 <output id="fx-result">
                   {units ? ((units * last[base]) / last[target]).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
@@ -232,16 +237,16 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
               <p>
                 1 {base} = {(last[base] / last[target]).toFixed(4).replace(".", ",")} {target}
               </p>
-              <small>{units ? "Referência sem impostos ou tarifas." : "Informe um valor positivo com até duas casas decimais."}</small>
+              <small>{units ? tr("Referência sem impostos ou tarifas.") : "Informe um valor positivo com até duas casas decimais."}</small>
             </section>
           </div>
           <section>
             <h2>
               <History />
-              Histórico · {duration}
+              {tr("Histórico ·")} {duration}
             </h2>
             <div className="fx-row">
-              <span>Data</span>
+              <span>{tr("Data")}</span>
               <span className="pos">USD / BRL</span>
               <span style={{ color: colors.EUR }}>EUR / BRL</span>
             </div>
@@ -257,7 +262,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
               ))}
             {rows.length > limit && (
               <button type="button" className="pos" onClick={() => more(limit + 20)}>
-                Ver mais datas
+                {tr("Ver mais datas")}
               </button>
             )}
           </section>

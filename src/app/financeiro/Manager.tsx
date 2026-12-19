@@ -1,10 +1,13 @@
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ConfirmAction from "../ConfirmAction";
+import { useLanguage } from "../language";
 import { Bank } from "./Bank";
 import type { Catalog, Group } from "./catalog";
 
 export default function Manager({ catalog, close, apply }: { catalog: Catalog; close: () => void; apply: (g: Group, old: string, name: string) => void }) {
+  const { t: tr } = useLanguage();
+
   const dialog = useRef<HTMLDialogElement>(null);
   const [group, select] = useState<Group>("income");
   const [old, rename] = useState(""),
@@ -27,10 +30,10 @@ export default function Manager({ catalog, close, apply }: { catalog: Catalog; c
     }
   }
   return (
-    <dialog className="vt-editor organizer" ref={dialog} onCancel={close} aria-label="Contas e categorias">
+    <dialog className="vt-editor organizer" ref={dialog} onCancel={close} aria-label={tr("Contas e categorias")}>
       <div className="vd-between">
-        <h2>Contas e categorias</h2>
-        <button type="button" aria-label="Fechar" onClick={close}>
+        <h2>{tr("Contas e categorias")}</h2>
+        <button type="button" aria-label={tr("Fechar")} onClick={close}>
           <X />
         </button>
       </div>
@@ -45,7 +48,7 @@ export default function Manager({ catalog, close, apply }: { catalog: Catalog; c
               reset();
             }}
           >
-            {["Receitas", "Despesas", "Contas"][i]}
+            {[tr("Receitas"), tr("Despesas"), tr("Contas")][i]}
           </button>
         ))}
       </div>
@@ -56,19 +59,19 @@ export default function Manager({ catalog, close, apply }: { catalog: Catalog; c
         }}
       >
         <input
-          aria-label="Nome"
+          aria-label={tr("Nome")}
           maxLength={45}
-          placeholder={group === "account" ? "Novo banco ou carteira" : "Nova categoria"}
+          placeholder={group === "account" ? tr("Novo banco ou carteira") : tr("Nova categoria")}
           value={name}
           onChange={(e) => input(e.target.value)}
         />
         <button type="submit" className="vt-save" disabled={!name.trim()}>
           {old ? (
-            "Salvar"
+            tr("Salvar")
           ) : (
             <>
               <Plus />
-              Criar
+              {tr("Criar")}
             </>
           )}
         </button>
@@ -89,7 +92,7 @@ export default function Manager({ catalog, close, apply }: { catalog: Catalog; c
             </button>
             <ConfirmAction
               label={`Excluir ${n}`}
-              title={group === "account" ? "Excluir conta?" : "Excluir categoria?"}
+              title={group === "account" ? tr("Excluir conta?") : tr("Excluir categoria?")}
               item={n}
               message="Esta exclusão não poderá ser desfeita."
               onConfirm={() => change(n, "")}

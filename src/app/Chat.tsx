@@ -1,14 +1,18 @@
 "use client";
+
 import type { User } from "firebase/auth";
 import { MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
 import type { Draft, Proposal } from "./financeiro/proposals";
+import { useLanguage } from "./language";
 
 type Message = { id: string; role: "user" | "assistant"; content: string };
 
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
+  const { t: tr } = useLanguage();
+
   const [drafts, review] = useState<Draft[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const [open, toggle] = useState(false);
@@ -104,13 +108,13 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
           ) : (
             <>
               <div ref={list} role="log" className={s.list}>
-                <p>Cole até 15 linhas do extrato ou peça “Crie uma conta de internet de R$ 99 para 10/01/2027”. Você revisa antes de salvar.</p>
+                <p>{tr("Cole até 15 linhas do extrato ou peça “Crie uma conta de internet de R$ 99 para 10/01/2027”. Você revisa antes de salvar.")}</p>
                 {messages.map((m) => (
                   <p key={m.id} data-role={m.role}>
                     {m.content}
                   </p>
                 ))}
-                {busy && <p>Respondendo…</p>}
+                {busy && <p>{tr("Respondendo…")}</p>}
               </div>
               {error && <small role="alert">{error}</small>}
               <form onSubmit={send}>
@@ -155,8 +159,8 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                       event.currentTarget.form?.requestSubmit();
                     }
                   }}
-                  aria-label="Mensagem"
-                  placeholder="Mensagem ou extrato…"
+                  aria-label={tr("Mensagem")}
+                  placeholder={tr("Mensagem ou extrato…")}
                   maxLength={6000}
                   value={draft}
                   readOnly={busy}
@@ -166,7 +170,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                   <Send size={17} />
                 </button>
               </form>
-              <small>Ao enviar, o texto vai à Groq. Remova CPF, números de conta e outros dados sensíveis.</small>
+              <small>{tr("Ao enviar, o texto vai à Groq. Remova CPF, números de conta e outros dados sensíveis.")}</small>
             </>
           )}
         </section>
