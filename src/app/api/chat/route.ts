@@ -8,19 +8,26 @@ export async function POST(request: Request) {
   const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
   if (!key || !token) return fail(401);
   if (Number(request.headers.get("content-length")) > 48000) return fail(413);
-  const messages = (await request.json().catch(() => null))?.messages;
+  const body = await request.text();
+  if (body.length > 32000) return fail(413);
+  let messages: unknown;
+  try {
+    messages = JSON.parse(body)?.messages;
+  } catch {
+    return fail(400);
+  }
   if (
     !Array.isArray(messages) ||
     !messages.length ||
     messages.length > 9 ||
     messages.length % 2 === 0 ||
     messages.some(
-      (m, i) => m?.role !== (i % 2 ? "assistant" : "user") || typeof m.content !== "string" || !m.content.trim() || m.content.length > (i % 2 ? 3000 : 1000),
+      (m, i) => m?.role !== (i % 2 ? "assistant" : "user") || typeof m.content !== "string" || !m.content.trim() || m.content.length > (i % 2 ? 3000 : 6000),
     )
   )
     return fail(400);
   try {
-    const auth = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(key), {
+    const auth = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(key)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ idToken: token }),
@@ -34,7 +41,7 @@ export async function POST(request: Request) {
     for (const [id, end] of limits) if (end <= now) limits.delete(id);
     if (limits.has(user.localId)) return fail(429);
     limits.set(user.localId, now + 3000);
-    return Response.json({ reply: await askGroq(messages) }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(await askGroq(messages.map(({ role, content }) => ({ role, content }))), { headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail(503);
   }

@@ -204,7 +204,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
         )}
         {children}
       </div>
-      <Chat key={user.uid} user={user} />
+      <Chat key={user.uid} user={user} raw={data.get(ledger) || "[]"} locked={busy || conflict} commit={(value) => persist(new Map([[ledger, value]]))} />
     </Store.Provider>
   );
 }

@@ -15,3 +15,17 @@
 .list p[data-role=user] {margin-left:auto;background:light-dark(#d7f8e5,#19412e)}
 .panel input {flex:1;min-width:0;background:var(--background);border:1px solid var(--border);border-radius:12px;padding:10px}
 @media(max-width:600px){.panel input{font-size:16px}}
+.panel textarea,.review select,.review input:not([type=checkbox]) {min-width:0;width:100%;border:1px solid var(--border);background:var(--background);color:inherit;border-radius:9px;padding:8px;font:inherit}
+.panel textarea {resize:vertical;max-height:120px;flex:1}
+.panel form button:first-of-type,.review button:first-child,.review fieldset button {background:transparent;color:light-dark(#087649,#50cf89)}
+.review {display:grid;gap:10px;overflow-y:auto;overscroll-behavior:contain;padding:12px;font-size:13px}
+.review fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid var(--border);border-radius:12px;min-width:0}
+.review label {min-width:0;font-size:12px}
+.review label input,.review select {margin-top:4px}
+.review input[type=checkbox] {accent-color:#50cf89}
+.review .wide {grid-column:1/-1}
+.review strong.wide {color:light-dark(#965311,#ffce81)}
+.review footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.review button {width:auto;height:auto;padding:9px;font-weight:600}
+.review fieldset button {padding:0;justify-self:start}
+@media(max-width:600px){.panel textarea,.review input:not([type=checkbox]),.review select{font-size:16px}}

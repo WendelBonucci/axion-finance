@@ -1,18 +1,22 @@
 "use client";
 import type { User } from "firebase/auth";
-import { MessageCircle, Send, X } from "lucide-react";
+import { MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import s from "./Chat.module.css";
+import ChatReview from "./ChatReview";
+import type { Draft, Proposal } from "./financeiro/proposals";
 
 type Message = { id: string; role: "user" | "assistant"; content: string };
 
-export default function Chat({ user }: { user: User }) {
+export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
+  const [drafts, review] = useState<Draft[]>([]);
+  const file = useRef<HTMLInputElement>(null);
   const [open, toggle] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const last = messages.at(-1)?.id;
@@ -38,13 +42,23 @@ export default function Chat({ user }: { user: User }) {
       const token = await user.getIdToken();
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next.slice(-9).map(({ role, content }) => ({ role, content: content.slice(0, 3000) })) }),
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: next
+            .slice(-5)
+            .filter((_, index, items) => index !== 0 || items.length % 2 !== 0)
+            .map(({ role, content }) => ({ role, content: content.slice(0, role === "user" ? 6000 : 3000) })),
+        }),
         signal: AbortSignal.timeout(45000),
       });
       if (!response.ok) throw new Error(String(response.status));
-      const { reply } = await response.json();
-      setMessages([...next, { id: crypto.randomUUID(), role: "assistant", content: reply }]);
+      const { reply, proposals }: { reply: string; proposals: Proposal[] } = await response.json();
+      if (!reply.trim() && !proposals.length) throw Error();
+      review(proposals.map((d) => ({ ...d, id: crypto.randomUUID() })));
+      setMessages([
+        ...next,
+        { id: crypto.randomUUID(), role: "assistant", content: proposals.length ? "Proposta gerada. Apenas registros confirmados são gravados." : reply },
+      ]);
     } catch (e) {
       setMessages(messages);
       setDraft(draft);
@@ -62,9 +76,7 @@ export default function Chat({ user }: { user: User }) {
     }
   }
   return (
-    <div
-      className={s.root}
-    >
+    <div className={s.root}>
       <button ref={button} className={s.launch} type="button" aria-label="Assistente Axion" aria-expanded={open} onClick={() => toggle(!open)}>
         {open ? <X /> : <MessageCircle />}
       </button>
@@ -77,32 +89,86 @@ export default function Chat({ user }: { user: User }) {
               <X size={18} />
             </button>
           </header>
-          <div ref={list} role="log" className={s.list}>
-            <p>Olá! Posso ajudar com seu orçamento ou explicar como usar o Axion. O que você quer saber?</p>
-            {messages.map((m) => (
-              <p key={m.id} data-role={m.role}>
-                {m.content}
-              </p>
-            ))}
-            {busy && <p>Respondendo…</p>}
-          </div>
-          {error && <small role="alert">{error}</small>}
-          <form onSubmit={send}>
-            <input
-              ref={input}
-              onKeyDown={(event) => { if (event.key === "Escape") close(); }}
-              aria-label="Mensagem"
-              placeholder="Escreva sua pergunta…"
-              maxLength={1000}
-              value={draft}
-              readOnly={busy}
-              onChange={(e) => setDraft(e.target.value)}
+          {drafts.length ? (
+            <ChatReview
+              raw={raw}
+              locked={locked}
+              drafts={drafts}
+              update={review}
+              commit={commit}
+              done={(content) => {
+                review([]);
+                setMessages([{ id: crypto.randomUUID(), role: "assistant", content }]);
+              }}
             />
-            <button type="submit" disabled={busy || !draft.trim()} aria-label="Enviar">
-              <Send size={17} />
-            </button>
-          </form>
-          <small>Mensagens enviadas à Groq. Evite dados sensíveis.</small>
+          ) : (
+            <>
+              <div ref={list} role="log" className={s.list}>
+                <p>Cole até 15 linhas do extrato ou peça “Crie uma conta de internet de R$ 99 para 10/01/2027”. Você revisa antes de salvar.</p>
+                {messages.map((m) => (
+                  <p key={m.id} data-role={m.role}>
+                    {m.content}
+                  </p>
+                ))}
+                {busy && <p>Respondendo…</p>}
+              </div>
+              {error && <small role="alert">{error}</small>}
+              <form onSubmit={send}>
+                <input
+                  hidden
+                  type="file"
+                  accept=".csv,.txt"
+                  ref={file}
+                  onChange={async (e) => {
+                    const selected = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!selected) return;
+                    try {
+                      if (selected.size > 24000 || !/\.(csv|txt)$/i.test(selected.name)) throw Error();
+                      const value = await selected.text();
+                      const content = [draft.trim() || "Importar extrato:", value.trim()].join("\n");
+                      if (content.length > 6000 || !value.trim()) throw Error();
+                      setDraft(content);
+                      setError("");
+                      input.current?.focus();
+                    } catch {
+                      setError("Use um CSV ou TXT com até 6.000 caracteres ou cole um trecho menor.");
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={busy}
+                  title="Carregar CSV ou TXT"
+                  aria-label="Carregar extrato CSV ou TXT"
+                  onClick={() => file.current?.click()}
+                >
+                  <Paperclip size={16} />
+                </button>
+                <textarea
+                  rows={2}
+                  ref={input}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") close();
+                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  aria-label="Mensagem"
+                  placeholder="Mensagem ou extrato…"
+                  maxLength={6000}
+                  value={draft}
+                  readOnly={busy}
+                  onChange={(e) => setDraft(e.target.value)}
+                />
+                <button type="submit" disabled={busy || !draft.trim()} aria-label="Enviar">
+                  <Send size={17} />
+                </button>
+              </form>
+              <small>Ao enviar, o texto vai à Groq. Remova CPF, números de conta e outros dados sensíveis.</small>
+            </>
+          )}
         </section>
       )}
     </div>
