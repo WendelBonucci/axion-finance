@@ -6,6 +6,7 @@ import {
   ChartLine,
   ChartNoAxesColumn,
   Columns3,
+  CreditCard,
   Eye,
   EyeOff,
   LayoutDashboard,
@@ -22,6 +23,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { preview } from "@/lib/firebase";
 import Exchange from "../cambio/Exchange";
+import Cards from "../cartoes/Cards";
 import Bills from "../contas/Bills";
 import { AccountSelect } from "../financeiro/Bank";
 import { type Catalog, catalogFor, defaults, revise } from "../financeiro/catalog";
@@ -30,11 +32,13 @@ import { accountLedger, type Entry, historySeries, realized, totals } from "../f
 import Manager from "../financeiro/Manager";
 import OpeningBalance from "../financeiro/OpeningBalance";
 import { Categories, Statement } from "../financeiro/Statement";
+import { Outlook, Tools } from "../financeiro/Tools";
 import Landscape from "../Landscape";
 import { useLanguage } from "../language";
 import PeriodFilter from "../PeriodFilter";
 import Preferences from "../Preferences";
 import Session, { logout, useStore } from "../Session";
+import "./planning.css";
 import Tasks from "./Tasks";
 import "./dashboard.css";
 import "./sections.css";
@@ -47,8 +51,9 @@ const links = [
   ["/contas", "Contas a pagar", ReceiptText],
   ["/cambio", "Câmbio", ArrowLeftRight],
   ["/tarefas", "Atividades", Columns3],
+  ["/cartoes", "Cartões", CreditCard],
 ] as const;
-type PanelProps = { bills?: boolean; exchange?: boolean; board?: boolean; finance?: boolean };
+type PanelProps = { cards?: boolean; bills?: boolean; exchange?: boolean; board?: boolean; finance?: boolean };
 export default function Dashboard(props: PanelProps) {
   return (
     <Session>
@@ -56,7 +61,7 @@ export default function Dashboard(props: PanelProps) {
     </Session>
   );
 }
-function Panel({ bills = false, exchange = false, board = false, finance = false }: PanelProps) {
+function Panel({ cards = false, bills = false, exchange = false, board = false, finance = false }: PanelProps) {
   const { t: tr, language: locale } = useLanguage();
 
   const store = useStore();
@@ -119,13 +124,14 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
     if (locked || snapshot !== (store.getItem(storage) || "[]")) throw Error("Dados alterados. Recarregue a página.");
     lists = catalogFor(next, lists);
     const raw = JSON.stringify({ entries: next, catalog: lists });
+    if (new TextEncoder().encode(raw).length > 900000) throw Error("Histórico muito grande.");
     store.setItem(storage, raw);
     remember(raw);
     set(next);
     configure(lists);
     warn("");
   }
-  const current = bills ? 2 : exchange ? 3 : board ? 4 : finance ? 1 : 0;
+  const current = cards ? 5 : bills ? 2 : exchange ? 3 : board ? 4 : finance ? 1 : 0;
   function change(value: string) {
     if (value === "todos") {
       showAll(true);
@@ -142,6 +148,24 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
   }
   function save(e: Entry, remove = false) {
     if (locked) return false;
+    const original = all.find((v) => v.id === e.id);
+    if (original?.transfer) {
+      if (!remove) return false;
+      try {
+        write(
+          all.filter((v) => v.transfer !== original.transfer),
+          catalog,
+        );
+        return true;
+      } catch {
+        warn("Não foi possível excluir a transferência.");
+        return false;
+      }
+    }
+    if (original?.card) {
+      if ((bills && remove) || (!bills && !remove)) return false;
+      e = { ...original, date: e.date, account: e.account, settled: e.settled };
+    }
     const linked = all.find((v) => v.id === e.id && v.due);
     if (linked?.due && !bills) {
       if (!remove && Math.sign(linked.cents) !== Math.sign(e.cents)) {
@@ -175,7 +199,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
   const metrics = [
     [tr("Saldo total"), balance, allDates ? tr("Saldo acumulado") : tr("Acumulado até o mês"), Wallet],
     [tr("Receitas"), revenue, `${count} ${tr("entradas")}`, TrendingUp],
-    [tr("Despesas"), expense, `${rows.length - count} ${tr("saídas")}`, TrendingDown],
+    [tr("Despesas"), expense, `${rows.filter((r) => !r.transfer).length - count} ${tr("saídas")}`, TrendingDown],
     [allDates ? tr("Resultado geral") : tr("Resultado mensal"), result, tr("Receitas menos despesas"), Scale],
   ] as const;
   const series = allDates
@@ -224,10 +248,23 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
           {exchange ? <small>USD · EUR · BRL</small> : preview ? <small>Dados locais · sem sincronização</small> : null}
         </header>
         <main key={current}>
-          {bills ? (
+          {cards ? (
+            <>
+              {error && <p role="alert">{error}</p>}
+              <Cards all={all} catalog={catalog} write={write} format={format} />
+            </>
+          ) : bills ? (
             <>
               {error && <p role="alert">{error}</p>}
               <Bills
+                batch={(items) => {
+                  try {
+                    write([...items, ...all], catalog);
+                    return true;
+                  } catch {
+                    return false;
+                  }
+                }}
                 allDates={allDates}
                 entries={all}
                 month={month}
@@ -331,6 +368,9 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                       </section>
                     ))}
                   </div>
+                  {finance
+                    ? !hidden && <Tools all={all} catalog={catalog} write={write} format={format} month={month} />
+                    : !allDates && <Outlook all={all} catalog={catalog} format={format} month={month} />}
                   <div className={finance ? "overview finance-view" : "overview"}>
                     {finance && (
                       <Statement

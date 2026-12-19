@@ -89,7 +89,7 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
           </div>
           {selected.length ? (
             selected.map((e) => (
-              <button type="button" className="vd-between dayentry" key={e.id} onClick={() => edit(e)}>
+              <button type="button" className="vd-between dayentry" key={e.id} disabled={!!e.transfer || !!e.card} onClick={() => edit(e)}>
                 <span className="entry-label">
                   {e.title}
                   <small className="bank-name">
@@ -187,7 +187,7 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
                   {format(e.cents)}
                 </b>
                 <div>
-                  <button type="button" aria-label={`Editar ${e.title}`} onClick={() => edit(e)}>
+                  <button type="button" aria-label={`Editar ${e.title}`} disabled={!!e.transfer || !!e.card} onClick={() => edit(e)}>
                     <Pencil />
                   </button>
                   <ConfirmAction
@@ -195,9 +195,11 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
                     title={tr("Excluir movimentação?")}
                     item={e.title}
                     message={
-                      e.due
-                        ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto."
-                        : tr("Esta ação não poderá ser desfeita.")
+                      e.transfer
+                        ? "Os dois lados da transferência serão excluídos."
+                        : e.due
+                          ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto."
+                          : tr("Esta ação não poderá ser desfeita.")
                     }
                     onConfirm={() => save(e, true)}
                   >
@@ -223,7 +225,7 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
   const map = new Map<string, number>();
   let total = 0;
   for (const e of rows)
-    if (e.cents < 0) {
+    if (!e.transfer && e.cents < 0) {
       total -= e.cents;
       map.set(e.category, (map.get(e.category) || 0) - e.cents);
     }

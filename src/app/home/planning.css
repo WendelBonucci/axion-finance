@@ -1,0 +1,22 @@
+.vd .ax-stack,.vd .ax-box,.vd .ax-columns,.vd .ax-fields {display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.vd .ax-box {border:1px solid var(--border);background:var(--card);border-radius:14px;padding:clamp(14px,2vw,24px);margin-block:16px;overflow-wrap:anywhere;align-content:start;font-size:14px}
+.vd .ax-stack .ax-box {margin:0}
+.vd .ax-stack .banner {margin:0;min-height:140px;height:auto}
+.vd .ax-columns {grid-template-columns:repeat(2,minmax(0,1fr))}
+.vd .ax-fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));align-items:end;margin-block:14px}
+.vd .ax-fields label {display:grid;gap:6px;min-width:0;font-size:13px}
+.vd .ax-fields :is(input,select,button),.vd .ax-line button {min-width:0;max-width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--background);color:var(--foreground);height:auto;min-height:42px;justify-content:center}
+.vd .ax-fields button,.vd .ax-line button[aria-pressed=true]{background:var(--mint);color:light-dark(white,#092219)}
+.vd .ax-line {display:flex;align-items:center;gap:12px;flex-wrap:wrap;overflow-wrap:anywhere;font-size:13px}
+.vd .ax-line b {margin-left:auto}
+.vd .ax-box summary {color:var(--mint);cursor:pointer;padding:6px 0;font-weight:500}
+.vd .ax-box details[open] {display:grid;gap:10px}
+.vd .ax-box strong {font-size:clamp(20px,2vw,30px)}
+.vd .ax-plastic{background:linear-gradient(120deg,var(--card),color-mix(in srgb,var(--mint) 14%,var(--card)));align-content:center}
+.vd .ax-box progress {accent-color:var(--mint);width:min(100%,310px)}
+.vd .ax-scroll {max-height:290px;overflow:auto;display:grid;gap:10px}
+.vd .ax-week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.vd .ax-week button {flex-direction:column;gap:0;border-radius:7px;min-width:0;padding:5px 0;background:var(--background);min-height:46px;justify-content:center}
+.vd .ax-week button[aria-pressed=true]{outline:1px solid var(--mint)}
+.vd .ax-week button:disabled {opacity:.5}
+@media(max-width:850px){.vd .ax-columns{grid-template-columns:minmax(0,1fr)}.vd .ax-fields :is(input,select){font-size:16px}}

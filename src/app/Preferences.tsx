@@ -1,6 +1,7 @@
 "use client";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import Backup from "./Backup";
 import { DestinationForm } from "./Email";
 
 import { useLanguage } from "./language";
@@ -104,6 +105,7 @@ export default function Preferences() {
       </button>
       {imageError && <small>{t("Use JPG, PNG ou WebP de até 12 MB.")}</small>}
       <DestinationForm />
+      <Backup />
     </dialog>
   );
 }

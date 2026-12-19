@@ -4,6 +4,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { period as monthKey, parseMoney } from "../financeiro/ledger";
 import { useLanguage } from "../language";
 import type { PeriodProps } from "../PeriodFilter";
+import Alerts from "./Alerts";
 import "./exchange.css";
 
 const pairs = ["USD", "EUR"] as const;
@@ -105,6 +106,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
       {failed && <p role="alert">Não foi possível atualizar. {last ? "Exibindo a última consulta salva." : "Tente novamente em instantes."}</p>}
       {last && prev && (
         <>
+          <Alerts last={last} />
           <div className="quotes">
             {pairs.map((code) => {
               const values = rows.map((r) => r[code]);

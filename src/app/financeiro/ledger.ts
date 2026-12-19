@@ -1,4 +1,15 @@
-export type Entry = { due?: string; settled?: boolean; account?: string; id: string; date: string; title: string; category: string; cents: number };
+export type Entry = {
+  transfer?: string;
+  card?: string;
+  due?: string;
+  settled?: boolean;
+  account?: string;
+  id: string;
+  date: string;
+  title: string;
+  category: string;
+  cents: number;
+};
 export function period(month: number) {
   return `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, "0")}`;
 }
@@ -33,7 +44,7 @@ export function freezeOpenings(entries: Entry[], openings: Opening[]): Opening[]
 }
 
 export function adjustments(entries: Entry[], openings: Opening[]): Adjustment[] {
-  return freezeOpenings(entries, openings).map((o) => ({ date: o.month + "-01", cents: o.delta ?? 0 }));
+  return freezeOpenings(entries, openings).map((o) => ({ date: `${o.month}-01`, cents: o.delta ?? 0 }));
 }
 
 export function accountLedger(all: Entry[], openings: Opening[], account: string) {
@@ -51,9 +62,9 @@ export function totals(entries: Entry[], month: number | null, offsets: Adjustme
   const key = month === null ? "" : period(month);
   const rows = entries.filter((e) => !key || e.date.slice(0, 7) === key).sort((a, b) => b.date.localeCompare(a.date));
   const sum = (a: number, e: Adjustment) => a + e.cents;
-  const income = rows.filter((e) => e.cents > 0);
+  const income = rows.filter((e) => !e.transfer && e.cents > 0);
   const revenue = income.reduce(sum, 0);
-  const result = rows.reduce(sum, 0);
+  const result = rows.filter((e) => !e.transfer).reduce(sum, 0);
   return {
     rows,
     revenue,
@@ -72,7 +83,18 @@ export function dailyBalances(entries: Entry[], offsets: Adjustment[], days: str
   }
   for (const date of days) at(date);
   for (const offset of offsets) at(offset.date).opening += offset.cents;
+  const paired = new Set<string>();
+  const seen = new Set<string>();
+  for (const e of entries)
+    if (e.transfer) {
+      if (seen.has(e.transfer)) paired.add(e.transfer);
+      seen.add(e.transfer);
+    }
   for (const e of realized(entries)) {
+    if (e.transfer && paired.has(e.transfer)) {
+      at(e.date);
+      continue;
+    }
     if (e.cents > 0) at(e.date).income += e.cents;
     else at(e.date).expense -= e.cents;
   }
@@ -104,7 +126,8 @@ export function historySeries(entries: Entry[], offsets: Adjustment[], fallback:
   for (const entry of entries) {
     const row = group(entry.date);
     row.rows.push(entry);
-    if (entry.cents > 0) row.revenue += entry.cents;
+    if (entry.transfer) row.adjustment += entry.cents;
+    else if (entry.cents > 0) row.revenue += entry.cents;
     else row.expense -= entry.cents;
   }
   for (const offset of offsets) group(offset.date).adjustment += offset.cents;

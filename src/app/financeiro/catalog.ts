@@ -1,11 +1,12 @@
 import { type Entry, freezeOpenings, type Opening } from "./ledger";
+import type { Card, Purchase } from "./planning";
 export const defaults = {
   account: ["Mercado Pago", "Inter", "Nubank", "Carteira"],
   income: ["Salário", "Serviços", "Investimentos", "Outros"],
   expense: ["Moradia", "Transporte", "Alimentação", "Saúde", "Lazer", "Outros"],
 };
 export type Group = keyof typeof defaults;
-export type Catalog = typeof defaults & { openings?: Opening[] };
+export type Catalog = typeof defaults & { openings?: Opening[]; cards?: Card[]; purchases?: Purchase[]; budgets?: { category: string; cents: number }[] };
 export function field(e: Entry, g: Group) {
   return g === "account" ? e.account : (e.cents > 0 ? "income" : "expense") === g ? e.category : undefined;
 }
@@ -22,6 +23,14 @@ export function catalogFor(entries: Entry[], saved: Catalog = defaults) {
   return result;
 }
 export function revise(entries: Entry[], catalog: Catalog, g: Group, old: string, name: string) {
+  if (
+    old &&
+    !name &&
+    (g === "account"
+      ? catalog.cards?.some((c) => c.account === old)
+      : g === "expense" && (catalog.budgets?.some((b) => b.category === old) || catalog.purchases?.some((p) => p.category === old)))
+  )
+    throw Error("Em uso no planejamento.");
   const used = old && entries.some((e) => field(e, g) === old);
   const openings = catalog.openings ?? [];
   if (g === "account" && old && !name && openings.some((o) => o.account === old)) throw Error("Remova os saldos iniciais desta conta antes de excluí-la.");
@@ -35,6 +44,9 @@ export function revise(entries: Entry[], catalog: Catalog, g: Group, old: string
     entries: next,
     catalog: catalogFor(next, {
       ...catalog,
+      cards: catalog.cards?.map((c) => (g === "account" && c.account === old ? { ...c, account: name } : c)),
+      budgets: catalog.budgets?.map((b) => (g === "expense" && b.category === old ? { ...b, category: name } : b)),
+      purchases: catalog.purchases?.map((p) => (g === "expense" && p.category === old ? { ...p, category: name } : p)),
       [g]: list,
       openings: g === "account" && old ? openings.map((o) => (o.account === old ? { ...o, account: name } : o)) : openings,
     }),

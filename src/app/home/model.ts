@@ -1,6 +1,7 @@
 export const columns = ["A fazer", "Em andamento", "Concluídas", "Em revisão"];
 export const priorities = ["Baixa", "Média", "Alta"];
 export type Task = {
+  attachments?: { id: string; name: string; url: string }[];
   id: string;
   title: string;
   day: number;

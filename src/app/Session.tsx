@@ -129,6 +129,10 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
 
   async function persist(changes: Map<string, string>) {
     if (!data || busy || conflict) return false;
+    if (Array.from(changes.values()).some((v) => new TextEncoder().encode(v).length > 900000)) {
+      report("Limite de armazenamento do quadro ou histórico atingido. Reduza os anexos antes de salvar.");
+      return false;
+    }
     saving(true);
     try {
       const { db, auth } = firebaseClient();

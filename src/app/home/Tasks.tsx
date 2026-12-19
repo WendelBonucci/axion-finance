@@ -4,11 +4,13 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { preview } from "@/lib/firebase";
 import CalendarField from "../CalendarField";
 import { period } from "../financeiro/ledger";
+import { dayOf } from "../financeiro/planning";
 import { useLanguage } from "../language";
 import { useStore } from "../Session";
 import { columns, priorities, progress, reorder, seed, setStatus, type Task } from "./model";
 import TaskPie from "./TaskPie";
 
+const draftSize = (task: Task) => new TextEncoder().encode(JSON.stringify(task)).length;
 const order = [0, 1, 3, 2];
 function Editor({
   task,
@@ -19,7 +21,7 @@ function Editor({
 }: {
   task: Task;
   initial: string;
-  save: (t: Task, date: string) => void;
+  save: (t: Task, date: string, repeat: number) => void;
   close: () => void;
   remove: () => void;
 }) {
@@ -29,6 +31,9 @@ function Editor({
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, set] = useState<Task>(() => ({ ...task, items: task.items.map((item, index) => ({ ...item, id: item.id ?? `legacy-${index}` })) }));
   const [item, input] = useState("");
+  const [repeat, times] = useState(1);
+  const [notice, report] = useState("");
+  const [loading, wait] = useState(false);
   const [confirm, ask] = useState(false);
   useEffect(() => {
     dialog.current?.showModal();
@@ -115,6 +120,46 @@ function Editor({
           <Plus />
         </button>
       </div>
+      {!task.id && (
+        <label>
+          Repetir mensalmente · meses (inclui o atual)
+          <input type="number" min="1" max="24" value={repeat || ""} onChange={(e) => times(Number(e.target.value))} />
+        </label>
+      )}
+      <label>
+        Anexos · PDF, JPG ou PNG até 100 KB
+        <input
+          type="file"
+          accept=".pdf,.png,.jpg,.jpeg"
+          disabled={loading}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            if (file.size > 100000 || !["application/pdf", "image/png", "image/jpeg"].includes(file.type))
+              return report("Escolha um PDF, JPG ou PNG de até 100 KB.");
+            const reader = new FileReader();
+            wait(true);
+            report("");
+            reader.onload = () =>
+              set((old) => ({ ...old, attachments: [...(old.attachments ?? []), { id: crypto.randomUUID(), name: file.name, url: String(reader.result) }] }));
+            reader.onerror = () => report("Falha ao ler anexo.");
+            reader.onloadend = () => wait(false);
+            reader.readAsDataURL(file);
+          }}
+        />
+      </label>
+      {draft.attachments?.map((a) => (
+        <div className="ax-line" key={a.id}>
+          <a className="pos" download={a.name} href={a.url}>
+            {a.name}
+          </a>
+          <button type="button" onClick={() => set({ ...draft, attachments: draft.attachments?.filter((v) => v !== a) })}>
+            Remover
+          </button>
+        </div>
+      ))}
+      {notice && <p role="alert">{notice}</p>}
       {task.status === 2 && draft.status !== 2 && <p>Ao reabrir, confira quais itens devem ficar marcados.</p>}
       <div className="vd-between">
         {task.id && (
@@ -126,7 +171,7 @@ function Editor({
         <button
           type="button"
           className="vt-save"
-          disabled={!draft.title.trim() || !selected}
+          disabled={loading || !Number.isInteger(repeat) || repeat < 1 || repeat > 24 || !draft.title.trim() || !selected}
           onClick={() =>
             save(
               item.trim()
@@ -137,6 +182,7 @@ function Editor({
                   }
                 : draft,
               selected,
+              repeat,
             )
           }
         >
@@ -239,10 +285,43 @@ export default function Tasks({
       window.removeEventListener("pageshow", read);
     };
   }, [key, month, board, base, active, store, allDates]);
-  async function saveTask(task: Task, selected: string) {
+  async function saveTask(task: Task, selected: string, repeat: number) {
     const [year, m, day] = selected.split("-").map(Number);
     const target = year * 12 + m - 1;
     const updated = { ...task, day, id: task.id || crypto.randomUUID() };
+    if (draftSize(task) > 800000 || target + repeat > 36000) return warn(true);
+    if (repeat > 1 && !task.id) {
+      try {
+        const changes = new Map<string, string>();
+        for (let i = 0; i < repeat; i++) {
+          const root = `vt-board-${target + i}`;
+          const dest = active ? `${root}-extra-${active}` : root;
+          const list: Task[] = JSON.parse(store.getItem(dest) || "[]");
+          if (active) {
+            const names: string[] = JSON.parse(store.getItem(`${root}-names`) || "[]");
+            if (!names.includes(active)) changes.set(`${root}-names`, JSON.stringify([...names, active]));
+          }
+          const copy = i
+            ? {
+                ...updated,
+                id: crypto.randomUUID(),
+                status: 0,
+                items: updated.items.map((v) => ({ ...v, done: false })),
+                attachments: [],
+                day: Number(dayOf(target + i, day).slice(-2)),
+              }
+            : updated;
+          changes.set(dest, JSON.stringify([...list, copy]));
+        }
+        if (!(await store.setMany(changes))) return warn(true);
+        edit(null);
+        if (target !== month) navigate?.(selected, active);
+        else set(JSON.parse(changes.get(key) || "[]"));
+        return;
+      } catch {
+        return warn(true);
+      }
+    }
     if (target === month) {
       commit(task.id ? tasks.map((v) => (v.id === task.id ? updated : v)) : [...tasks, updated]);
       return;
@@ -267,6 +346,7 @@ export default function Tasks({
   }
   function commit(next: Task[]) {
     if (allDates) return;
+    if (new TextEncoder().encode(JSON.stringify(next)).length > 900000) return warn(true);
     set(next);
     edit(null);
     try {

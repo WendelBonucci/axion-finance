@@ -5,9 +5,11 @@ import { Reminder } from "../Email";
 import { AccountSelect, Bank } from "../financeiro/Bank";
 import type { Catalog } from "../financeiro/catalog";
 import { billStatus, type Entry, parseMoney, period } from "../financeiro/ledger";
+import { series } from "../financeiro/planning";
 import Landscape from "../Landscape";
 import { useLanguage } from "../language";
 import PeriodFilter from "../PeriodFilter";
+import Calendar from "./Calendar";
 import { downloadBills } from "./report";
 import "./bills.css";
 const br = (date: string) => date.split("-").reverse().join("/");
@@ -16,6 +18,7 @@ function localDay() {
   return `${period(d.getFullYear() * 12 + d.getMonth())}-${String(d.getDate()).padStart(2, "0")}`;
 }
 type Props = {
+  batch: (items: Entry[]) => boolean;
   entries: Entry[];
   month: number;
   allDates: boolean;
@@ -27,7 +30,7 @@ type Props = {
   hide: (b: boolean) => void;
   locked: boolean;
 };
-export default function Bills({ entries, allDates, month, change, save, catalog, format, hidden, hide, locked }: Props) {
+export default function Bills({ batch, entries, allDates, month, change, save, catalog, format, hidden, hide, locked }: Props) {
   const { t: tr, language: locale } = useLanguage();
 
   const [today, setToday] = useState(localDay);
@@ -79,7 +82,7 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
   }
   return (
     <div className="bills">
-      {pending && <Reminder id={pending.id} initial={pending.title + " · " + br(pending.due)} close={() => remind(null)} />}
+      {pending && <Reminder id={pending.id} initial={`${pending.title} · ${br(pending.due)}`} close={() => remind(null)} />}
       <div className="banner">
         <Landscape />
         <small>
@@ -156,6 +159,7 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
           );
         })}
       </div>
+      {!allDates && <Calendar rows={rows} month={month} format={format} />}
       <section className="bill-list">
         <div className="vd-between">
           <h2>
@@ -235,11 +239,9 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
               <b>{format(Math.abs(e.cents))}</b>
               <div className="bill-actions">
                 {!income && !e.settled && e.cents < 0 && (
-                  <>
-                    <button type="button" title={tr("Agendar lembrete")} aria-label={tr("Agendar lembrete") + " · " + e.title} onClick={() => remind(e.id)}>
-                      <Bell />
-                    </button>
-                  </>
+                  <button type="button" title={tr("Agendar lembrete")} aria-label={`${tr("Agendar lembrete")} · ${e.title}`} onClick={() => remind(e.id)}>
+                    <Bell />
+                  </button>
                 )}
                 {e.settled ? (
                   <ConfirmAction
@@ -258,28 +260,32 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
                     type="button"
                     className="pos settle-icon"
                     title={income ? tr("Receber") : tr("Pagar")}
-                    aria-label={(income ? tr("Receber") : tr("Pagar")) + " · " + e.title}
+                    aria-label={`${income ? tr("Receber") : tr("Pagar")} · ${e.title}`}
                     onClick={() => open(e, true)}
                   >
                     <Check />
                   </button>
                 )}
-                <button type="button" aria-label={`Editar ${e.title}`} onClick={() => open(e)}>
-                  <Pencil />
-                </button>
-                <ConfirmAction
-                  label={`Excluir ${e.title}`}
-                  title={tr("Excluir conta?")}
-                  item={e.title}
-                  message={
-                    e.settled
-                      ? "A movimentação também será removida do extrato. Esta ação não poderá ser desfeita."
-                      : "Esta conta será removida da lista. Esta ação não poderá ser desfeita."
-                  }
-                  onConfirm={() => save(e, true)}
-                >
-                  <Trash2 />
-                </ConfirmAction>
+                {!e.card && (
+                  <>
+                    <button type="button" aria-label={`Editar ${e.title}`} onClick={() => open(e)}>
+                      <Pencil />
+                    </button>
+                    <ConfirmAction
+                      label={`Excluir ${e.title}`}
+                      title={tr("Excluir conta?")}
+                      item={e.title}
+                      message={
+                        e.settled
+                          ? "A movimentação também será removida do extrato. Esta ação não poderá ser desfeita."
+                          : "Esta conta será removida da lista. Esta ação não poderá ser desfeita."
+                      }
+                      onConfirm={() => save(e, true)}
+                    >
+                      <Trash2 />
+                    </ConfirmAction>
+                  </>
+                )}
               </div>
             </article>
           );
@@ -307,7 +313,14 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
                 date: settled ? get("date") : due,
                 cents: income ? cents : -cents,
               };
-              if (!save(next)) return warn("Não foi possível salvar. Recarregue a página e tente novamente.");
+              const count = Number(get("repeat") || 1);
+              let ok = false;
+              try {
+                ok = count > 1 ? batch(series(next, count, get("kind") === "split")) : save(next);
+              } catch {
+                return warn("Confira as parcelas e o valor total.");
+              }
+              if (!ok) return warn("Não foi possível salvar. Recarregue a página e tente novamente.");
               if (!allDates) change(due);
               reset();
               if (account) bank(next.account || "Sem conta");
@@ -322,11 +335,12 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
             </div>
             <label>
               {tr("Descrição")}
-              <input name="title" required maxLength={100} defaultValue={draft.title} />
+              <input readOnly={!!draft.card} name="title" required maxLength={100} defaultValue={draft.title} />
             </label>
             <label>
               {tr("Valor (R$)")}
               <input
+                readOnly={!!draft.card}
                 name="amount"
                 inputMode="decimal"
                 required
@@ -336,11 +350,27 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
             </label>
             <label>
               {tr("Vencimento")}
-              <input type="date" name="due" min="1900-01-01" max="2999-12-31" required defaultValue={draft.due} />
+              <input readOnly={!!draft.card} type="date" name="due" min="1900-01-01" max="2999-12-31" required defaultValue={draft.due} />
             </label>
+            {!draft.id && (
+              <div className="ax-fields">
+                <label>
+                  Tipo de lançamento
+                  <select name="kind">
+                    <option value="repeat">Valor por mês</option>
+                    <option value="split">Dividir valor total</option>
+                  </select>
+                </label>
+                <label>
+                  Meses / parcelas
+                  <input type="number" name="repeat" required min="1" max="120" defaultValue="1" />
+                </label>
+              </div>
+            )}
             <label>
               {tr("Categoria")}
               <input
+                readOnly={!!draft.card}
                 list="bill-options"
                 required
                 name="category"
