@@ -10,31 +10,31 @@ const poppins = Poppins({
   display: "swap",
 });
 
-const title = "Valtrenza | Controle financeiro pessoal";
-const description = "Organize suas finanças por banco, acompanhe receitas e despesas, controle contas a pagar e a receber e planeje suas tarefas no Valtrenza.";
-const image = "/valtrenza-social.png";
+const title = "Axion | Controle financeiro pessoal";
+const description = "Organize suas finanças por banco, acompanhe receitas e despesas, controle contas a pagar e a receber e planeje suas tarefas no Axion.";
+const image = "/axion-social";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://valtrenza.vercel.app"),
-  title: { default: title, template: "%s | Valtrenza" },
+  title: { default: title, template: "%s | Axion" },
   description,
-  applicationName: "Valtrenza",
+  applicationName: "Axion",
   authors: [{ name: "Wendell Bonucci" }],
   creator: "Wendell Bonucci",
-  publisher: "Valtrenza",
+  publisher: "Axion",
   category: "finance",
   formatDetection: { email: false, address: false, telephone: false },
   alternates: { canonical: "/" },
-  icons: { apple: "/apple-touch-icon.png" },
+  icons: { apple: "/icon.svg" },
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    siteName: "Valtrenza",
+    siteName: "Axion",
     url: "/",
     title,
     description,
-    images: [{ url: image, width: 1200, height: 630, alt: "Valtrenza | Controle financeiro pessoal" }],
+    images: [{ url: image, width: 1200, height: 630, alt: "Axion | Controle financeiro pessoal" }],
   },
   twitter: { card: "summary_large_image", title, description, images: [image] },
 };

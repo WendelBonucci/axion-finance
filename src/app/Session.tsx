@@ -3,6 +3,7 @@ import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { collection, doc, onSnapshot, runTransaction } from "firebase/firestore";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { firebaseClient, preview } from "@/lib/firebase";
+import Chat from "./Chat";
 
 const local = { getItem: (key: string): string | null => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value) };
 const Store = createContext(local);
@@ -184,6 +185,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
         )}
         {children}
       </div>
+      <Chat key={user.uid} user={user} />
     </Store.Provider>
   );
 }

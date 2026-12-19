@@ -1,0 +1,41 @@
+import { askGroq } from "@/lib/groq";
+
+const limits = new Map<string, number>();
+const fail = (status: number) => Response.json({ error: true }, { status });
+
+export async function POST(request: Request) {
+  const key = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
+  const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+  if (!key || !token) return fail(401);
+  if (Number(request.headers.get("content-length")) > 48000) return fail(413);
+  const messages = (await request.json().catch(() => null))?.messages;
+  if (
+    !Array.isArray(messages) ||
+    !messages.length ||
+    messages.length > 9 ||
+    messages.length % 2 === 0 ||
+    messages.some(
+      (m, i) => m?.role !== (i % 2 ? "assistant" : "user") || typeof m.content !== "string" || !m.content.trim() || m.content.length > (i % 2 ? 3000 : 1000),
+    )
+  )
+    return fail(400);
+  try {
+    const auth = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(key), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken: token }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!auth.ok) return fail(auth.status === 400 ? 401 : 503);
+    const user = (await auth.json()).users?.[0];
+    if (!user?.localId || user.disabled) return fail(401);
+    const now = Date.now();
+    for (const [id, end] of limits) if (end <= now) limits.delete(id);
+    if (limits.has(user.localId)) return fail(429);
+    limits.set(user.localId, now + 3000);
+    return Response.json({ reply: await askGroq(messages) }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return fail(503);
+  }
+}

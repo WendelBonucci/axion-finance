@@ -179,8 +179,8 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
       {menu && <button type="button" className="shade" aria-label="Fechar menu" onClick={() => toggle(false)} />}
       <aside>
         <Link className="brand" href="/home">
-          <i />
-          Valtrenza
+          <i style={{ transform: "rotate(180deg)" }} />
+          Axion
         </Link>
         <nav>
           {links.map(([href, label, Icon], i) => (

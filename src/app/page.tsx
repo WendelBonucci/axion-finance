@@ -68,8 +68,8 @@ export default function Home() {
       <ThemeToggle />
       <section className="vt-art">
         <div className="vt-brand">
-          <span aria-hidden="true" />
-          Valtrenza
+          <span style={{ transform: "rotate(180deg)" }} aria-hidden="true" />
+          Axion
         </div>
         <h2>
           Suas finanças,
@@ -93,7 +93,7 @@ export default function Home() {
               ? "Informe o e-mail cadastrado para receber o link de recuperação."
               : signup
                 ? "Comece com o Google ou use seu e-mail."
-                : "Entre na sua conta Valtrenza."}
+                : "Entre na sua conta Axion."}
           </p>
           {!reset && (
             <>
