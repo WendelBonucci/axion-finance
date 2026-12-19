@@ -144,9 +144,7 @@ export default function Reports({ all, catalog, format, month, allDates }: Omit<
               {points.length <= 24 &&
                 points.map(([x, y], i) => (
                   <circle key={curve[i].label} cx={x} cy={y} r="4" fill="currentColor">
-                    <title>
-                      {curve[i].label} · {format(curve[i].balance)}
-                    </title>
+                    <title>{`${curve[i].label} · ${format(curve[i].balance)}`}</title>
                   </circle>
                 ))}
             </svg>
