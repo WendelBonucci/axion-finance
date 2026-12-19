@@ -103,7 +103,11 @@ const labels: Record<string, [string, string]> = {
   "Receitas menos despesas": ["Income less expenses", "Ingresos menos gastos"],
   "Sair da conta": ["Sign out", "Cerrar sesión"],
   "Sair da prévia": ["Exit preview", "Salir de la vista previa"],
-  "Conta conectada": ["Connected", "Cuenta conectada"],
+  "Assistente de IA": ["AI assistant", "Asistente de IA"],
+  "O Axion-finance é um sistema de gestão financeira e tarefas pessoais para ajudar você a controlar seus gastos e organizar a rotina.": [
+    "Axion-finance helps you manage personal finances and tasks, track spending and organize your day.",
+    "Axion-finance te ayuda a gestionar tus finanzas y tareas personales, controlar los gastos y organizar tu día.",
+  ],
   "Gestão financeira": ["Financial management", "Gestión financiera"],
   "Organize prioridades e acompanhe prazos.": ["Set priorities and track deadlines.", "Organiza prioridades y plazos."],
   "Gerencie entradas, saídas e categorias.": ["Manage income, expenses and categories.", "Gestiona ingresos, gastos y categorías."],
@@ -283,9 +287,9 @@ const labels: Record<string, [string, string]> = {
   "Ver mais datas": ["Show more dates", "Ver más fechas"],
   "Suas finanças,": ["Your finances,", "Tus finanzas,"],
   "no seu ritmo.": ["at your pace.", "a tu ritmo."],
-  "Acompanhe seus gastos e planeje seus próximos passos em um só lugar.": [
-    "Track expenses and plan ahead in one place.",
-    "Controla tus gastos y planifica en un solo lugar.",
+  "Controle gastos por banco, acompanhe contas a pagar e a receber e organize suas tarefas pessoais com o Axion.": [
+    "Track spending by bank, manage bills and receivables, and organize personal tasks with Axion.",
+    "Controla tus gastos por banco, tus cuentas por pagar y cobrar y tus tareas personales con Axion.",
   ],
   "Recuperar senha": ["Reset password", "Recuperar contraseña"],
   "Crie sua conta": ["Create your account", "Crea tu cuenta"],

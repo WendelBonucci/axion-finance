@@ -1,19 +1,21 @@
 "use client";
 
 import type { User } from "firebase/auth";
-import { MessageCircle, Paperclip, Send, X } from "lucide-react";
+import { Paperclip, Send, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
 import { insights } from "./financeiro/insights";
 import type { Draft, Proposal } from "./financeiro/proposals";
 import { useLanguage } from "./language";
+import { Owl, SteveReply } from "./Steve";
 
 type Message = { id: string; role: "user" | "assistant"; content: string };
 
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
   const { t: tr, language } = useLanguage();
 
+  const [animated, animate] = useState("");
   const [drafts, review] = useState<Draft[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const [insight, show] = useState<"balance" | "bills" | null>(null);
@@ -34,6 +36,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   }, [last, open]);
   function close() {
     show(null);
+    animate("");
     toggle(false);
     button.current?.focus();
   }
@@ -85,10 +88,9 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       const { reply, proposals }: { reply: string; proposals: Proposal[] } = await response.json();
       if (!reply.trim() && !proposals.length) throw Error();
       review(proposals.map((d) => ({ ...d, id: crypto.randomUUID() })));
-      setMessages([
-        ...next,
-        { id: crypto.randomUUID(), role: "assistant", content: proposals.length ? "Proposta gerada. Apenas registros confirmados são gravados." : reply },
-      ]);
+      const id = crypto.randomUUID();
+      animate(proposals.length ? "" : id);
+      setMessages([...next, { id, role: "assistant", content: proposals.length ? "Proposta gerada. Apenas registros confirmados são gravados." : reply }]);
     } catch (e) {
       setMessages(messages);
       setDraft(draft);
@@ -107,21 +109,14 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   }
   return (
     <div className={s.root}>
-      <button
-        ref={button}
-        className={s.launch}
-        type="button"
-        aria-label="Assistente Axion"
-        aria-expanded={open}
-        onClick={() => (open ? close() : toggle(true))}
-      >
-        {open ? <X /> : <MessageCircle />}
+      <button ref={button} className={s.launch} type="button" aria-label="Steve · Axion" aria-expanded={open} onClick={() => (open ? close() : toggle(true))}>
+        {open ? <X /> : <Owl />}
       </button>
       {open && (
-        <section aria-label="Chat Axion" className={s.panel}>
+        <section aria-label="Steve · Axion" className={s.panel}>
           <header>
-            <MessageCircle size={19} />
-            Axion <small>Assistente IA</small>
+            <Owl size={27} />
+            Steve <small>{tr("Assistente de IA")}</small>
             <button type="button" aria-label="Fechar conversa" onClick={close}>
               <X size={18} />
             </button>
@@ -144,7 +139,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                 <p>{tr("Cole até 15 linhas do extrato ou peça “Crie uma conta de internet de R$ 99 para 10/01/2027”. Você revisa antes de salvar.")}</p>
                 {messages.map((m) => (
                   <p key={m.id} data-role={m.role}>
-                    {m.content}
+                    {m.id === animated && m.id === last ? <SteveReply text={m.content} /> : m.content}
                   </p>
                 ))}
                 {busy && <p>{tr("Respondendo…")}</p>}
@@ -157,7 +152,11 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                   {tr("Contas a pagar")}
                 </button>
               </div>
-              {insight && <output className={s.insight}>{summary(insight)}</output>}
+              {insight && (
+                <output className={s.insight}>
+                  <SteveReply key={insight} text={summary(insight)} />
+                </output>
+              )}
               {error && <small role="alert">{error}</small>}
               <form onSubmit={send}>
                 <input

@@ -86,3 +86,9 @@
 .sync-info { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 14px 20px; background: var(--card); color: var(--foreground); font-size: 13px; overflow-wrap: anywhere; position: relative; z-index: 25; }
 .sync-info button { color: var(--primary); font-weight: 600; }
 .vd aside button.exit { padding: 14px; color: var(--muted-foreground); }
+
+.ax-credit {text-align:center;color:light-dark(#52635e,#aebbb6);font-size:12px;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
+.vt-access>.ax-credit {grid-column:1/-1;align-self:end}
+.vd .workspace>.ax-credit {padding:16px 70px calc(30px + env(safe-area-inset-bottom))}
+.vd .workspace {display:flex;flex-direction:column;min-height:100dvh}
+.vd .workspace>main {flex:1;margin-block:0;padding-bottom:28px}

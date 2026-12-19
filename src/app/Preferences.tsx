@@ -61,6 +61,7 @@ export default function Preferences() {
           <X />
         </button>
       </div>
+      <p>{t("O Axion-finance é um sistema de gestão financeira e tarefas pessoais para ajudar você a controlar seus gastos e organizar a rotina.")}</p>
       <div className="ax-choices">
         <label>
           {t("Tema")}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
+import { description, site, title } from "./site";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -10,15 +11,13 @@ const poppins = Poppins({
   display: "swap",
 });
 
-const title = "Axion | Controle financeiro pessoal";
-const description = "Organize suas finanças por banco, acompanhe receitas e despesas, controle contas a pagar e a receber e planeje suas tarefas no Axion.";
 const image = "/axion-social";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://valtrenza.vercel.app"),
+  metadataBase: site,
   title: { default: title, template: "%s | Axion" },
   description,
-  applicationName: "Axion",
+  applicationName: "Axion Finance",
   authors: [{ name: "Wendell Bonucci" }],
   creator: "Wendell Bonucci",
   publisher: "Axion",
@@ -26,15 +25,15 @@ export const metadata: Metadata = {
   formatDetection: { email: false, address: false, telephone: false },
   alternates: { canonical: "/" },
   icons: { apple: "/icon.svg" },
-  robots: { index: true, follow: true },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    siteName: "Axion",
+    siteName: "Axion Finance",
     url: "/",
     title,
     description,
-    images: [{ url: image, width: 1200, height: 630, alt: "Axion | Controle financeiro pessoal" }],
+    images: [{ url: image, width: 1200, height: 630, alt: title }],
   },
   twitter: { card: "summary_large_image", title, description, images: [image] },
 };

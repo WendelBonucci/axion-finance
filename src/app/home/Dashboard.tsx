@@ -221,7 +221,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
             <PanelLeft />
           </button>
           {tr(links[current][1])}
-          <small>{exchange ? "USD · EUR · BRL" : preview ? "Dados locais · sem sincronização" : tr("Conta conectada")}</small>
+          {exchange ? <small>USD · EUR · BRL</small> : preview ? <small>Dados locais · sem sincronização</small> : null}
         </header>
         <main key={current}>
           {bills ? (
@@ -448,6 +448,7 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
             </>
           )}
         </main>
+        <footer className="ax-credit">desenvolvido por Wendell Bonucci</footer>
       </div>
     </div>
   );
