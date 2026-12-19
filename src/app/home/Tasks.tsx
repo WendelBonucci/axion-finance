@@ -1,639 +1,431 @@
-import TaskPie from "./TaskPie";
+import { ArrowUpRight, Check, GripVertical, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useRef, type PointerEvent } from "react";
-import {
-	ArrowUpRight,
-	Check,
-	GripVertical,
-	Plus,
-	X,
-	Trash2,
-} from "lucide-react";
-import {
-	columns,
-	priorities,
-	progress,
-	reorder,
-	seed,
-	setStatus,
-	type Task,
-} from "./model";
-
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { period } from "../financeiro/ledger";
+import { columns, priorities, progress, reorder, seed, setStatus, type Task } from "./model";
+import TaskPie from "./TaskPie";
+
 const order = [0, 1, 3, 2];
-function Editor({
-	task,
-	last,
-	save,
-	close,
-	remove,
-}: {
-	task: Task;
-	last: number;
-	save: (t: Task) => void;
-	close: () => void;
-	remove: () => void;
-}) {
-	const dialog = useRef<HTMLDialogElement>(null);
-	const [draft, set] = useState(task);
-	const [item, input] = useState("");
-	const [confirm, ask] = useState(false);
-	useEffect(() => {
-		dialog.current?.showModal();
-	}, []);
-	function update(items: Task["items"]) {
-		const status =
-			items.length && items.every((i) => i.done)
-				? 2
-				: draft.status === 2 || items.some((i) => i.done)
-					? 1
-					: draft.status;
-		set({ ...draft, items, status });
-	}
-	function add() {
-		if (!item.trim()) return;
-		update([...draft.items, { title: item.trim(), done: false }]);
-		input("");
-	}
-	return (
-		<dialog
-			className="vt-editor"
-			ref={dialog}
-			onCancel={close}
-			aria-label="Detalhes da tarefa"
-		>
-			<div className="vd-between">
-				<h2>{task.id ? "Editar tarefa" : "Nova tarefa"}</h2>
-				<button onClick={close} aria-label="Fechar">
-					<X />
-				</button>
-			</div>
-			<label>
-				Título
-				<input
-					autoFocus
-					value={draft.title}
-					maxLength={140}
-					onChange={(e) => set({ ...draft, title: e.target.value })}
-				/>
-			</label>
-			<label>
-				Descrição
-				<textarea
-					rows={2}
-					maxLength={500}
-					value={draft.description || ""}
-					onChange={(e) => set({ ...draft, description: e.target.value })}
-				/>
-			</label>
-			<label>
-				Categoria
-				<input
-					maxLength={50}
-					value={draft.category || ""}
-					onChange={(e) => set({ ...draft, category: e.target.value })}
-				/>
-			</label>
-			<div className="edit-fields">
-				<label>
-					Prioridade
-					<select
-						value={draft.priority}
-						onChange={(e) => set({ ...draft, priority: +e.target.value })}
-					>
-						{priorities.map((v, i) => (
-							<option key={i} value={i}>
-								{v}
-							</option>
-						))}
-					</select>
-				</label>
-				<label>
-					Dia
-					<input
-						type="number"
-						min={1}
-						max={last}
-						value={draft.day || ""}
-						onChange={(e) => set({ ...draft, day: +e.target.value })}
-					/>
-				</label>
-			</div>
-			<label>
-				Coluna
-				<select
-					value={draft.status}
-					onChange={(e) => set(setStatus(draft, +e.target.value))}
-				>
-					{order.map((i) => (
-						<option key={i} value={i}>
-							{columns[i]}
-						</option>
-					))}
-				</select>
-			</label>
-			<div className="vd-between">
-				<h3>Checklist</h3>
-				{progress(draft)}%
-			</div>
-			{draft.items.map((v, i) => (
-				<div className="edit-item" key={i}>
-					<label>
-						<input
-							type="checkbox"
-							checked={v.done}
-							onChange={() =>
-								update(
-									draft.items.map((a, j) =>
-										i === j ? { ...a, done: !a.done } : a,
-									),
-								)
-							}
-						/>
-						{v.title}
-					</label>
-					<button
-						aria-label={"Remover " + v.title}
-						onClick={() => update(draft.items.filter((_, j) => j !== i))}
-					>
-						<X />
-					</button>
-				</div>
-			))}
-			<div className="edit-item">
-				<input
-					placeholder="Adicionar subtarefa"
-					aria-label="Adicionar subtarefa"
-					value={item}
-					maxLength={140}
-					onChange={(e) => input(e.target.value)}
-					onKeyDown={(e) => {
-						if (e.key === "Enter") add();
-					}}
-				/>
-				<button aria-label="Adicionar item" onClick={add}>
-					<Plus />
-				</button>
-			</div>
-			{task.status === 2 && draft.status !== 2 && (
-				<p>Ao reabrir, confira quais itens devem ficar marcados.</p>
-			)}
-			<div className="vd-between">
-				{task.id && (
-					<button onClick={() => (confirm ? remove() : ask(true))}>
-						<Trash2 />
-						{confirm ? "Confirmar exclusão" : "Excluir"}
-					</button>
-				)}
-				<button
-					className="vt-save"
-					disabled={
-						!draft.title.trim() ||
-						!Number.isInteger(draft.day) ||
-						draft.day < 1 ||
-						draft.day > last
-					}
-					onClick={() =>
-						save(
-							item.trim()
-								? {
-										...draft,
-										status: draft.status === 2 ? 1 : draft.status,
-										items: [
-											...draft.items,
-											{ title: item.trim(), done: false },
-										],
-									}
-								: draft,
-						)
-					}
-				>
-					Salvar
-				</button>
-			</div>
-		</dialog>
-	);
+function Editor({ task, last, save, close, remove }: { task: Task; last: number; save: (t: Task) => void; close: () => void; remove: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [draft, set] = useState<Task>(() => ({ ...task, items: task.items.map((item, index) => ({ ...item, id: item.id ?? `legacy-${index}` })) }));
+  const [item, input] = useState("");
+  const [confirm, ask] = useState(false);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  function update(items: Task["items"]) {
+    const status = items.length && items.every((i) => i.done) ? 2 : draft.status === 2 || items.some((i) => i.done) ? 1 : draft.status;
+    set({ ...draft, items, status });
+  }
+  function add() {
+    if (!item.trim()) return;
+    update([...draft.items, { id: crypto.randomUUID(), title: item.trim(), done: false }]);
+    input("");
+  }
+  return (
+    <dialog className="vt-editor" ref={dialog} onCancel={close} aria-label="Detalhes da tarefa">
+      <div className="vd-between">
+        <h2>{task.id ? "Editar tarefa" : "Nova tarefa"}</h2>
+        <button type="button" onClick={close} aria-label="Fechar">
+          <X />
+        </button>
+      </div>
+      <label>
+        Título
+        <input autoFocus value={draft.title} maxLength={140} onChange={(e) => set({ ...draft, title: e.target.value })} />
+      </label>
+      <label>
+        Descrição
+        <textarea rows={2} maxLength={500} value={draft.description || ""} onChange={(e) => set({ ...draft, description: e.target.value })} />
+      </label>
+      <label>
+        Categoria
+        <input maxLength={50} value={draft.category || ""} onChange={(e) => set({ ...draft, category: e.target.value })} />
+      </label>
+      <div className="edit-fields">
+        <label>
+          Prioridade
+          <select value={draft.priority} onChange={(e) => set({ ...draft, priority: +e.target.value })}>
+            {priorities.map((v, i) => (
+              <option key={v} value={i}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Dia
+          <input type="number" min={1} max={last} value={draft.day || ""} onChange={(e) => set({ ...draft, day: +e.target.value })} />
+        </label>
+      </div>
+      <label>
+        Coluna
+        <select value={draft.status} onChange={(e) => set(setStatus(draft, +e.target.value))}>
+          {order.map((i) => (
+            <option key={i} value={i}>
+              {columns[i]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="vd-between">
+        <h3>Checklist</h3>
+        {progress(draft)}%
+      </div>
+      {draft.items.map((v, i) => (
+        <div className="edit-item" key={v.id}>
+          <label>
+            <input type="checkbox" checked={v.done} onChange={() => update(draft.items.map((a, j) => (i === j ? { ...a, done: !a.done } : a)))} />
+            {v.title}
+          </label>
+          <button type="button" aria-label={`Remover ${v.title}`} onClick={() => update(draft.items.filter((_, j) => j !== i))}>
+            <X />
+          </button>
+        </div>
+      ))}
+      <div className="edit-item">
+        <input
+          placeholder="Adicionar subtarefa"
+          aria-label="Adicionar subtarefa"
+          value={item}
+          maxLength={140}
+          onChange={(e) => input(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") add();
+          }}
+        />
+        <button type="button" aria-label="Adicionar item" onClick={add}>
+          <Plus />
+        </button>
+      </div>
+      {task.status === 2 && draft.status !== 2 && <p>Ao reabrir, confira quais itens devem ficar marcados.</p>}
+      <div className="vd-between">
+        {task.id && (
+          <button type="button" onClick={() => (confirm ? remove() : ask(true))}>
+            <Trash2 />
+            {confirm ? "Confirmar exclusão" : "Excluir"}
+          </button>
+        )}
+        <button
+          type="button"
+          className="vt-save"
+          disabled={!draft.title.trim() || !Number.isInteger(draft.day) || draft.day < 1 || draft.day > last}
+          onClick={() =>
+            save(
+              item.trim()
+                ? {
+                    ...draft,
+                    status: draft.status === 2 ? 1 : draft.status,
+                    items: [...draft.items, { id: crypto.randomUUID(), title: item.trim(), done: false }],
+                  }
+                : draft,
+            )
+          }
+        >
+          Salvar
+        </button>
+      </div>
+    </dialog>
+  );
 }
 
-export default function Tasks({
-	month,
-	last,
-	board,
-}: {
-	month: number;
-	last: number;
-	board: boolean;
-}) {
-	const [boards, changeBoards] = useState<string[]>([]);
-	const [active, choose] = useState("");
-	const [priority, rank] = useState("");
-	const [category, tag] = useState("");
-	const [deadline, due] = useState("");
-	const base = "vt-board-" + month;
-	const key = active ? base + "-extra-" + active : base;
-	const now = new Date();
-	const today =
-		period(now.getFullYear() * 12 + now.getMonth()) +
-		"-" +
-		String(now.getDate()).padStart(2, "0");
-	const date = (t: Task) =>
-		period(month) + "-" + String(t.day).padStart(2, "0");
-	function reset() {
-		rank("");
-		tag("");
-		due("");
-	}
-	function create() {
-		const name = window.prompt("Nome do novo quadro")?.trim();
-		if (!name || name === "Meu quadro" || boards.includes(name)) return;
-		try {
-			localStorage.setItem(base + "-names", JSON.stringify([...boards, name]));
-			changeBoards([...boards, name]);
-			choose(name);
-			reset();
-		} catch {
-			warn(true);
-		}
-	}
-	const [tasks, set] = useState<Task[]>([]);
-	const [error, warn] = useState(false);
-	const [editing, edit] = useState<Task | null>(null);
-	const [drag, show] = useState<{
-		id: string;
-		x: number;
-		y: number;
-		status: number;
-		before?: string;
-	} | null>(null);
-	useEffect(() => {
-		function read() {
-			try {
-				const names: string[] = JSON.parse(
-					localStorage.getItem(base + "-names") || "[]",
-				);
-				changeBoards(names);
-				const extras = board
-					? []
-					: names.flatMap((n) => {
-							const k = base + "-extra-" + n;
-							return JSON.parse(localStorage.getItem(k) || "[]").map(
-								(v: Task) => ({ ...v, id: k + "|" + v.id }),
-							);
-						});
-				const stored = JSON.parse(localStorage.getItem(key) || "null");
-				set([
-					...(Array.isArray(stored)
-						? stored
-						: active
-							? []
-							: seed(
-									JSON.parse(
-										localStorage.getItem("vt-demo-tasks-" + month) || "null",
-									),
-								)),
-					...extras,
-				]);
-			} catch {
-				warn(true);
-				set(seed(null));
-			}
-		}
-		read();
-		window.addEventListener("storage", read);
-		window.addEventListener("pageshow", read);
-		return () => {
-			window.removeEventListener("storage", read);
-			window.removeEventListener("pageshow", read);
-		};
-	}, [key, month, board, base, active]);
-	function commit(next: Task[]) {
-		set(next);
-		edit(null);
-		try {
-			localStorage.setItem(key, JSON.stringify(next));
-		} catch {
-			warn(true);
-		}
-	}
-	const start = useRef<{ id: string; x: number; y: number; pointer: number } | null>(null);
-	const moved = useRef(false);
+export default function Tasks({ month, last, board }: { month: number; last: number; board: boolean }) {
+  const [boards, changeBoards] = useState<string[]>([]);
+  const [active, choose] = useState("");
+  const [priority, rank] = useState("");
+  const [category, tag] = useState("");
+  const [deadline, due] = useState("");
+  const base = `vt-board-${month}`;
+  const key = active ? `${base}-extra-${active}` : base;
+  const now = new Date();
+  const today = `${period(now.getFullYear() * 12 + now.getMonth())}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = (t: Task) => `${period(month)}-${String(t.day).padStart(2, "0")}`;
+  function reset() {
+    rank("");
+    tag("");
+    due("");
+  }
+  function create() {
+    const name = window.prompt("Nome do novo quadro")?.trim();
+    if (!name || name === "Meu quadro" || boards.includes(name)) return;
+    try {
+      localStorage.setItem(`${base}-names`, JSON.stringify([...boards, name]));
+      changeBoards([...boards, name]);
+      choose(name);
+      reset();
+    } catch {
+      warn(true);
+    }
+  }
+  const [tasks, set] = useState<Task[]>([]);
+  const [error, warn] = useState(false);
+  const [editing, edit] = useState<Task | null>(null);
+  const [drag, show] = useState<{ id: string; x: number; y: number; status: number; before?: string } | null>(null);
+  useEffect(() => {
+    function read() {
+      try {
+        const names: string[] = JSON.parse(localStorage.getItem(`${base}-names`) || "[]");
+        changeBoards(names);
+        const extras = board
+          ? []
+          : names.flatMap((n) => {
+              const k = `${base}-extra-${n}`;
+              return JSON.parse(localStorage.getItem(k) || "[]").map((v: Task) => ({ ...v, id: `${k}|${v.id}` }));
+            });
+        const stored = JSON.parse(localStorage.getItem(key) || "null");
+        set([...(Array.isArray(stored) ? stored : active ? [] : seed(JSON.parse(localStorage.getItem(`vt-demo-tasks-${month}`) || "null"))), ...extras]);
+      } catch {
+        warn(true);
+        set(seed(null));
+      }
+    }
+    read();
+    window.addEventListener("storage", read);
+    window.addEventListener("pageshow", read);
+    return () => {
+      window.removeEventListener("storage", read);
+      window.removeEventListener("pageshow", read);
+    };
+  }, [key, month, board, base, active]);
+  function commit(next: Task[]) {
+    set(next);
+    edit(null);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      warn(true);
+    }
+  }
+  const start = useRef<{ id: string; x: number; y: number; pointer: number } | null>(null);
+  const moved = useRef(false);
 
-	function dragHandlers(id: string, handle = false) {
-		return {
-			onPointerDown(e: PointerEvent<HTMLButtonElement>) {
-				if (!e.isPrimary || e.button !== 0) return;
-				moved.current = false;
-				if (!handle && e.pointerType !== "mouse") return;
-				start.current = { id, x: e.clientX, y: e.clientY, pointer: e.pointerId };
-				e.currentTarget.setPointerCapture(e.pointerId);
-			},
-			onPointerMove(e: PointerEvent<HTMLButtonElement>) {
-				const origin = start.current;
-				if (!origin || origin.pointer !== e.pointerId) return;
-				if (!moved.current && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 6) return;
-				moved.current = true;
-				show(destination(e, origin.id));
-			},
-			onPointerUp(e: PointerEvent<HTMLButtonElement>) {
-				if (start.current?.pointer !== e.pointerId) return;
-				start.current = null;
-				show(null);
-				if (!moved.current) return;
-				const { status, before } = destination(e, id);
-				if (status >= 0) commit(reorder(tasks, id, status, before));
-			},
-			onLostPointerCapture(e: PointerEvent<HTMLButtonElement>) {
-				if (start.current?.pointer !== e.pointerId) return;
-				start.current = null;
-				show(null);
-			},
-		};
-	}
+  function dragHandlers(id: string, handle = false) {
+    return {
+      onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+        if (!e.isPrimary || e.button !== 0) return;
+        moved.current = false;
+        if (!handle && e.pointerType !== "mouse") return;
+        start.current = { id, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      },
+      onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+        const origin = start.current;
+        if (!origin || origin.pointer !== e.pointerId) return;
+        if (!moved.current && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 6) return;
+        moved.current = true;
+        show(destination(e, origin.id));
+      },
+      onPointerUp(e: PointerEvent<HTMLButtonElement>) {
+        if (start.current?.pointer !== e.pointerId) return;
+        start.current = null;
+        show(null);
+        if (!moved.current) return;
+        const { status, before } = destination(e, id);
+        if (status >= 0) commit(reorder(tasks, id, status, before));
+      },
+      onLostPointerCapture(e: PointerEvent<HTMLButtonElement>) {
+        if (start.current?.pointer !== e.pointerId) return;
+        start.current = null;
+        show(null);
+      },
+    };
+  }
 
-	function destination(e: PointerEvent, id: string) {
-		const x = e.clientX,
-			y = e.clientY;
-		const col = document
-			.elementFromPoint(x, y)
-			?.closest<HTMLElement>("[data-column]");
-		const before = Array.from(
-			col?.querySelectorAll<HTMLElement>("[data-task]") || [],
-		).find((el) => {
-			const r = el.getBoundingClientRect();
-			return el.dataset.task !== id && y < r.top + r.height / 2;
-		})?.dataset.task;
-		return {
-			id,
-			x,
-			y,
-			status: col ? Number(col.dataset.column) : -1,
-			before,
-		};
-	}
-	useEffect(() => {
-		if (!drag) return;
-		const timer = setInterval(() => {
-			if (drag.y < 85) window.scrollBy(0, -18);
-			else if (drag.y > innerHeight - 85) window.scrollBy(0, 18);
-		}, 20);
-		return () => clearInterval(timer);
-	}, [drag]);
-	const done = tasks.filter((t) => t.status === 2).length;
-	const note = error && <p role="alert">Armazenamento local indisponível.</p>;
-	const counts = order.map((status) => tasks.filter((t) => t.status === status).length);
-	if (!board)
-		return (
-			<section>
-				<div className="vd-between">
-					<h2>Tarefas do mês</h2>
-					<Link href={"/tarefas?mes=" + month}>
-						Ver quadro <ArrowUpRight />
-					</Link>
-				</div>
-				<div className="activity">
-					<TaskPie counts={counts} labels={order.map((i) => columns[i])} />
-					<div>
-						{order.map((i, index) => (
-							<div className="vd-between" key={i}>
-								<span>{columns[i]}</span>
-								{counts[index]}
-							</div>
-						))}
-					</div>
-				</div>
-				<p aria-live="polite">
-					{Math.round((done * 100) / (tasks.length || 1))}% · {done} de{" "}
-					{tasks.length} concluídas
-				</p>
-				{note}
-				<progress
-					value={done}
-					max={tasks.length || 1}
-					aria-label="Tarefas concluídas"
-				/>
-				<details>
-					<summary>Detalhes das tarefas</summary>
-					{[...tasks]
-						.sort((a, b) => Number(a.status === 2) - Number(b.status === 2))
-						.map((t) => (
-							<div className="vt-summary" key={t.id}>
-								{t.status === 2 && <Check aria-hidden="true" />}
-								<div>
-									{t.title}
-									<small>
-										{t.status === 2
-											? "100% concluído"
-											: columns[t.status] +
-												" · Dia " +
-												t.day +
-												(t.items.length ? " · " + progress(t) + "%" : "")}
-									</small>
-								</div>
-							</div>
-						))}
-				</details>
-				{!tasks.length && <p>Sem tarefas neste mês.</p>}
-			</section>
-		);
-	return (
-		<>
-			<p>
-				{done} de {tasks.length} concluídas · Salvas neste navegador · Arraste os cartões para mudar de etapa
-			</p>
-			{note}
-			<div className="filterrow">
-				<select
-					aria-label="Quadro"
-					value={active}
-					onChange={(e) => {
-						choose(e.target.value);
-						reset();
-					}}
-				>
-					<option value="">Meu quadro</option>
-					{boards.map((n) => (
-						<option key={n}>{n}</option>
-					))}
-				</select>
-				<select
-					aria-label="Prioridades"
-					value={priority}
-					onChange={(e) => rank(e.target.value)}
-				>
-					<option value="">Prioridades</option>
-					{priorities.map((n) => (
-						<option key={n}>{n}</option>
-					))}
-				</select>
-				<select
-					aria-label="Categorias"
-					value={category}
-					onChange={(e) => tag(e.target.value)}
-				>
-					<option value="">Categorias</option>
-					{[...new Set(tasks.map((t) => t.category || "Sem categoria"))].map(
-						(n) => (
-							<option key={n}>{n}</option>
-						),
-					)}
-				</select>
-				<select
-					aria-label="Prazos"
-					value={deadline}
-					onChange={(e) => due(e.target.value)}
-				>
-					<option value="">Prazos</option>
-					<option>Atrasadas</option>
-					<option>Hoje</option>
-					<option>Futuras</option>
-				</select>
-				<button className="new" onClick={create}>
-					<Plus />
-					Novo quadro
-				</button>
-			</div>
-			<div className="vd-grid vt-columns">
-				{order.map((status, position) => {
-					const name = columns[status];
-					const list = tasks.filter(
-						(t) =>
-							t.status === status &&
-							(!priority || priorities[t.priority] === priority) &&
-							(!category || (t.category || "Sem categoria") === category) &&
-							(!deadline ||
-								(deadline === "Hoje"
-									? date(t) === today
-									: deadline === "Atrasadas"
-										? date(t) < today && status !== 2
-										: date(t) > today)),
-					);
-					return (
-						<section
-							key={name}
-							data-column={status}
-							className={drag?.status === status ? "target" : ""}
-						>
-							<h2>
-								{name} <small>{list.length}</small>
-							</h2>
-							{list.map((t, i) => (
-								<article
-									key={t.id}
-									data-task={t.id}
-									className={
-										drag?.before === t.id
-											? "insert"
-											: drag?.id === t.id
-												? "moving"
-												: ""
-									}
-								>
-									<button
-										className="vt-grip"
-										aria-label={"Mover " + t.title + " com setas"}
-										{...dragHandlers(t.id, true)}
-										onKeyDown={(e) => {
-											if (
-												![
-													"ArrowUp",
-													"ArrowDown",
-													"ArrowLeft",
-													"ArrowRight",
-												].includes(e.key)
-											)
-												return;
-											e.preventDefault();
-											if (e.key === "ArrowUp" && i > 0)
-												commit(reorder(tasks, t.id, status, list[i - 1].id));
-											if (e.key === "ArrowDown" && i < list.length - 1)
-												commit(reorder(tasks, t.id, status, list[i + 2]?.id));
-											if (e.key === "ArrowLeft" && position > 0)
-												commit(reorder(tasks, t.id, order[position - 1]));
-											if (e.key === "ArrowRight" && position < 3)
-												commit(reorder(tasks, t.id, order[position + 1]));
-										}}
-									>
-										<GripVertical />
-									</button>
-									<button className="vt-card" {...dragHandlers(t.id)}
-										onClick={(e) => {
-											if (!e.detail || !moved.current) edit(t);
-											moved.current = false;
-										}}>
-										<span className={"priority p" + t.priority}>
-											{priorities[t.priority]}
-										</span>
-										<b>{t.title}</b>
-										{t.description && <p>{t.description}</p>}
-										<span className="pos">{t.category || "Sem categoria"}</span>
-										<small>
-											<span
-												className={date(t) < today && status !== 2 ? "neg" : ""}
-											>
-												{date(t) < today && status !== 2 ? "Atrasada · " : ""}
-												{date(t).split("-").reverse().join("/")}
-											</span>{" "}
-											{t.items.length > 0 &&
-												" · " +
-													t.items.filter((v) => v.done).length +
-													"/" +
-													t.items.length +
-													" itens"}{" "}
-											{status === 2 && (
-												<span className="done-icon">
-													<Check /> 100%
-												</span>
-											)}
-										</small>
-										{!!t.items.length && (
-											<progress value={progress(t)} max={100} />
-										)}
-									</button>
-								</article>
-							))}
-							<button
-								className={
-									"vt-add " +
-									(drag?.status === status && !drag.before ? "insert" : "")
-								}
-								onClick={() =>
-									edit({
-										id: "",
-										title: "",
-										status,
-										items: [],
-										priority: 1,
-										day: 1,
-									})
-								}
-							>
-								<Plus />
-								Adicionar atividade
-							</button>
-						</section>
-					);
-				})}
-			</div>
-			{drag && (
-				<div className="vt-ghost" style={{ left: drag.x, top: drag.y }}>
-					{tasks.find((t) => t.id === drag.id)?.title}
-				</div>
-			)}
-			{editing && (
-				<Editor
-					task={editing}
-					last={last}
-					close={() => edit(null)}
-					remove={() => commit(tasks.filter((t) => t.id !== editing.id))}
-					save={(t) =>
-						commit(
-							t.id
-								? tasks.map((v) => (v.id === t.id ? t : v))
-								: [...tasks, { ...t, id: crypto.randomUUID() }],
-						)
-					}
-				/>
-			)}
-		</>
-	);
+  function destination(e: PointerEvent, id: string) {
+    const x = e.clientX,
+      y = e.clientY;
+    const col = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-column]");
+    const before = Array.from(col?.querySelectorAll<HTMLElement>("[data-task]") || []).find((el) => {
+      const r = el.getBoundingClientRect();
+      return el.dataset.task !== id && y < r.top + r.height / 2;
+    })?.dataset.task;
+    return { id, x, y, status: col ? Number(col.dataset.column) : -1, before };
+  }
+  useEffect(() => {
+    if (!drag) return;
+    const timer = setInterval(() => {
+      if (drag.y < 85) window.scrollBy(0, -18);
+      else if (drag.y > innerHeight - 85) window.scrollBy(0, 18);
+    }, 20);
+    return () => clearInterval(timer);
+  }, [drag]);
+  const done = tasks.filter((t) => t.status === 2).length;
+  const note = error && <p role="alert">Armazenamento local indisponível.</p>;
+  const counts = order.map((status) => tasks.filter((t) => t.status === status).length);
+  if (!board)
+    return (
+      <section>
+        <div className="vd-between">
+          <h2>Tarefas do mês</h2>
+          <Link href={`/tarefas?mes=${month}`}>
+            Ver quadro <ArrowUpRight />
+          </Link>
+        </div>
+        <div className="activity">
+          <TaskPie counts={counts} labels={order.map((i) => columns[i])} />
+          <div>
+            {order.map((i, index) => (
+              <div className="vd-between" key={i}>
+                <span>{columns[i]}</span>
+                {counts[index]}
+              </div>
+            ))}
+          </div>
+        </div>
+        <p aria-live="polite">
+          {Math.round((done * 100) / (tasks.length || 1))}% · {done} de {tasks.length} concluídas
+        </p>
+        {note}
+        <progress value={done} max={tasks.length || 1} aria-label="Tarefas concluídas" />
+        <details>
+          <summary>Detalhes das tarefas</summary>
+          {[...tasks]
+            .sort((a, b) => Number(a.status === 2) - Number(b.status === 2))
+            .map((t) => (
+              <div className="vt-summary" key={t.id}>
+                {t.status === 2 && <Check aria-hidden="true" />}
+                <div>
+                  {t.title}
+                  <small>{t.status === 2 ? "100% concluído" : `${columns[t.status]} · Dia ${t.day}${t.items.length ? ` · ${progress(t)}%` : ""}`}</small>
+                </div>
+              </div>
+            ))}
+        </details>
+        {!tasks.length && <p>Sem tarefas neste mês.</p>}
+      </section>
+    );
+  return (
+    <>
+      <p>
+        {done} de {tasks.length} concluídas · Salvas neste navegador · Arraste os cartões para mudar de etapa
+      </p>
+      {note}
+      <div className="filterrow">
+        <select
+          aria-label="Quadro"
+          value={active}
+          onChange={(e) => {
+            choose(e.target.value);
+            reset();
+          }}
+        >
+          <option value="">Meu quadro</option>
+          {boards.map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+        <select aria-label="Prioridades" value={priority} onChange={(e) => rank(e.target.value)}>
+          <option value="">Prioridades</option>
+          {priorities.map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+        <select aria-label="Categorias" value={category} onChange={(e) => tag(e.target.value)}>
+          <option value="">Categorias</option>
+          {[...new Set(tasks.map((t) => t.category || "Sem categoria"))].map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+        <select aria-label="Prazos" value={deadline} onChange={(e) => due(e.target.value)}>
+          <option value="">Prazos</option>
+          <option>Atrasadas</option>
+          <option>Hoje</option>
+          <option>Futuras</option>
+        </select>
+        <button type="button" className="new" onClick={create}>
+          <Plus />
+          Novo quadro
+        </button>
+      </div>
+      <div className="vd-grid vt-columns">
+        {order.map((status, position) => {
+          const name = columns[status];
+          const list = tasks.filter(
+            (t) =>
+              t.status === status &&
+              (!priority || priorities[t.priority] === priority) &&
+              (!category || (t.category || "Sem categoria") === category) &&
+              (!deadline || (deadline === "Hoje" ? date(t) === today : deadline === "Atrasadas" ? date(t) < today && status !== 2 : date(t) > today)),
+          );
+          return (
+            <section key={name} data-column={status} className={drag?.status === status ? "target" : ""}>
+              <h2>
+                {name} <small>{list.length}</small>
+              </h2>
+              {list.map((t, i) => (
+                <article key={t.id} data-task={t.id} className={drag?.before === t.id ? "insert" : drag?.id === t.id ? "moving" : ""}>
+                  <button
+                    type="button"
+                    className="vt-grip"
+                    aria-label={`Mover ${t.title} com setas`}
+                    {...dragHandlers(t.id, true)}
+                    onKeyDown={(e) => {
+                      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+                      e.preventDefault();
+                      if (e.key === "ArrowUp" && i > 0) commit(reorder(tasks, t.id, status, list[i - 1].id));
+                      if (e.key === "ArrowDown" && i < list.length - 1) commit(reorder(tasks, t.id, status, list[i + 2]?.id));
+                      if (e.key === "ArrowLeft" && position > 0) commit(reorder(tasks, t.id, order[position - 1]));
+                      if (e.key === "ArrowRight" && position < 3) commit(reorder(tasks, t.id, order[position + 1]));
+                    }}
+                  >
+                    <GripVertical />
+                  </button>
+                  <button
+                    type="button"
+                    className="vt-card"
+                    {...dragHandlers(t.id)}
+                    onClick={(e) => {
+                      if (!e.detail || !moved.current) edit(t);
+                      moved.current = false;
+                    }}
+                  >
+                    <span className={`priority p${t.priority}`}>{priorities[t.priority]}</span>
+                    <b>{t.title}</b>
+                    {t.description && <p>{t.description}</p>}
+                    <span className="pos">{t.category || "Sem categoria"}</span>
+                    <small>
+                      <span className={date(t) < today && status !== 2 ? "neg" : ""}>
+                        {date(t) < today && status !== 2 ? "Atrasada · " : ""}
+                        {date(t).split("-").reverse().join("/")}
+                      </span>{" "}
+                      {t.items.length > 0 && ` · ${t.items.filter((v) => v.done).length}/${t.items.length} itens`}{" "}
+                      {status === 2 && (
+                        <span className="done-icon">
+                          <Check /> 100%
+                        </span>
+                      )}
+                    </small>
+                    {!!t.items.length && <progress value={progress(t)} max={100} />}
+                  </button>
+                </article>
+              ))}
+              <button
+                type="button"
+                className={`vt-add ${drag?.status === status && !drag.before ? "insert" : ""}`}
+                onClick={() => edit({ id: "", title: "", status, items: [], priority: 1, day: 1 })}
+              >
+                <Plus />
+                Adicionar atividade
+              </button>
+            </section>
+          );
+        })}
+      </div>
+      {drag && (
+        <div className="vt-ghost" style={{ left: drag.x, top: drag.y }}>
+          {tasks.find((t) => t.id === drag.id)?.title}
+        </div>
+      )}
+      {editing && (
+        <Editor
+          task={editing}
+          last={last}
+          close={() => edit(null)}
+          remove={() => commit(tasks.filter((t) => t.id !== editing.id))}
+          save={(t) => commit(t.id ? tasks.map((v) => (v.id === t.id ? t : v)) : [...tasks, { ...t, id: crypto.randomUUID() }])}
+        />
+      )}
+    </>
+  );
 }

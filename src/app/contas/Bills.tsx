@@ -1,457 +1,333 @@
+import { CalendarDays, Check, Clock, Eye, EyeOff, Pencil, Plus, Trash2, TriangleAlert, Undo2, Wallet, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import ConfirmAction from "../ConfirmAction";
-import { useEffect, useState, useRef } from "react";
-import {
-	CalendarDays,
-	Check,
-	Clock,
-	TriangleAlert,
-	Wallet,
-	Plus,
-	Pencil,
-	X,
-	Undo2,
-	Trash2,
-	Eye,
-	EyeOff,
-} from "lucide-react";
-import {
-	type Entry,
-	period,
-	parseMoney,
-	billStatus,
-} from "../financeiro/ledger";
 import { AccountSelect, Bank } from "../financeiro/Bank";
 import type { Catalog } from "../financeiro/catalog";
+import { billStatus, type Entry, parseMoney, period } from "../financeiro/ledger";
 import Landscape from "../Landscape";
 import "./bills.css";
 const br = (date: string) => date.split("-").reverse().join("/");
 function localDay() {
-	const d = new Date();
-	return (
-		period(d.getFullYear() * 12 + d.getMonth()) +
-		"-" +
-		String(d.getDate()).padStart(2, "0")
-	);
+  const d = new Date();
+  return `${period(d.getFullYear() * 12 + d.getMonth())}-${String(d.getDate()).padStart(2, "0")}`;
 }
 type Props = {
-	entries: Entry[];
-	month: number;
-	change: (s: string) => void;
-	save: (e: Entry, remove?: boolean) => boolean;
-	catalog: Catalog;
-	format: (n: number) => string;
-	hidden: boolean;
-	hide: (b: boolean) => void;
-	locked: boolean;
+  entries: Entry[];
+  month: number;
+  change: (s: string) => void;
+  save: (e: Entry, remove?: boolean) => boolean;
+  catalog: Catalog;
+  format: (n: number) => string;
+  hidden: boolean;
+  hide: (b: boolean) => void;
+  locked: boolean;
 };
-export default function Bills({
-	entries,
-	month,
-	change,
-	save,
-	catalog,
-	format,
-	hidden,
-	hide,
-	locked,
-}: Props) {
-	const [today, setToday] = useState(localDay);
-	const [income, tab] = useState(false);
-	const [status, filter] = useState("");
-	const [account, bank] = useState("");
-	const [category, tag] = useState("");
-	const [query, search] = useState("");
-	const [draft, edit] = useState<Entry | null>(null);
-	const [pay, settle] = useState(false);
-	const [error, warn] = useState("");
-	const dialog = useRef<HTMLDialogElement>(null);
-	useEffect(() => {
-		const timer = setInterval(() => setToday(localDay()), 60000);
-		return () => clearInterval(timer);
-	}, []);
-	useEffect(() => {
-		if (draft) dialog.current?.showModal();
-	}, [draft]);
-	const paid = income ? "Recebido" : "Pago";
-	const labels = ["Pendente", "Vencido", paid];
-	const options = income ? catalog.income : catalog.expense;
-	const monthRows = entries
-		.filter(
-			(e) =>
-				e.due?.startsWith(period(month)) &&
-				e.cents > 0 === income &&
-				(!account || (e.account || "Sem conta") === account),
-		)
-		.sort((a, b) => a.due!.localeCompare(b.due!));
-	const rows = monthRows.filter(
-		(e) =>
-			(!status || billStatus(e, today) === Number(status)) &&
-			(!category || category === e.category) &&
-			e.title.toLowerCase().includes(query.trim().toLowerCase()),
-	);
-	function reset() {
-		filter("");
-		tag("");
-		search("");
-	}
-	function open(e: Entry, action = false) {
-		warn("");
-		settle(action);
-		edit(e);
-	}
-	return (
-		<div className="bills">
-			<div className="banner">
-				<Landscape />
-				<small>
-					<CalendarDays />
-					{new Date(today + "T12:00:00").toLocaleDateString("pt-BR", {
-						dateStyle: "full",
-					})}
-				</small>
-				<h1>Contas a {income ? "receber" : "pagar"}</h1>
-				<p>
-					{income
-						? "Acompanhe recebimentos e valores em aberto."
-						: "Organize vencimentos e acompanhe os pagamentos do mês."}
-				</p>
-			</div>
-			<div className="tools">
-				<div className="groups">
-					{["A pagar", "A receber"].map((v, i) => (
-						<button
-							key={v}
-							aria-pressed={income === !!i}
-							onClick={() => {
-								tab(!!i);
-								reset();
-							}}
-						>
-							{v}
-						</button>
-					))}
-				</div>
-				<button
-					aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
-					onClick={() => hide(!hidden)}
-				>
-					{hidden ? <EyeOff /> : <Eye />}
-				</button>
-				<input
-					type="month"
-					min="1900-01"
-					max="2999-12"
-					aria-label="Mês de vencimento"
-					value={period(month)}
-					onChange={(e) => change(e.target.value)}
-				/>
-				<button
-					className="new"
-					disabled={locked}
-					onClick={() =>
-						open({
-							id: "",
-							title: "",
-							date: "",
-							category: "",
-							account: account === "Sem conta" ? "" : account,
-							due: today.startsWith(period(month))
-								? today
-								: period(month) + "-01",
-							cents: 0,
-						})
-					}
-				>
-					<Plus />
-					Nova conta
-				</button>
-			</div>
-			<div className="metrics">
-				{[
-					"Total do mês",
-					"Pendentes",
-					"Vencidas",
-					income ? "Recebidas" : "Pagas",
-				].map((title, i) => {
-					const group = monthRows.filter(
-						(e) => !i || billStatus(e, today) === i - 1,
-					);
-					const Icon = [Wallet, Clock, TriangleAlert, Check][i];
-					return (
-						<section key={title}>
-							<h3>
-								<Icon />
-								{title}
-							</h3>
-							<strong>
-								{format(group.reduce((n, e) => n + Math.abs(e.cents), 0))}
-							</strong>
-							<small>
-								{group.length} {group.length === 1 ? "conta" : "contas"}
-							</small>
-						</section>
-					);
-				})}
-			</div>
-			<section className="bill-list">
-				<div className="vd-between">
-					<h2>
-						<CalendarDays />
-						Vencimentos do mês
-					</h2>
-					<label>
-						Banco ou carteira{" "}
-						<AccountSelect
-							accounts={catalog.account}
-							value={account}
-							filter={bank}
-						/>
-					</label>
-				</div>
-				<div className="filterrow">
-					<input
-						type="search"
-						placeholder="Buscar descrição"
-						aria-label="Buscar descrição"
-						value={query}
-						onChange={(e) => search(e.target.value)}
-					/>
-					<select
-						aria-label="Status"
-						value={status}
-						onChange={(e) => filter(e.target.value)}
-					>
-						<option value="">Todos os status</option>
-						{labels.map((v, i) => (
-							<option key={v} value={i}>
-								{v}
-							</option>
-						))}
-					</select>
-					<select
-						aria-label="Categoria"
-						value={category}
-						onChange={(e) => tag(e.target.value)}
-					>
-						<option value="">Todas as categorias</option>
-						{options.map((v) => (
-							<option key={v}>{v}</option>
-						))}
-					</select>
-					<button
-						onClick={() => {
-							reset();
-							bank("");
-						}}
-					>
-						Limpar filtros
-					</button>
-				</div>
-				<div className="bill-row bill-head">
-					<span>Descrição e categoria</span>
-					<span>Vencimento</span>
-					<span>Conta</span>
-					<span>Status</span>
-					<span>Valor</span>
-					<span>Ações</span>
-				</div>
-				{!rows.length && (
-					<p className="bill-empty">
-						{monthRows.length
-							? "Nenhuma conta corresponde aos filtros."
-							: account
-								? "Sem contas neste banco para o mês selecionado."
-								: "Nenhuma conta com vencimento neste mês. Use “Nova conta” para começar."}
-					</p>
-				)}
-				{rows.map((e) => {
-					const state = billStatus(e, today);
-					return (
-						<article key={e.id} className="bill-row">
-							<div>
-								<b>{e.title}</b>
-								<small>{e.category}</small>
-							</div>
-							<div>
-								{br(e.due!)}
-								{e.due === today && !e.settled && <small>Vence hoje</small>}
-							</div>
-							<Bank name={e.account} />
-							<div>
-								<span className={"bill-state s" + state}>{labels[state]}</span>
-								{e.settled && <small>{br(e.date)}</small>}
-							</div>
-							<b>{format(Math.abs(e.cents))}</b>
-							<div className="bill-actions">
-								{e.settled ? (
-									<ConfirmAction undo className="pos" title="Desfazer baixa?" item={e.title}
-										message="A conta voltará a ficar em aberto e a movimentação será removida do extrato."
-										onConfirm={() => save({ ...e, settled: false, date: e.due! })}>
-										<Undo2 /> Desfazer
-									</ConfirmAction>
-								) : (
-									<button className="pos" onClick={() => open(e, true)}>
-										<Check />{income ? "Receber" : "Pagar"}
-									</button>
-								)}
-								<button
-									aria-label={"Editar " + e.title}
-									onClick={() => open(e)}
-								>
-									<Pencil />
-								</button>
-								<ConfirmAction
-									label={"Excluir " + e.title}
-									title="Excluir conta?"
-									item={e.title}
-									message={e.settled ? "A movimentação também será removida do extrato. Esta ação não poderá ser desfeita." : "Esta conta será removida da lista. Esta ação não poderá ser desfeita."}
-									onConfirm={() => save(e, true)}
-								>
-									<Trash2 />
-								</ConfirmAction>
-							</div>
-						</article>
-					);
-				})}
-			</section>
-			{draft && (
-				<dialog
-					ref={dialog}
-					className="vt-editor"
-					aria-label="Detalhes da conta"
-					onCancel={() => edit(null)}
-				>
-					<form
-						className="fields"
-						onSubmit={(event) => {
-							event.preventDefault();
-							const data = new FormData(event.currentTarget);
-							const get = (k: string) => String(data.get(k) || "").trim();
-							const cents = parseMoney(get("amount"));
-							if (!get("title") || !get("category") || !cents)
-								return warn(
-									"Informe descrição, categoria e valor positivo válido.",
-								);
-							const due = get("due"),
-								settled = pay || !!draft.settled;
-							const next = {
-								id: draft.id || crypto.randomUUID(),
-								due,
-								settled,
-								title: get("title"),
-								account: get("account") || undefined,
-								category: get("category"),
-								date: settled ? get("date") : due,
-								cents: income ? cents : -cents,
-							};
-							if (!save(next))
-								return warn(
-									"Não foi possível salvar. Recarregue a página e tente novamente.",
-								);
-							change(due);
-							reset();
-							if (account) bank(next.account || "Sem conta");
-							edit(null);
-						}}
-					>
-						<div className="vd-between">
-							<h2>
-								{pay
-									? income
-										? "Registrar recebimento"
-										: "Registrar pagamento"
-									: (draft.id ? "Editar" : "Nova") +
-										" conta a " +
-										(income ? "receber" : "pagar")}
-							</h2>
-							<button
-								type="button"
-								aria-label="Fechar"
-								onClick={() => edit(null)}
-							>
-								<X />
-							</button>
-						</div>
-						<label>
-							Descrição
-							<input
-								name="title"
-								required
-								maxLength={100}
-								defaultValue={draft.title}
-							/>
-						</label>
-						<label>
-							Valor (R$)
-							<input
-								name="amount"
-								inputMode="decimal"
-								required
-								placeholder="0,00"
-								defaultValue={
-									draft.cents
-										? (Math.abs(draft.cents) / 100).toFixed(2).replace(".", ",")
-										: ""
-								}
-							/>
-						</label>
-						<label>
-							Vencimento
-							<input
-								type="date"
-								name="due"
-								min="1900-01-01"
-								max="2999-12-31"
-								required
-								defaultValue={draft.due}
-							/>
-						</label>
-						<label>
-							Categoria
-							<input
-								list="bill-options"
-								required
-								name="category"
-								maxLength={45}
-								defaultValue={draft.category}
-								placeholder="Escolha ou digite uma categoria"
-							/>
-						</label>
-						<datalist id="bill-options">
-							{options.map((v) => (
-								<option key={v} value={v} />
-							))}
-						</datalist>
-						<label>
-							Banco ou carteira
-							<AccountSelect value={draft.account} accounts={catalog.account} />
-						</label>
-						{(pay || draft.settled) && (
-							<>
-								<label>
-									Data do {income ? "recebimento" : "pagamento"}
-									<input
-										type="date"
-										name="date"
-										min="1900-01-01"
-										max={today}
-										required
-										defaultValue={draft.settled ? draft.date : today}
-									/>
-								</label>
-								<p>
-									O registro atualiza o extrato. Nenhuma operação bancária será
-									realizada.
-								</p>
-							</>
-						)}
-						{error && <p role="alert">{error}</p>}
-						<button className="vt-save">
-							{pay ? "Confirmar registro" : "Salvar conta"}
-						</button>
-					</form>
-				</dialog>
-			)}
-		</div>
-	);
+export default function Bills({ entries, month, change, save, catalog, format, hidden, hide, locked }: Props) {
+  const [today, setToday] = useState(localDay);
+  const [income, tab] = useState(false);
+  const [status, filter] = useState("");
+  const [account, bank] = useState("");
+  const [category, tag] = useState("");
+  const [query, search] = useState("");
+  const [draft, edit] = useState<Entry | null>(null);
+  const [pay, settle] = useState(false);
+  const [error, warn] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const timer = setInterval(() => setToday(localDay()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (draft) dialog.current?.showModal();
+  }, [draft]);
+  const paid = income ? "Recebido" : "Pago";
+  const labels = ["Pendente", "Vencido", paid];
+  const options = income ? catalog.income : catalog.expense;
+  const monthRows = entries
+    .filter(
+      (e): e is Entry & { due: string } =>
+        typeof e.due === "string" && e.due.startsWith(period(month)) && e.cents > 0 === income && (!account || (e.account || "Sem conta") === account),
+    )
+    .sort((a, b) => a.due.localeCompare(b.due));
+  const rows = monthRows.filter(
+    (e) =>
+      (!status || billStatus(e, today) === Number(status)) &&
+      (!category || category === e.category) &&
+      e.title.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  function reset() {
+    filter("");
+    tag("");
+    search("");
+  }
+  function open(e: Entry, action = false) {
+    warn("");
+    settle(action);
+    edit(e);
+  }
+  return (
+    <div className="bills">
+      <div className="banner">
+        <Landscape />
+        <small>
+          <CalendarDays />
+          {new Date(`${today}T12:00:00`).toLocaleDateString("pt-BR", { dateStyle: "full" })}
+        </small>
+        <h1>Contas a {income ? "receber" : "pagar"}</h1>
+        <p>{income ? "Acompanhe recebimentos e valores em aberto." : "Organize vencimentos e acompanhe os pagamentos do mês."}</p>
+      </div>
+      <div className="tools">
+        <div className="groups">
+          {["A pagar", "A receber"].map((v, i) => (
+            <button
+              type="button"
+              key={v}
+              aria-pressed={income === !!i}
+              onClick={() => {
+                tab(!!i);
+                reset();
+              }}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-label={hidden ? "Mostrar valores" : "Ocultar valores"} onClick={() => hide(!hidden)}>
+          {hidden ? <EyeOff /> : <Eye />}
+        </button>
+        <input type="month" min="1900-01" max="2999-12" aria-label="Mês de vencimento" value={period(month)} onChange={(e) => change(e.target.value)} />
+        <button
+          type="button"
+          className="new"
+          disabled={locked}
+          onClick={() =>
+            open({
+              id: "",
+              title: "",
+              date: "",
+              category: "",
+              account: account === "Sem conta" ? "" : account,
+              due: today.startsWith(period(month)) ? today : `${period(month)}-01`,
+              cents: 0,
+            })
+          }
+        >
+          <Plus />
+          Nova conta
+        </button>
+      </div>
+      <div className="metrics">
+        {["Total do mês", "Pendentes", "Vencidas", income ? "Recebidas" : "Pagas"].map((title, i) => {
+          const group = monthRows.filter((e) => !i || billStatus(e, today) === i - 1);
+          const Icon = [Wallet, Clock, TriangleAlert, Check][i];
+          return (
+            <section key={title}>
+              <h3>
+                <Icon />
+                {title}
+              </h3>
+              <strong>{format(group.reduce((n, e) => n + Math.abs(e.cents), 0))}</strong>
+              <small>
+                {group.length} {group.length === 1 ? "conta" : "contas"}
+              </small>
+            </section>
+          );
+        })}
+      </div>
+      <section className="bill-list">
+        <div className="vd-between">
+          <h2>
+            <CalendarDays />
+            Vencimentos do mês
+          </h2>
+          <label htmlFor="bill-filter-bank">
+            Banco ou carteira <AccountSelect id="bill-filter-bank" accounts={catalog.account} value={account} filter={bank} />
+          </label>
+        </div>
+        <div className="filterrow">
+          <input type="search" placeholder="Buscar descrição" aria-label="Buscar descrição" value={query} onChange={(e) => search(e.target.value)} />
+          <select aria-label="Status" value={status} onChange={(e) => filter(e.target.value)}>
+            <option value="">Todos os status</option>
+            {labels.map((v, i) => (
+              <option key={v} value={i}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Categoria" value={category} onChange={(e) => tag(e.target.value)}>
+            <option value="">Todas as categorias</option>
+            {options.map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => {
+              reset();
+              bank("");
+            }}
+          >
+            Limpar filtros
+          </button>
+        </div>
+        <div className="bill-row bill-head">
+          <span>Descrição e categoria</span>
+          <span>Vencimento</span>
+          <span>Conta</span>
+          <span>Status</span>
+          <span>Valor</span>
+          <span>Ações</span>
+        </div>
+        {!rows.length && (
+          <p className="bill-empty">
+            {monthRows.length
+              ? "Nenhuma conta corresponde aos filtros."
+              : account
+                ? "Sem contas neste banco para o mês selecionado."
+                : "Nenhuma conta com vencimento neste mês. Use “Nova conta” para começar."}
+          </p>
+        )}
+        {rows.map((e) => {
+          const state = billStatus(e, today);
+          return (
+            <article key={e.id} className="bill-row">
+              <div>
+                <b>{e.title}</b>
+                <small>{e.category}</small>
+              </div>
+              <div>
+                {br(e.due)}
+                {e.due === today && !e.settled && <small>Vence hoje</small>}
+              </div>
+              <Bank name={e.account} />
+              <div>
+                <span className={`bill-state s${state}`}>{labels[state]}</span>
+                {e.settled && <small>{br(e.date)}</small>}
+              </div>
+              <b>{format(Math.abs(e.cents))}</b>
+              <div className="bill-actions">
+                {e.settled ? (
+                  <ConfirmAction
+                    undo
+                    className="pos"
+                    title="Desfazer baixa?"
+                    item={e.title}
+                    message="A conta voltará a ficar em aberto e a movimentação será removida do extrato."
+                    onConfirm={() => save({ ...e, settled: false, date: e.due })}
+                  >
+                    <Undo2 /> Desfazer
+                  </ConfirmAction>
+                ) : (
+                  <button type="button" className="pos" onClick={() => open(e, true)}>
+                    <Check />
+                    {income ? "Receber" : "Pagar"}
+                  </button>
+                )}
+                <button type="button" aria-label={`Editar ${e.title}`} onClick={() => open(e)}>
+                  <Pencil />
+                </button>
+                <ConfirmAction
+                  label={`Excluir ${e.title}`}
+                  title="Excluir conta?"
+                  item={e.title}
+                  message={
+                    e.settled
+                      ? "A movimentação também será removida do extrato. Esta ação não poderá ser desfeita."
+                      : "Esta conta será removida da lista. Esta ação não poderá ser desfeita."
+                  }
+                  onConfirm={() => save(e, true)}
+                >
+                  <Trash2 />
+                </ConfirmAction>
+              </div>
+            </article>
+          );
+        })}
+      </section>
+      {draft && (
+        <dialog ref={dialog} className="vt-editor" aria-label="Detalhes da conta" onCancel={() => edit(null)}>
+          <form
+            className="fields"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              const get = (k: string) => String(data.get(k) || "").trim();
+              const cents = parseMoney(get("amount"));
+              if (!get("title") || !get("category") || !cents) return warn("Informe descrição, categoria e valor positivo válido.");
+              const due = get("due"),
+                settled = pay || !!draft.settled;
+              const next = {
+                id: draft.id || crypto.randomUUID(),
+                due,
+                settled,
+                title: get("title"),
+                account: get("account") || undefined,
+                category: get("category"),
+                date: settled ? get("date") : due,
+                cents: income ? cents : -cents,
+              };
+              if (!save(next)) return warn("Não foi possível salvar. Recarregue a página e tente novamente.");
+              change(due);
+              reset();
+              if (account) bank(next.account || "Sem conta");
+              edit(null);
+            }}
+          >
+            <div className="vd-between">
+              <h2>
+                {pay ? (income ? "Registrar recebimento" : "Registrar pagamento") : `${draft.id ? "Editar" : "Nova"} conta a ${income ? "receber" : "pagar"}`}
+              </h2>
+              <button type="button" aria-label="Fechar" onClick={() => edit(null)}>
+                <X />
+              </button>
+            </div>
+            <label>
+              Descrição
+              <input name="title" required maxLength={100} defaultValue={draft.title} />
+            </label>
+            <label>
+              Valor (R$)
+              <input
+                name="amount"
+                inputMode="decimal"
+                required
+                placeholder="0,00"
+                defaultValue={draft.cents ? (Math.abs(draft.cents) / 100).toFixed(2).replace(".", ",") : ""}
+              />
+            </label>
+            <label>
+              Vencimento
+              <input type="date" name="due" min="1900-01-01" max="2999-12-31" required defaultValue={draft.due} />
+            </label>
+            <label>
+              Categoria
+              <input list="bill-options" required name="category" maxLength={45} defaultValue={draft.category} placeholder="Escolha ou digite uma categoria" />
+            </label>
+            <datalist id="bill-options">
+              {options.map((v) => (
+                <option key={v} value={v} />
+              ))}
+            </datalist>
+            <label htmlFor="bill-edit-bank">
+              Banco ou carteira
+              <AccountSelect id="bill-edit-bank" value={draft.account} accounts={catalog.account} />
+            </label>
+            {(pay || draft.settled) && (
+              <>
+                <label>
+                  Data do {income ? "recebimento" : "pagamento"}
+                  <input type="date" name="date" min="1900-01-01" max={today} required defaultValue={draft.settled ? draft.date : today} />
+                </label>
+                <p>O registro atualiza o extrato. Nenhuma operação bancária será realizada.</p>
+              </>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <button type="submit" className="vt-save">
+              {pay ? "Confirmar registro" : "Salvar conta"}
+            </button>
+          </form>
+        </dialog>
+      )}
+    </div>
+  );
 }

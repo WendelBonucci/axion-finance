@@ -1,341 +1,249 @@
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Pencil, Trash2, Wallet } from "lucide-react";
+import { useState } from "react";
 import ConfirmAction from "../ConfirmAction";
 import { Bank } from "./Bank";
-import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
-import { useState } from "react";
-import {
-	Pencil,
-	Trash2,
-	CalendarDays,
-	ArrowLeftRight,
-	Wallet,
-} from "lucide-react";
-import { daily, period, type Entry, type Adjustment } from "./ledger";
+import { type Adjustment, daily, type Entry, period } from "./ledger";
+
 type Props = {
-	entries: Entry[];
-	offsets: Adjustment[];
-	month: number;
-	format: (v: number) => string;
-	edit: (e: Entry) => void;
-	save: (e: Entry, remove: boolean) => void;
+  entries: Entry[];
+  offsets: Adjustment[];
+  month: number;
+  format: (v: number) => string;
+  edit: (e: Entry) => void;
+  save: (e: Entry, remove: boolean) => void;
 };
+const figureLabels = ["Saldo anterior", "Entradas", "Saídas", "Resultado do dia", "Saldo de fechamento"];
 const br = (date: string) => date.split("-").reverse().join("/");
 export function Statement({ entries, offsets, month, format, edit, save }: Props) {
-	const [from, start] = useState(""),
-		[to, end] = useState(""),
-		[category, filter] = useState(""),
-		[kind, type] = useState(0),
-		[query, search] = useState("");
-	const [day, select] = useState(() => {
-		const now = new Date();
-		return (
-			period(month) +
-			"-" +
-			(now.getFullYear() * 12 + now.getMonth() === month
-				? String(now.getDate()).padStart(2, "0")
-				: "01")
-		);
-	});
-	const days = Array.from(
-		{ length: new Date(Math.floor(month / 12), (month % 12) + 1, 0).getDate() },
-		(_, i) => period(month) + "-" + String(i + 1).padStart(2, "0"),
-	);
-	const list = entries.filter(
-		(e) =>
-			(!from || e.date >= from) &&
-			(!to || e.date <= to) &&
-			(!category || e.category === category) &&
-			(!kind || kind * e.cents > 0) &&
-			e.title.toLowerCase().includes(query.toLowerCase()),
-	);
-	const groups = new Map<string, Entry[]>();
-	const balances = new Map<string, number>();
-	let running = 0;
-	for (const e of [...entries, ...offsets].sort((a, b) => a.date.localeCompare(b.date))) {
-		running += e.cents;
-		balances.set(e.date, running);
-	}
-	for (const e of list.sort((a, b) => b.date.localeCompare(a.date))) {
-		const rows = groups.get(e.date) || [];
-		rows.push(e);
-		groups.set(e.date, rows);
-	}
-	const selected = entries.filter((e) => e.date === day);
-	return (
-		<>
-			<section className="daily">
-				<div className="vd-between">
-					<h2>
-						<CalendarDays />
-						Extrato diário
-					</h2>
-					<label>
-						Data do extrato{" "}
-						<input
-							type="date"
-							value={day}
-							min={days[0]}
-							max={days.at(-1)}
-							onChange={(e) => {
-								if (days.includes(e.target.value)) select(e.target.value);
-							}}
-						/>
-					</label>
-				</div>
-				<div className="figures">
-					{daily(entries, day, offsets).map((n, i) => (
-						<div key={i}>
-							<small>
-								{
-									[
-										"Saldo anterior",
-										"Entradas",
-										"Saídas",
-										"Resultado do dia",
-										"Saldo de fechamento",
-									][i]
-								}
-							</small>
-							<b>{format(n)}</b>
-						</div>
-					))}
-				</div>
-				<div className="vd-between">
-					<b>Lançamentos de {br(day)}</b>
-					<button
-						className="pos"
-						onClick={() =>
-							edit({ title: "", date: day, category: "", id: "", cents: 0 })
-						}
-					>
-						+ Adicionar lançamento
-					</button>
-				</div>
-				{selected.length ? (
-					selected.map((e) => (
-						<button
-							className="vd-between dayentry"
-							key={e.id}
-							onClick={() => edit(e)}
-						>
-							<span>
-								{e.title}
-								<small className="bank-name">
-									<Bank name={e.account} />
-								</small>
-							</span>
-							<b>{format(e.cents)}</b>
-						</button>
-					))
-				) : (
-					<p>Sem lançamentos nesta data. O saldo anterior foi mantido.</p>
-				)}
-				<details>
-					<summary>Ver fechamentos do mês</summary>
-					{days.map((d) => (
-						<button
-							key={d}
-							className="vd-between dayentry"
-							onClick={() => select(d)}
-						>
-							{br(d)}
-							<b>{format(daily(entries, d, offsets)[4])}</b>
-						</button>
-					))}
-				</details>
-			</section>
-			<section className="history">
-				<h2>
-					<ArrowLeftRight />
-					Histórico de movimentações
-				</h2>
-				<div className="filterrow">
-					<label>
-						De{" "}
-						<input
-							type="date"
-							value={from}
-							onChange={(e) => start(e.target.value)}
-						/>
-					</label>
-					<label>
-						Até{" "}
-						<input
-							type="date"
-							value={to}
-							onChange={(e) => end(e.target.value)}
-						/>
-					</label>
-					<select
-						aria-label="Categoria"
-						value={category}
-						onChange={(e) => filter(e.target.value)}
-					>
-						<option value="">Todas as categorias</option>
-						{[...new Set([...entries.map((e) => e.category), category])]
-							.filter(Boolean)
-							.map((c) => (
-								<option key={c}>{c}</option>
-							))}
-					</select>
-					<select
-						aria-label="Tipo"
-						value={kind}
-						onChange={(e) => type(+e.target.value)}
-					>
-						<option value={0}>Todos os tipos</option>
-						<option value={1}>Entradas</option>
-						<option value={-1}>Saídas</option>
-					</select>
-					<input
-						type="search"
-						aria-label="Descrição"
-						placeholder="Buscar descrição"
-						value={query}
-						onChange={(e) => search(e.target.value)}
-					/>
-					<button
-						onClick={() => {
-							start("");
-							end("");
-							filter("");
-							type(0);
-							search("");
-						}}
-					>
-						Limpar
-					</button>
-				</div>
-				<div className="record headings">
-					<span>Descrição</span>
-					<span>Categoria</span>
-					<span>Data</span>
-					<span>Valor</span>
-					<span>Ações</span>
-				</div>
-				{[...groups].map(([d, rows]) => (
-					<div key={d}>
-						<div className="vd-between groupday">
-							<b>
-								{new Date(d + "T12:00:00").toLocaleDateString("pt-BR", {
-									dateStyle: "long",
-								})}
-							</b>
-							<span>Saldo do dia　{format(balances.get(d)!)}</span>
-						</div>
-						{rows.map((e) => (
-							<div className="record" key={e.id}>
-								<b>
-									<span className={e.cents > 0 ? "pos" : "neg"}>
-										{e.cents > 0 ? <ArrowDownLeft /> : <ArrowUpRight />}
-									</span>
-									<span>
-										{e.title}
-										<small className="bank-name">
-											<Bank name={e.account} />
-										</small>
-									</span>
-								</b>
-								<span>{e.category}</span>
-								<span>{br(d)}</span>
-								<b className={e.cents > 0 ? "pos" : "neg"}>
-									{e.cents > 0 ? "+ " : ""}
-									{format(e.cents)}
-								</b>
-								<div>
-									<button
-										aria-label={"Editar " + e.title}
-										onClick={() => edit(e)}
-									>
-										<Pencil />
-									</button>
-									<ConfirmAction
-										label={"Excluir " + e.title}
-										title="Excluir movimentação?"
-										item={e.title}
-										message={e.due ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto." : "Esta ação não poderá ser desfeita."}
-										onConfirm={() => save(e, true)}
-									>
-										<Trash2 />
-									</ConfirmAction>
-								</div>
-							</div>
-						))}
-					</div>
-				))}
-				<p>
-					{from && to && from > to
-						? "Intervalo inválido"
-						: list.length +
-							" movimentações · Resultado filtrado " +
-							format(list.reduce((n, e) => n + e.cents, 0))}
-				</p>
-			</section>
-		</>
-	);
+  const [from, start] = useState(""),
+    [to, end] = useState(""),
+    [category, filter] = useState(""),
+    [kind, type] = useState(0),
+    [query, search] = useState("");
+  const [day, select] = useState(() => {
+    const now = new Date();
+    return `${period(month)}-${now.getFullYear() * 12 + now.getMonth() === month ? String(now.getDate()).padStart(2, "0") : "01"}`;
+  });
+  const days = Array.from(
+    { length: new Date(Math.floor(month / 12), (month % 12) + 1, 0).getDate() },
+    (_, i) => `${period(month)}-${String(i + 1).padStart(2, "0")}`,
+  );
+  const list = entries.filter(
+    (e) =>
+      (!from || e.date >= from) &&
+      (!to || e.date <= to) &&
+      (!category || e.category === category) &&
+      (!kind || kind * e.cents > 0) &&
+      e.title.toLowerCase().includes(query.toLowerCase()),
+  );
+  const groups = new Map<string, Entry[]>();
+  const balances = new Map<string, number>();
+  let running = 0;
+  for (const e of [...entries, ...offsets].sort((a, b) => a.date.localeCompare(b.date))) {
+    running += e.cents;
+    balances.set(e.date, running);
+  }
+  for (const e of list.sort((a, b) => b.date.localeCompare(a.date))) {
+    const rows = groups.get(e.date) || [];
+    rows.push(e);
+    groups.set(e.date, rows);
+  }
+  const selected = entries.filter((e) => e.date === day);
+  return (
+    <>
+      <section className="daily">
+        <div className="vd-between">
+          <h2>
+            <CalendarDays />
+            Extrato diário
+          </h2>
+          <label>
+            Data do extrato{" "}
+            <input
+              type="date"
+              value={day}
+              min={days[0]}
+              max={days.at(-1)}
+              onChange={(e) => {
+                if (days.includes(e.target.value)) select(e.target.value);
+              }}
+            />
+          </label>
+        </div>
+        <div className="figures">
+          {daily(entries, day, offsets).map((n, i) => (
+            <div key={figureLabels[i]}>
+              <small>{figureLabels[i]}</small>
+              <b>{format(n)}</b>
+            </div>
+          ))}
+        </div>
+        <div className="vd-between">
+          <b>Lançamentos de {br(day)}</b>
+          <button type="button" className="pos" onClick={() => edit({ title: "", date: day, category: "", id: "", cents: 0 })}>
+            + Adicionar lançamento
+          </button>
+        </div>
+        {selected.length ? (
+          selected.map((e) => (
+            <button type="button" className="vd-between dayentry" key={e.id} onClick={() => edit(e)}>
+              <span>
+                {e.title}
+                <small className="bank-name">
+                  <Bank name={e.account} />
+                </small>
+              </span>
+              <b>{format(e.cents)}</b>
+            </button>
+          ))
+        ) : (
+          <p>Sem lançamentos nesta data. O saldo anterior foi mantido.</p>
+        )}
+        <details>
+          <summary>Ver fechamentos do mês</summary>
+          {days.map((d) => (
+            <button type="button" key={d} className="vd-between dayentry" onClick={() => select(d)}>
+              {br(d)}
+              <b>{format(daily(entries, d, offsets)[4])}</b>
+            </button>
+          ))}
+        </details>
+      </section>
+      <section className="history">
+        <h2>
+          <ArrowLeftRight />
+          Histórico de movimentações
+        </h2>
+        <div className="filterrow">
+          <label>
+            De <input type="date" value={from} onChange={(e) => start(e.target.value)} />
+          </label>
+          <label>
+            Até <input type="date" value={to} onChange={(e) => end(e.target.value)} />
+          </label>
+          <select aria-label="Categoria" value={category} onChange={(e) => filter(e.target.value)}>
+            <option value="">Todas as categorias</option>
+            {[...new Set([...entries.map((e) => e.category), category])].filter(Boolean).map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <select aria-label="Tipo" value={kind} onChange={(e) => type(+e.target.value)}>
+            <option value={0}>Todos os tipos</option>
+            <option value={1}>Entradas</option>
+            <option value={-1}>Saídas</option>
+          </select>
+          <input type="search" aria-label="Descrição" placeholder="Buscar descrição" value={query} onChange={(e) => search(e.target.value)} />
+          <button
+            type="button"
+            onClick={() => {
+              start("");
+              end("");
+              filter("");
+              type(0);
+              search("");
+            }}
+          >
+            Limpar
+          </button>
+        </div>
+        <div className="record headings">
+          <span>Descrição</span>
+          <span>Categoria</span>
+          <span>Data</span>
+          <span>Valor</span>
+          <span>Ações</span>
+        </div>
+        {[...groups].map(([d, rows]) => (
+          <div key={d}>
+            <div className="vd-between groupday">
+              <b>{new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { dateStyle: "long" })}</b>
+              <span>Saldo do dia　{format(balances.get(d) ?? 0)}</span>
+            </div>
+            {rows.map((e) => (
+              <div className="record" key={e.id}>
+                <b>
+                  <span className={e.cents > 0 ? "pos" : "neg"}>{e.cents > 0 ? <ArrowDownLeft /> : <ArrowUpRight />}</span>
+                  <span>
+                    {e.title}
+                    <small className="bank-name">
+                      <Bank name={e.account} />
+                    </small>
+                  </span>
+                </b>
+                <span>{e.category}</span>
+                <span>{br(d)}</span>
+                <b className={e.cents > 0 ? "pos" : "neg"}>
+                  {e.cents > 0 ? "+ " : ""}
+                  {format(e.cents)}
+                </b>
+                <div>
+                  <button type="button" aria-label={`Editar ${e.title}`} onClick={() => edit(e)}>
+                    <Pencil />
+                  </button>
+                  <ConfirmAction
+                    label={`Excluir ${e.title}`}
+                    title="Excluir movimentação?"
+                    item={e.title}
+                    message={
+                      e.due ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto." : "Esta ação não poderá ser desfeita."
+                    }
+                    onConfirm={() => save(e, true)}
+                  >
+                    <Trash2 />
+                  </ConfirmAction>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+        <p>
+          {from && to && from > to
+            ? "Intervalo inválido"
+            : `${list.length} movimentações · Resultado filtrado ${format(list.reduce((n, e) => n + e.cents, 0))}`}
+        </p>
+      </section>
+    </>
+  );
 }
-export function Categories({
-	rows,
-	format,
-}: {
-	rows: Entry[];
-	format: Props["format"];
-}) {
-	const map = new Map<string, number>();
-	let total = 0;
-	for (const e of rows)
-		if (e.cents < 0) {
-			total -= e.cents;
-			map.set(e.category, (map.get(e.category) || 0) - e.cents);
-		}
-	let angle = 0;
-	const values = [...map]
-		.sort((a, b) => b[1] - a[1])
-		.map(([label, n], i) => {
-			const start = angle;
-			angle += (360 * n) / total;
-			return {
-				label,
-				n,
-				color: ["#50cf89", "#86a9db", "#dcb875", "#30ada4", "#d68899"][i % 5],
-				start,
-				angle,
-			};
-		});
-	return (
-		<section>
-			<h2>
-				<Wallet />
-				Despesas por categoria
-			</h2>
-			{total ? (
-				<div className="activity">
-					<div
-						className="ring"
-						style={{
-							background:
-								"conic-gradient(" +
-								values
-									.map(
-										(v) => v.color + " " + v.start + "deg " + v.angle + "deg",
-									)
-									.join(",") +
-								")",
-						}}
-					>
-						<b>{values.length}</b>
-					</div>
-					<div>
-						{values.map((v) => (
-							<div className="vd-between" key={v.label}>
-								<b style={{ color: v.color }}>{v.label}</b>
-								{format(v.n)}
-							</div>
-						))}
-					</div>
-				</div>
-			) : (
-				<p>Sem despesas neste mês.</p>
-			)}
-		</section>
-	);
+export function Categories({ rows, format }: { rows: Entry[]; format: Props["format"] }) {
+  const map = new Map<string, number>();
+  let total = 0;
+  for (const e of rows)
+    if (e.cents < 0) {
+      total -= e.cents;
+      map.set(e.category, (map.get(e.category) || 0) - e.cents);
+    }
+  let angle = 0;
+  const values = [...map]
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, n], i) => {
+      const start = angle;
+      angle += (360 * n) / total;
+      return { label, n, color: ["#50cf89", "#86a9db", "#dcb875", "#30ada4", "#d68899"][i % 5], start, angle };
+    });
+  return (
+    <section>
+      <h2>
+        <Wallet />
+        Despesas por categoria
+      </h2>
+      {total ? (
+        <div className="activity">
+          <div className="ring" style={{ background: `conic-gradient(${values.map((v) => `${v.color} ${v.start}deg ${v.angle}deg`).join(",")})` }}>
+            <b>{values.length}</b>
+          </div>
+          <div>
+            {values.map((v) => (
+              <div className="vd-between" key={v.label}>
+                <b style={{ color: v.color }}>{v.label}</b>
+                {format(v.n)}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p>Sem despesas neste mês.</p>
+      )}
+    </section>
+  );
 }

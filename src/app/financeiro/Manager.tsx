@@ -1,119 +1,104 @@
+import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import ConfirmAction from "../ConfirmAction";
 import { Bank } from "./Bank";
-import { useEffect, useRef, useState } from "react";
-import { X, Pencil, Trash2, Plus } from "lucide-react";
 import type { Catalog, Group } from "./catalog";
 
-export default function Manager({
-	catalog,
-	close,
-	apply,
-}: {
-	catalog: Catalog;
-	close: () => void;
-	apply: (g: Group, old: string, name: string) => void;
-}) {
-	const dialog = useRef<HTMLDialogElement>(null);
-	const [group, select] = useState<Group>("income");
-	const [old, rename] = useState(""),
-		[name, input] = useState(""),
-		[error, warn] = useState("");
-	useEffect(() => {
-		dialog.current?.showModal();
-	}, []);
-	function reset(value = "") {
-		rename(value);
-		input(value);
-		warn("");
-	}
-	function change(before: string, after: string) {
-		try {
-			apply(group, before, after);
-			reset();
-		} catch (e) {
-			warn(e instanceof Error ? e.message : "Erro ao salvar.");
-		}
-	}
-	return (
-		<dialog
-			className="vt-editor organizer"
-			ref={dialog}
-			onCancel={close}
-			aria-label="Contas e categorias"
-		>
-			<div className="vd-between">
-				<h2>Contas e categorias</h2>
-				<button aria-label="Fechar" onClick={close}>
-					<X />
-				</button>
-			</div>
-			<div className="groups">
-				{(["income", "expense", "account"] as const).map((g, i) => (
-					<button
-						key={g}
-						aria-pressed={group === g}
-						onClick={() => {
-							select(g);
-							reset();
-						}}
-					>
-						{["Receitas", "Despesas", "Contas"][i]}
-					</button>
-				))}
-			</div>
-			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					if (name.trim()) change(old, name.trim());
-				}}
-			>
-				<input
-					aria-label="Nome"
-					maxLength={45}
-					placeholder={
-						group === "account" ? "Novo banco ou carteira" : "Nova categoria"
-					}
-					value={name}
-					onChange={(e) => input(e.target.value)}
-				/>
-				<button className="vt-save" disabled={!name.trim()}>
-					{old ? (
-						"Salvar"
-					) : (
-						<>
-							<Plus />
-							Criar
-						</>
-					)}
-				</button>
-			</form>
-			{old && (
-				<button onClick={() => reset()}>Cancelar alteração de “{old}”</button>
-			)}
-			<small>
-				Renomear atualiza os lançamentos de todos os meses. Apenas itens sem uso
-				podem ser excluídos.
-			</small>
-			{error && <p role="alert">{error}</p>}
-			<div className="names">
-				{catalog[group].map((n) => (
-					<div key={n}>
-						<span>{group === "account" ? <Bank name={n} /> : n}</span>
-						<button aria-label={"Renomear " + n} onClick={() => reset(n)}>
-							<Pencil />
-						</button>
-						<ConfirmAction
-							label={"Excluir " + n}
-							title={group === "account" ? "Excluir conta?" : "Excluir categoria?"}
-							item={n}
-							message="Esta exclusão não poderá ser desfeita."
-							onConfirm={() => change(n, "")}
-						>
-							<Trash2 />
-						</ConfirmAction>
-					</div>
-				))}
-			</div>
-		</dialog>
-	);
+export default function Manager({ catalog, close, apply }: { catalog: Catalog; close: () => void; apply: (g: Group, old: string, name: string) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [group, select] = useState<Group>("income");
+  const [old, rename] = useState(""),
+    [name, input] = useState(""),
+    [error, warn] = useState("");
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  function reset(value = "") {
+    rename(value);
+    input(value);
+    warn("");
+  }
+  function change(before: string, after: string) {
+    try {
+      apply(group, before, after);
+      reset();
+    } catch (e) {
+      warn(e instanceof Error ? e.message : "Erro ao salvar.");
+    }
+  }
+  return (
+    <dialog className="vt-editor organizer" ref={dialog} onCancel={close} aria-label="Contas e categorias">
+      <div className="vd-between">
+        <h2>Contas e categorias</h2>
+        <button type="button" aria-label="Fechar" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <div className="groups">
+        {(["income", "expense", "account"] as const).map((g, i) => (
+          <button
+            type="button"
+            key={g}
+            aria-pressed={group === g}
+            onClick={() => {
+              select(g);
+              reset();
+            }}
+          >
+            {["Receitas", "Despesas", "Contas"][i]}
+          </button>
+        ))}
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) change(old, name.trim());
+        }}
+      >
+        <input
+          aria-label="Nome"
+          maxLength={45}
+          placeholder={group === "account" ? "Novo banco ou carteira" : "Nova categoria"}
+          value={name}
+          onChange={(e) => input(e.target.value)}
+        />
+        <button type="submit" className="vt-save" disabled={!name.trim()}>
+          {old ? (
+            "Salvar"
+          ) : (
+            <>
+              <Plus />
+              Criar
+            </>
+          )}
+        </button>
+      </form>
+      {old && (
+        <button type="button" onClick={() => reset()}>
+          Cancelar alteração de “{old}”
+        </button>
+      )}
+      <small>Renomear atualiza os lançamentos de todos os meses. Apenas itens sem uso podem ser excluídos.</small>
+      {error && <p role="alert">{error}</p>}
+      <div className="names">
+        {catalog[group].map((n) => (
+          <div key={n}>
+            <span>{group === "account" ? <Bank name={n} /> : n}</span>
+            <button type="button" aria-label={`Renomear ${n}`} onClick={() => reset(n)}>
+              <Pencil />
+            </button>
+            <ConfirmAction
+              label={`Excluir ${n}`}
+              title={group === "account" ? "Excluir conta?" : "Excluir categoria?"}
+              item={n}
+              message="Esta exclusão não poderá ser desfeita."
+              onConfirm={() => change(n, "")}
+            >
+              <Trash2 />
+            </ConfirmAction>
+          </div>
+        ))}
+      </div>
+    </dialog>
+  );
 }

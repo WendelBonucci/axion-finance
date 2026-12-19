@@ -39,17 +39,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: [image] },
 };
 
-export default function RootLayout({
-  children,
-}: LayoutProps<"/">) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html suppressHydrationWarning lang="pt-BR" className={`${poppins.variable} dark h-full antialiased`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try { document.documentElement.classList.toggle("dark", localStorage.getItem("vt-theme") !== "light") } catch {}` }} />
+        <script>{`try { document.documentElement.classList.toggle("dark", localStorage.getItem("vt-theme") !== "light") } catch {}`}</script>
       </head>
-      <body className="min-h-full flex flex-col font-sans">
-        {children}
-      </body>
+      <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );
 }

@@ -1,9 +1,5 @@
 import Dashboard from "../home/Dashboard";
-export const metadata = {
-	title: "Financeiro",
-	robots: { index: false, follow: false },
-	alternates: { canonical: "/financeiro" },
-};
+export const metadata = { title: "Financeiro", robots: { index: false, follow: false }, alternates: { canonical: "/financeiro" } };
 export default function Financeiro() {
-	return <Dashboard finance />;
+  return <Dashboard finance />;
 }

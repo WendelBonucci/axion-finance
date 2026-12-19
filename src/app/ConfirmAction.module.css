@@ -1,24 +1,12 @@
 dialog.popup {
-	--accent: #ff8e95;
-	position: fixed;
-	inset: 0;
-	margin: auto;
-	width: min(400px, calc(100vw - 32px));
-	max-height: 90dvh;
-	overflow: auto;
-	background: light-dark(#ffffff, #1b1d1e);
-	color: light-dark(#17241f, #f4f6f5);
-	border: 1px solid light-dark(#d5dfe2, #373a3c);
-	border-radius: 16px;
-	padding: clamp(18px, 5vw, 24px);
-	box-shadow: 0 24px 80px #0007;
+  --accent: #ff8e95; position: fixed; inset: 0; margin: auto; width: min(400px, calc(100vw - 32px)); max-height: 90dvh; overflow: auto;
+  background: light-dark(#ffffff, #1b1d1e); color: light-dark(#17241f, #f4f6f5); border: 1px solid light-dark(#d5dfe2, #373a3c); border-radius: 16px;
+  padding: clamp(18px, 5vw, 24px); box-shadow: 0 24px 80px #0007;
 }
 .popup[data-undo="true"] { --accent: #64dcaa; }
 .popup::backdrop { background: light-dark(#1c302b66, #050807b8); backdrop-filter: blur(4px); }
 .top, .actions { display: flex; justify-content: space-between; gap: 10px; }
-.popup button, .top span {
-	display: grid; place-items: center; border-radius: 9px;
-}
+.popup button, .top span { display: grid; place-items: center; border-radius: 9px; }
 .top span { width: 42px; height: 42px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
 .top svg { width: 19px; height: 19px; }
 .popup button { cursor: pointer; transition: background .15s; }
