@@ -1,7 +1,9 @@
 import { ArrowUpRight, Check, GripVertical, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { preview } from "@/lib/firebase";
 import { period } from "../financeiro/ledger";
+import { useStore } from "../Session";
 import { columns, priorities, progress, reorder, seed, setStatus, type Task } from "./model";
 import TaskPie from "./TaskPie";
 
@@ -131,6 +133,7 @@ function Editor({ task, last, save, close, remove }: { task: Task; last: number;
 }
 
 export default function Tasks({ month, last, board }: { month: number; last: number; board: boolean }) {
+  const store = useStore();
   const [boards, changeBoards] = useState<string[]>([]);
   const [active, choose] = useState("");
   const [priority, rank] = useState("");
@@ -150,7 +153,7 @@ export default function Tasks({ month, last, board }: { month: number; last: num
     const name = window.prompt("Nome do novo quadro")?.trim();
     if (!name || name === "Meu quadro" || boards.includes(name)) return;
     try {
-      localStorage.setItem(`${base}-names`, JSON.stringify([...boards, name]));
+      store.setItem(`${base}-names`, JSON.stringify([...boards, name]));
       changeBoards([...boards, name]);
       choose(name);
       reset();
@@ -165,19 +168,19 @@ export default function Tasks({ month, last, board }: { month: number; last: num
   useEffect(() => {
     function read() {
       try {
-        const names: string[] = JSON.parse(localStorage.getItem(`${base}-names`) || "[]");
+        const names: string[] = JSON.parse(store.getItem(`${base}-names`) || "[]");
         changeBoards(names);
         const extras = board
           ? []
           : names.flatMap((n) => {
               const k = `${base}-extra-${n}`;
-              return JSON.parse(localStorage.getItem(k) || "[]").map((v: Task) => ({ ...v, id: `${k}|${v.id}` }));
+              return JSON.parse(store.getItem(k) || "[]").map((v: Task) => ({ ...v, id: `${k}|${v.id}` }));
             });
-        const stored = JSON.parse(localStorage.getItem(key) || "null");
-        set([...(Array.isArray(stored) ? stored : active ? [] : seed(JSON.parse(localStorage.getItem(`vt-demo-tasks-${month}`) || "null"))), ...extras]);
+        const stored = JSON.parse(store.getItem(key) || "null");
+        set([...(Array.isArray(stored) ? stored : active || !preview ? [] : seed(JSON.parse(store.getItem(`vt-demo-tasks-${month}`) || "null"))), ...extras]);
       } catch {
         warn(true);
-        set(seed(null));
+        set(preview ? seed(null) : []);
       }
     }
     read();
@@ -187,12 +190,12 @@ export default function Tasks({ month, last, board }: { month: number; last: num
       window.removeEventListener("storage", read);
       window.removeEventListener("pageshow", read);
     };
-  }, [key, month, board, base, active]);
+  }, [key, month, board, base, active, store]);
   function commit(next: Task[]) {
     set(next);
     edit(null);
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      store.setItem(key, JSON.stringify(next));
     } catch {
       warn(true);
     }
@@ -251,7 +254,7 @@ export default function Tasks({ month, last, board }: { month: number; last: num
     return () => clearInterval(timer);
   }, [drag]);
   const done = tasks.filter((t) => t.status === 2).length;
-  const note = error && <p role="alert">Armazenamento local indisponível.</p>;
+  const note = error && <p role="alert">Armazenamento indisponível.</p>;
   const counts = order.map((status) => tasks.filter((t) => t.status === status).length);
   if (!board)
     return (
@@ -298,7 +301,7 @@ export default function Tasks({ month, last, board }: { month: number; last: num
   return (
     <>
       <p>
-        {done} de {tasks.length} concluídas · Salvas neste navegador · Arraste os cartões para mudar de etapa
+        {done} de {tasks.length} concluídas · {preview ? "Salvas neste navegador" : "Firestore"} · Arraste os cartões para mudar de etapa
       </p>
       {note}
       <div className="filterrow">

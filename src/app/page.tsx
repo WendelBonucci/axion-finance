@@ -1,8 +1,17 @@
 "use client";
 
+import {
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  updateProfile,
+} from "firebase/auth";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { firebaseClient, preview } from "@/lib/firebase";
 import Landscape from "./Landscape";
 import ThemeToggle from "./ThemeToggle";
 import "./access.css";
@@ -13,6 +22,41 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const signup = mode === "signup";
   const reset = mode === "reset";
+  const [busy, wait] = useState(false);
+  async function access(data?: FormData) {
+    if (busy || preview) return;
+    wait(true);
+    setNotice("");
+    try {
+      const { auth } = firebaseClient();
+      const email = String(data?.get("email") ?? "").trim();
+      const password = String(data?.get("password") ?? "");
+      if (!data) await signInWithPopup(auth, new GoogleAuthProvider());
+      else if (reset) {
+        await sendPasswordResetEmail(auth, email);
+        setNotice("Se houver uma conta, confira sua caixa de entrada e o spam.");
+        return;
+      } else if (signup) {
+        const { user } = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(user, { displayName: String(data.get("name") ?? "").trim() });
+      } else await signInWithEmailAndPassword(auth, email, password);
+      window.location.replace("/home");
+    } catch (err) {
+      const code = err instanceof Error && "code" in err ? String(err.code) : "";
+      const messages: Record<string, string> = {
+        "auth/unauthorized-domain": "Adicione este domínio aos domínios autorizados do Firebase.",
+        "auth/popup-blocked": "Permita pop-ups para continuar com o Google.",
+        "auth/popup-closed-by-user": "Acesso cancelado.",
+        "auth/invalid-credential": "Confira o e-mail e a senha.",
+        "auth/email-already-in-use": "Tente entrar ou recuperar sua senha.",
+        "auth/too-many-requests": "Aguarde alguns minutos antes de tentar novamente.",
+        "auth/weak-password": "Escolha uma senha mais forte.",
+      };
+      setNotice(messages[code] ?? "Não foi possível concluir. Verifique a conexão e a configuração do Firebase.");
+    } finally {
+      wait(false);
+    }
+  }
   function change(next: typeof mode) {
     setMode(next);
     setVisible(false);
@@ -40,13 +84,7 @@ export default function Home() {
           key={mode}
           onSubmit={(event) => {
             event.preventDefault();
-            setNotice(
-              reset
-                ? "Envio indisponível na prévia. Nenhum e-mail foi enviado."
-                : signup
-                  ? "Cadastro em demonstração. Nenhuma conta foi criada."
-                  : "Login em demonstração. Nenhum dado foi enviado.",
-            );
+            void access(new FormData(event.currentTarget));
           }}
         >
           <h1>{reset ? "Recuperar senha" : signup ? "Crie sua conta" : "Boas-vindas!"}</h1>
@@ -59,7 +97,7 @@ export default function Home() {
           </p>
           {!reset && (
             <>
-              <button type="button" className="vt-google" onClick={() => setNotice("O acesso com Google estará disponível após a integração com o Firebase.")}>
+              <button type="button" className="vt-google" disabled={busy || preview} onClick={() => access()}>
                 <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.1 5.1 0 0 1-2.2 3.34v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.11Z" />
                   <path
@@ -80,12 +118,12 @@ export default function Home() {
           {signup && (
             <label>
               Nome
-              <input required autoComplete="name" pattern=".*\S.*" placeholder="Seu nome" />
+              <input name="name" required autoComplete="name" pattern=".*\S.*" placeholder="Seu nome" />
             </label>
           )}
           <label>
             E-mail
-            <input type="email" required autoComplete="email" placeholder="voce@exemplo.com" />
+            <input name="email" type="email" required autoComplete="email" placeholder="voce@exemplo.com" />
           </label>
           {!reset && (
             <>
@@ -100,6 +138,7 @@ export default function Home() {
               <div className="vt-password">
                 <input
                   id="password"
+                  name="password"
                   type={visible ? "text" : "password"}
                   required
                   minLength={signup ? 8 : undefined}
@@ -112,7 +151,7 @@ export default function Home() {
               </div>
             </>
           )}
-          <button className="vt-submit" type="submit">
+          <button className="vt-submit" type="submit" disabled={busy || preview}>
             {reset ? "Enviar link" : signup ? "Criar conta" : "Entrar"}
             <ArrowRight size={20} />
           </button>
@@ -122,8 +161,8 @@ export default function Home() {
               {reset ? "Voltar ao login" : signup ? "Entrar" : "Criar conta"}
             </button>
           </div>
-          <output>{notice || "Prévia sem autenticação. Use apenas dados fictícios."}</output>
-          {mode === "login" && (
+          <output>{notice || (busy ? "Aguarde…" : preview ? "Prévia sem autenticação. Use apenas dados fictícios." : "")}</output>
+          {preview && mode === "login" && (
             <Link className="vt-demo" href="/home">
               Explorar demonstração <ArrowRight size={16} />
             </Link>

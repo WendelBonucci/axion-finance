@@ -12,6 +12,7 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "decimal.js": "^10.6.0",
+    "firebase": "^12.14.0",
     "lucide-react": "^1.88.0",
     "motion": "^15.0.1",
     "next": "16.5.0",

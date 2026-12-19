@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { preview } from "@/lib/firebase";
 import Exchange from "../cambio/Exchange";
 import Bills from "../contas/Bills";
 import { AccountSelect } from "../financeiro/Bank";
@@ -29,6 +30,7 @@ import Manager from "../financeiro/Manager";
 import OpeningBalance from "../financeiro/OpeningBalance";
 import { Categories, Statement } from "../financeiro/Statement";
 import Landscape from "../Landscape";
+import Session, { logout, useStore } from "../Session";
 import ThemeToggle from "../ThemeToggle";
 import Tasks from "./Tasks";
 import "./dashboard.css";
@@ -43,17 +45,16 @@ const links = [
   ["/cambio", "Câmbio", ArrowLeftRight],
   ["/tarefas", "Atividades", Columns3],
 ] as const;
-export default function Dashboard({
-  bills = false,
-  exchange = false,
-  board = false,
-  finance = false,
-}: {
-  bills?: boolean;
-  exchange?: boolean;
-  board?: boolean;
-  finance?: boolean;
-}) {
+type PanelProps = { bills?: boolean; exchange?: boolean; board?: boolean; finance?: boolean };
+export default function Dashboard(props: PanelProps) {
+  return (
+    <Session>
+      <Panel {...props} />
+    </Session>
+  );
+}
+function Panel({ bills = false, exchange = false, board = false, finance = false }: PanelProps) {
+  const store = useStore();
   const [today, init] = useState<Date>();
   const [month, setMonth] = useState(0);
   const [menu, toggle] = useState(false);
@@ -72,9 +73,11 @@ export default function Dashboard({
     init(now);
     const q = Number(new URLSearchParams(location.search).get("mes"));
     setMonth(Number.isInteger(q) && q >= 22800 && q < 36000 ? q : now.getFullYear() * 12 + now.getMonth());
+  }, []);
+  useEffect(() => {
     function read() {
       try {
-        const raw = localStorage.getItem(storage) || "[]";
+        const raw = store.getItem(storage) || "[]";
         const stored = JSON.parse(raw);
         const data = Array.isArray(stored) ? stored : stored.entries;
         if (
@@ -101,7 +104,7 @@ export default function Dashboard({
       window.removeEventListener("storage", read);
       window.removeEventListener("pageshow", read);
     };
-  }, []);
+  }, [store]);
   if (!today) return <main>Carregando…</main>;
   const entries = realized(finance && account ? all.filter((e) => (e.account || "Sem conta") === account) : all);
   const offsets = adjustments(
@@ -109,9 +112,9 @@ export default function Dashboard({
     (catalog.openings ?? []).filter((o) => !finance || !account || o.account === account),
   );
   function write(next: Entry[], lists: Catalog) {
-    if (locked || snapshot !== (localStorage.getItem(storage) || "[]")) throw Error("Dados alterados. Recarregue a página.");
+    if (locked || snapshot !== (store.getItem(storage) || "[]")) throw Error("Dados alterados. Recarregue a página.");
     const raw = JSON.stringify({ entries: next, catalog: lists });
-    localStorage.setItem(storage, raw);
+    store.setItem(storage, raw);
     remember(raw);
     set(next);
     configure(lists);
@@ -187,10 +190,10 @@ export default function Dashboard({
             </Link>
           ))}
         </nav>
-        <Link className="exit" href="/">
+        <button type="button" className="exit" onClick={logout}>
           <LogOut />
-          Sair da prévia
-        </Link>
+          {preview ? "Sair da prévia" : "Sair da conta"}
+        </button>
       </aside>
       <div className="workspace">
         <header>
@@ -198,7 +201,7 @@ export default function Dashboard({
             <PanelLeft />
           </button>
           {links[current][1]}
-          <small>{exchange ? "USD · EUR · BRL" : "Dados locais · sem sincronização"}</small>
+          <small>{exchange ? "USD · EUR · BRL" : preview ? "Dados locais · sem sincronização" : "Conta conectada"}</small>
           <ThemeToggle />
         </header>
         <main key={current}>
