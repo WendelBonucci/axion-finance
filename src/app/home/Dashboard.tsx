@@ -35,7 +35,6 @@ import { useLanguage } from "../language";
 import PeriodFilter from "../PeriodFilter";
 import Preferences from "../Preferences";
 import Session, { logout, useStore } from "../Session";
-import ThemeToggle from "../ThemeToggle";
 import Tasks from "./Tasks";
 import "./dashboard.css";
 import "./sections.css";
@@ -223,7 +222,6 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
           </button>
           {tr(links[current][1])}
           <small>{exchange ? "USD · EUR · BRL" : preview ? "Dados locais · sem sincronização" : tr("Conta conectada")}</small>
-          <ThemeToggle />
         </header>
         <main key={current}>
           {bills ? (

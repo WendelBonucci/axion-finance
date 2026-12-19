@@ -18,8 +18,8 @@
 .bills .metrics section:last-child svg { background: light-dark(#def5e8, #1b2c24); }
 .bills .metrics section:nth-child(2) svg { color: light-dark(#895904, #e7be77); background: light-dark(#fff1ce, #372f21); }
 .bill-actions { gap: 4px; }
-.bill-actions button { min-width: 36px; min-height: 40px; justify-content: center; }
-.bill-actions button:first-child { padding: 0 9px; background: light-dark(#def5e8, #1b2c24); border-radius: 9px; gap: 5px; }
+.bill-actions > button { min-width: 36px; min-height: 40px; justify-content: center; }
+.bill-actions .settle-icon { padding: 0 9px; background: light-dark(#def5e8, #1b2c24); border-radius: 9px; gap: 5px; }
 .bill-actions button:last-child:hover { color: light-dark(#b72543, #f38d91); }
 .bill-empty { padding: 42px 12px; text-align: center; border: 1px dashed light-dark(#cbd5db, #383a40); border-radius: 12px; }
 .bills .vt-save { width: 100%; }
@@ -35,8 +35,8 @@
   article.bill-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bill-row > div:first-child, .bill-actions { grid-column: 1 / -1; }
   .bill-actions { justify-content: start; }
-  .bill-actions button { min-width: 44px; min-height: 44px; }
-  .bill-actions button:first-child { flex: 1; }
+  .bill-actions > button { min-width: 44px; min-height: 44px; }
+
   .bills .bill-list label, .bill-list .bank-choice { width: 100%; max-width: 100%; }
   .bills .bill-list .filterrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bills .filterrow input, .bills .filterrow button { grid-column: 1 / -1; }

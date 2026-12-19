@@ -1,6 +1,7 @@
 import { Bell, CalendarDays, Check, Clock, Download, Eye, EyeOff, Pencil, Plus, Trash2, TriangleAlert, Undo2, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ConfirmAction from "../ConfirmAction";
+import { Reminder } from "../Email";
 import { AccountSelect, Bank } from "../financeiro/Bank";
 import type { Catalog } from "../financeiro/catalog";
 import { billStatus, type Entry, parseMoney, period } from "../financeiro/ledger";
@@ -30,6 +31,7 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
   const { t: tr, language: locale } = useLanguage();
 
   const [today, setToday] = useState(localDay);
+  const [reminder, remind] = useState<string | null>(null);
   const [income, tab] = useState(false);
   const [status, filter] = useState("");
   const [account, bank] = useState("");
@@ -64,6 +66,7 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
       (!category || category === e.category) &&
       e.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const pending = !income && rows.find((e) => e.id === reminder && !e.settled && e.cents < 0);
   function reset() {
     filter("");
     tag("");
@@ -76,6 +79,7 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
   }
   return (
     <div className="bills">
+      {pending && <Reminder id={pending.id} initial={pending.title + " · " + br(pending.due)} close={() => remind(null)} />}
       <div className="banner">
         <Landscape />
         <small>
@@ -230,15 +234,12 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
               </div>
               <b>{format(Math.abs(e.cents))}</b>
               <div className="bill-actions">
-                {!e.settled && (
-                  <button
-                    type="button"
-                    title={tr("Agendar lembrete")}
-                    aria-label={tr("Agendar lembrete")}
-                    onClick={() => window.dispatchEvent(new CustomEvent("ax-settings", { detail: e.title + " · " + br(e.due) }))}
-                  >
-                    <Bell />
-                  </button>
+                {!income && !e.settled && e.cents < 0 && (
+                  <>
+                    <button type="button" title={tr("Agendar lembrete")} aria-label={tr("Agendar lembrete") + " · " + e.title} onClick={() => remind(e.id)}>
+                      <Bell />
+                    </button>
+                  </>
                 )}
                 {e.settled ? (
                   <ConfirmAction
@@ -249,12 +250,18 @@ export default function Bills({ entries, allDates, month, change, save, catalog,
                     message="A conta voltará a ficar em aberto e a movimentação será removida do extrato."
                     onConfirm={() => save({ ...e, settled: false, date: e.due })}
                   >
-                    <Undo2 /> {tr("Desfazer")}
+                    <Undo2 />
+                    <span className="sr-only">{tr("Desfazer")}</span>
                   </ConfirmAction>
                 ) : (
-                  <button type="button" className="pos" onClick={() => open(e, true)}>
+                  <button
+                    type="button"
+                    className="pos settle-icon"
+                    title={income ? tr("Receber") : tr("Pagar")}
+                    aria-label={(income ? tr("Receber") : tr("Pagar")) + " · " + e.title}
+                    onClick={() => open(e, true)}
+                  >
                     <Check />
-                    {income ? tr("Receber") : tr("Pagar")}
                   </button>
                 )}
                 <button type="button" aria-label={`Editar ${e.title}`} onClick={() => open(e)}>

@@ -1,8 +1,8 @@
 "use client";
-import { sendEmailVerification } from "firebase/auth";
-import { Settings, X } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
-import { firebaseClient, preview } from "@/lib/firebase";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { DestinationForm } from "./Email";
+
 import { useLanguage } from "./language";
 import "./preferences.css";
 
@@ -15,11 +15,7 @@ function wallpaper(value: string) {
 export default function Preferences() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [dark, theme] = useState(true);
-  const [status, report] = useState("");
-  const [busy, wait] = useState(false);
   const [imageError, fail] = useState(false);
-  const [verify, ask] = useState(false);
-  const [title, setTitle] = useState("");
   const { language, select, t } = useLanguage();
   useEffect(() => {
     try {
@@ -27,10 +23,7 @@ export default function Preferences() {
     } catch {
       fail(true);
     }
-    function open(event: Event) {
-      const name = (event as CustomEvent<string>).detail;
-      setTitle(name || "");
-      report("");
+    function open() {
       theme(document.documentElement.classList.contains("dark"));
       dialog.current?.showModal();
     }
@@ -60,59 +53,15 @@ export default function Preferences() {
       fail(true);
     }
   }
-  async function schedule(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy) return;
-    const form = e.currentTarget;
-    const at = new Date(String(new FormData(form).get("at")));
-    if (!Number.isFinite(+at) || +at <= Date.now() || +at > Date.now() + 30 * 86400000) return report("Escolha uma data futura em até 30 dias.");
-    wait(true);
-    report("");
-    ask(false);
-    try {
-      const user = preview ? null : firebaseClient().auth.currentUser;
-      if (!user) return report("Entre na sua conta.");
-      await user.reload();
-      if (!user.emailVerified) {
-        ask(true);
-        return report("Verifique seu e-mail antes de agendar.");
-      }
-      const token = await user.getIdToken();
-      const response = await fetch("/api/reminders", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ title, at: at.toISOString(), lang: language }),
-      });
-      if (!response.ok)
-        return report(
-          response.status === 503
-            ? "Envio de e-mail ainda não configurado."
-            : response.status === 429
-              ? "Aguarde alguns segundos."
-              : "Não foi possível confirmar o agendamento.",
-        );
-      report("Lembrete agendado.");
-      setTitle("");
-      form.reset();
-    } catch {
-      report("Não foi possível confirmar o agendamento.");
-    } finally {
-      wait(false);
-    }
-  }
-  const trigger = () => window.dispatchEvent(new CustomEvent("ax-settings"));
   return (
-    <>
-      <button className="ax-floating" type="button" aria-label={t("Configurações")} title={t("Configurações")} onClick={trigger}>
-        <Settings />
-      </button>
-      <dialog className="vt-editor ax-dialog" ref={dialog} aria-label={t("Configurações")}>
-        <div className="vd-between">
-          <h2>{t("Configurações")}</h2>
-          <button type="button" aria-label={t("Fechar")} onClick={() => dialog.current?.close()}>
-            <X />
-          </button>
-        </div>
+    <dialog className="vt-editor ax-dialog" ref={dialog} aria-label={t("Configurações")}>
+      <div className="vd-between">
+        <h2>{t("Configurações")}</h2>
+        <button type="button" aria-label={t("Fechar")} onClick={() => dialog.current?.close()}>
+          <X />
+        </button>
+      </div>
+      <div className="ax-choices">
         <label>
           {t("Tema")}
           <select
@@ -136,59 +85,24 @@ export default function Preferences() {
             <option value="es">Español</option>
           </select>
         </label>
-        <label>
-          {t("Imagem de fundo")}
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void image(file);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <button type="button" className="pos" onClick={() => image()}>
-          {t("Remover imagem")}
-        </button>
-        {imageError && <small>{t("Use JPG, PNG ou WebP de até 12 MB.")}</small>}
-        <form onSubmit={schedule}>
-          <h2>{t("Lembrete por e-mail")}</h2>
-          <small>
-            {t("Envio único ao seu e-mail verificado. Horário local, até 30 dias.")} {Intl.DateTimeFormat().resolvedOptions().timeZone}
-          </small>
-          <label>
-            {t("Mensagem")}
-            <input required maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          <label>
-            {t("Data e horário")}
-            <input type="datetime-local" name="at" required />
-          </label>
-          <button className="new" type="submit" disabled={busy || !title.trim()}>
-            {t("Agendar envio")}
-          </button>
-          {verify && (
-            <button
-              type="button"
-              onClick={async () => {
-                const user = firebaseClient().auth.currentUser;
-                if (user)
-                  try {
-                    await sendEmailVerification(user);
-                    report("Confira sua caixa de entrada.");
-                    ask(false);
-                  } catch {
-                    report("Tente novamente mais tarde.");
-                  }
-              }}
-            >
-              {t("Enviar verificação")}
-            </button>
-          )}
-          <output>{t(status)}</output>
-        </form>
-      </dialog>
-    </>
+      </div>
+      <label>
+        {t("Imagem de fundo")}
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void image(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      <button type="button" className="pos" onClick={() => image()}>
+        {t("Remover imagem")}
+      </button>
+      {imageError && <small>{t("Use JPG, PNG ou WebP de até 12 MB.")}</small>}
+      <DestinationForm />
+    </dialog>
   );
 }

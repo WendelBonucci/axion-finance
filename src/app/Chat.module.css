@@ -29,3 +29,11 @@
 .review button {width:auto;height:auto;padding:9px;font-weight:600}
 .review fieldset button {padding:0;justify-self:start}
 @media(max-width:600px){.panel textarea,.review input:not([type=checkbox]),.review select{font-size:16px}}
+.quick {display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px}
+.quick button {width:auto;min-height:34px;height:auto;padding:5px 10px;background:var(--muted);color:var(--foreground);font-size:12px}
+.quick button[aria-pressed=true] {background:#50cf89;color:#092519}
+.insight {display:block;white-space:pre-wrap;font-size:13px;overflow:auto;max-height:145px;padding:8px 16px;overflow-wrap:anywhere}
+.panel .list {min-height:72px}
+.panel form,.panel header,.quick,.panel>small,.insight {flex-shrink:0}
+@media(max-height:540px){.panel{bottom:0;right:0;height:calc(100dvh - 32px);z-index:1}}
+@media(max-width:360px){.review fieldset{grid-template-columns:minmax(0,1fr)}.panel form{padding:8px;gap:6px}}

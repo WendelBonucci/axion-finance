@@ -5,16 +5,18 @@ import { MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
+import { insights } from "./financeiro/insights";
 import type { Draft, Proposal } from "./financeiro/proposals";
 import { useLanguage } from "./language";
 
 type Message = { id: string; role: "user" | "assistant"; content: string };
 
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
-  const { t: tr } = useLanguage();
+  const { t: tr, language } = useLanguage();
 
   const [drafts, review] = useState<Draft[]>([]);
   const file = useRef<HTMLInputElement>(null);
+  const [insight, show] = useState<"balance" | "bills" | null>(null);
   const [open, toggle] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -31,12 +33,35 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
     if (open && last && list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [last, open]);
   function close() {
+    show(null);
     toggle(false);
     button.current?.focus();
+  }
+  function summary(kind: "balance" | "bills") {
+    try {
+      return insights(raw, kind, language, tr);
+    } catch {
+      return tr("Tente novamente mais tarde.");
+    }
   }
   async function send(event: FormEvent) {
     event.preventDefault();
     if (busy || !draft.trim()) return;
+    const question = draft
+      .trim()
+      .toLowerCase()
+      .replace(/[?!]+$/, "");
+    if (["saldo", "meu saldo", "qual meu saldo", "qual é meu saldo", "saldo por banco", "my balance", "mi saldo"].includes(question)) {
+      show("balance");
+      setDraft("");
+      return;
+    }
+    if (["contas a pagar", "minhas contas a pagar", "quais minhas contas a pagar", "unpaid bills", "cuentas por pagar"].includes(question)) {
+      show("bills");
+      setDraft("");
+      return;
+    }
+    show(null);
     const next: Message[] = [...messages, { id: crypto.randomUUID(), role: "user", content: draft.trim() }];
     setMessages(next);
     setBusy(true);
@@ -48,6 +73,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
+          language,
           messages: next
             .slice(-5)
             .filter((_, index, items) => index !== 0 || items.length % 2 !== 0)
@@ -81,7 +107,14 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   }
   return (
     <div className={s.root}>
-      <button ref={button} className={s.launch} type="button" aria-label="Assistente Axion" aria-expanded={open} onClick={() => toggle(!open)}>
+      <button
+        ref={button}
+        className={s.launch}
+        type="button"
+        aria-label="Assistente Axion"
+        aria-expanded={open}
+        onClick={() => (open ? close() : toggle(true))}
+      >
         {open ? <X /> : <MessageCircle />}
       </button>
       {open && (
@@ -116,6 +149,15 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                 ))}
                 {busy && <p>{tr("Respondendo…")}</p>}
               </div>
+              <div className={s.quick}>
+                <button type="button" aria-pressed={insight === "balance"} onClick={() => show(insight === "balance" ? null : "balance")}>
+                  {tr("Saldo por banco")}
+                </button>
+                <button type="button" aria-pressed={insight === "bills"} onClick={() => show(insight === "bills" ? null : "bills")}>
+                  {tr("Contas a pagar")}
+                </button>
+              </div>
+              {insight && <output className={s.insight}>{summary(insight)}</output>}
               {error && <small role="alert">{error}</small>}
               <form onSubmit={send}>
                 <input

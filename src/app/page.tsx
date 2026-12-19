@@ -14,7 +14,6 @@ import { useState } from "react";
 import { firebaseClient, preview } from "@/lib/firebase";
 import Landscape from "./Landscape";
 import { useLanguage } from "./language";
-import ThemeToggle from "./ThemeToggle";
 import "./access.css";
 
 export default function Home() {
@@ -68,7 +67,6 @@ export default function Home() {
 
   return (
     <main className="vt-access">
-      <ThemeToggle />
       <section className="vt-art">
         <div className="vt-brand">
           <span style={{ transform: "rotate(180deg)" }} aria-hidden="true" />

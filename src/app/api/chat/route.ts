@@ -11,8 +11,11 @@ export async function POST(request: Request) {
   const body = await request.text();
   if (body.length > 32000) return fail(413);
   let messages: unknown;
+  let language = "pt-BR";
   try {
-    messages = JSON.parse(body)?.messages;
+    const input = JSON.parse(body);
+    messages = input?.messages;
+    if (input?.language === "en" || input?.language === "es") language = input.language;
   } catch {
     return fail(400);
   }
@@ -41,7 +44,13 @@ export async function POST(request: Request) {
     for (const [id, end] of limits) if (end <= now) limits.delete(id);
     if (limits.has(user.localId)) return fail(429);
     limits.set(user.localId, now + 3000);
-    return Response.json(await askGroq(messages.map(({ role, content }) => ({ role, content }))), { headers: { "Cache-Control": "no-store" } });
+    return Response.json(
+      await askGroq(
+        messages.map(({ role, content }) => ({ role, content })),
+        language,
+      ),
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch {
     return fail(503);
   }
