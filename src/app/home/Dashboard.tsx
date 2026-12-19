@@ -10,7 +10,6 @@ import {
   LayoutDashboard,
   LogOut,
   PanelLeft,
-  Plus,
   ReceiptText,
   Scale,
   TrendingDown,
@@ -273,12 +272,6 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                   </button>
                 )}
                 <input type="month" aria-label="Mês" value={period(month)} min="1900-01" max="2999-12" onChange={(e) => change(e.target.value)} />
-                {finance && (
-                  <button type="button" className="new" disabled={locked} onClick={() => edit({ id: "", title: "", category: "", date: "", cents: 0 })}>
-                    <Plus />
-                    Novo lançamento
-                  </button>
-                )}
               </div>
               {error && <p role="alert">{error}</p>}
               {board ? (
@@ -308,7 +301,16 @@ function Panel({ bills = false, exchange = false, board = false, finance = false
                   </div>
                   <div className={finance ? "overview finance-view" : "overview"}>
                     {finance && (
-                      <Statement key={`${month}-${account}`} offsets={offsets} entries={entries} month={month} edit={edit} save={save} format={format} />
+                      <Statement
+                        locked={locked}
+                        key={`${month}-${account}`}
+                        offsets={offsets}
+                        entries={entries}
+                        month={month}
+                        edit={edit}
+                        save={save}
+                        format={format}
+                      />
                     )}
                     <section>
                       <div className="vd-between">

@@ -41,3 +41,7 @@
   .bills .bill-list .filterrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bills .filterrow input, .bills .filterrow button { grid-column: 1 / -1; }
 }
+.bills .tools .bill-export { border: 1px solid var(--border); border-radius: 9px; color: var(--mint); padding: 10px 14px; font-weight: 500; font-size: 13px; white-space: nowrap; justify-content: center; }
+.bills .bill-export:hover:enabled { background: color-mix(in srgb, var(--mint) 9%, transparent); }
+.bills .bill-export:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 680px) { .bills .tools .bill-export { flex: 1 1 140px; } }

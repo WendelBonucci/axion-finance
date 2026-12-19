@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Pencil, Trash2, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { useState } from "react";
 import ConfirmAction from "../ConfirmAction";
 import TaskPie from "../home/TaskPie";
@@ -15,7 +15,7 @@ type Props = {
 };
 const figureLabels = ["Saldo anterior", "Entradas", "Saídas", "Resultado do dia", "Saldo de fechamento"];
 const br = (date: string) => date.split("-").reverse().join("/");
-export function Statement({ entries, offsets, month, format, edit, save }: Props) {
+export function Statement({ entries, offsets, month, format, edit, save, locked }: Props & { locked: boolean }) {
   const [from, start] = useState(""),
     [to, end] = useState(""),
     [category, filter] = useState(""),
@@ -111,10 +111,14 @@ export function Statement({ entries, offsets, month, format, edit, save }: Props
         </details>
       </section>
       <section className="history">
-        <h2>
-          <ArrowLeftRight />
-          Histórico de movimentações
-        </h2>
+        <div className="vd-between">
+          <h2>
+            <ArrowLeftRight /> Histórico de movimentações
+          </h2>
+          <button type="button" className="new" disabled={locked} onClick={() => edit({ id: "", title: "", category: "", date: "", cents: 0 })}>
+            <Plus /> Novo lançamento
+          </button>
+        </div>
         <div className="filterrow">
           <label>
             De <input type="date" value={from} onChange={(e) => start(e.target.value)} />

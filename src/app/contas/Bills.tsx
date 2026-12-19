@@ -1,10 +1,11 @@
-import { CalendarDays, Check, Clock, Eye, EyeOff, Pencil, Plus, Trash2, TriangleAlert, Undo2, Wallet, X } from "lucide-react";
+import { CalendarDays, Check, Clock, Download, Eye, EyeOff, Pencil, Plus, Trash2, TriangleAlert, Undo2, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ConfirmAction from "../ConfirmAction";
 import { AccountSelect, Bank } from "../financeiro/Bank";
 import type { Catalog } from "../financeiro/catalog";
 import { billStatus, type Entry, parseMoney, period } from "../financeiro/ledger";
 import Landscape from "../Landscape";
+import { downloadBills } from "./report";
 import "./bills.css";
 const br = (date: string) => date.split("-").reverse().join("/");
 function localDay() {
@@ -96,6 +97,15 @@ export default function Bills({ entries, month, change, save, catalog, format, h
           {hidden ? <EyeOff /> : <Eye />}
         </button>
         <input type="month" min="1900-01" max="2999-12" aria-label="Mês de vencimento" value={period(month)} onChange={(e) => change(e.target.value)} />
+        <button
+          type="button"
+          className="bill-export"
+          disabled={!rows.length || locked}
+          title="Exportar as contas filtradas desta aba"
+          onClick={() => downloadBills(rows, income, period(month), today, format)}
+        >
+          <Download /> Exportar PDF
+        </button>
         <button
           type="button"
           className="new"
