@@ -237,3 +237,14 @@
 .expense-chart i { width:10px; height:10px; flex:none; border-radius:3px; }
 .expense-chart .vd-between > div { margin-left:auto; font-variant-numeric:tabular-nums; }
 .finance-view .expense-chart .vd-between + .vd-between { border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent); }
+
+.vd .expense-chart .expense-list {
+  flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; height: 216px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mint) 55%, var(--border)) transparent;
+  padding-right: 10px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: safe center;
+}
+.vd .expense-list:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 6px; }
+@media (max-width: 540px) {
+  .vd .expense-chart { flex-direction: column; gap: 16px; margin: 16px 0 0; }
+  .vd .expense-chart .expense-list { width: 100%; flex: none; height: 180px; }
+}

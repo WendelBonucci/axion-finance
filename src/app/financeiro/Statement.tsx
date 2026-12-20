@@ -286,17 +286,17 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
             labels={values.map((v) => `${v.label}: ${format(v.n)}`)}
             caption={format(total)}
           />
-          <div>
+          <ul className="expense-list" aria-label={tr("Despesas por categoria")}>
             {values.map((v) => (
-              <div className="vd-between" key={v.label}>
+              <li className="vd-between" key={v.label}>
                 <b>
                   <i aria-hidden="true" style={{ backgroundColor: v.color }} />
                   {v.label}
                 </b>
                 <div>{format(v.n)}</div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       ) : (
         <p>{tr("Sem despesas no período.")}</p>

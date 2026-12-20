@@ -2,6 +2,8 @@ import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto"
 import { z } from "zod";
 import type { Entry } from "../../financeiro/ledger";
 
+import { type EmailContent, reminderEmail, verificationEmail } from "./template";
+
 const attempts = new Map<string, number>();
 const fail = (status: number) => Response.json({ ok: false }, { status });
 const success = (data: Record<string, unknown> = {}) => Response.json({ ok: true, ...data }, { headers: { "Cache-Control": "no-store" } });
@@ -54,8 +56,8 @@ export async function POST(request: Request) {
     const proof = sign("verified");
     const lang = data.lang === "en" ? 1 : data.lang === "es" ? 2 : 0;
     for (const [id, expires] of attempts) if (expires <= now) attempts.delete(id);
-    async function deliver(subject: string, text: string, scheduled_at?: string) {
-      const payload = JSON.stringify({ from, to: [email], subject, text, scheduled_at });
+    async function deliver(content: EmailContent, scheduled_at?: string) {
+      const payload = JSON.stringify({ from, to: [email], ...content, scheduled_at });
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "Idempotency-Key": createHash("sha256").update(payload).digest("hex") },
@@ -86,13 +88,7 @@ export async function POST(request: Request) {
       attempts.set(`email:${email}`, now + 60000);
       const code = String(randomInt(10000000, 100000000)),
         expires = now + 600000;
-      const subject = ["Confirme seu e-mail no Axion", "Verify your Axion email", "Confirma tu correo en Axion"][lang];
-      const note = [
-        "Código válido por 10 minutos. Ignore se não solicitou.",
-        "Valid for 10 minutes. Ignore if not requested.",
-        "Válido por 10 minutos. Ignora si no lo solicitaste.",
-      ][lang];
-      if (!(await deliver(subject, `${code}\n\n${note}`))) return fail(502);
+      if (!(await deliver(verificationEmail(lang, code)))) return fail(502);
       return success({ expires, challenge: sign("code", expires, code) });
     }
     if (
@@ -115,10 +111,10 @@ export async function POST(request: Request) {
     if (!ledger.ok) return fail(409);
     const stored = JSON.parse((await ledger.json()).fields.value.stringValue);
     const rows: Entry[] = Array.isArray(stored) ? stored : stored.entries;
-    if (!rows.some((e) => e.id === data.billId && e.due && e.cents < 0 && !e.settled)) return fail(409);
+    const bill = rows.find((e) => e.id === data.billId && e.due && e.cents < 0 && !e.settled);
+    if (!bill?.due) return fail(409);
     attempts.set(uid, now + 5000);
-    const subject = ["Lembrete do Axion", "Axion reminder", "Recordatorio de Axion"][lang];
-    return (await deliver(subject, `${subject}\n\n${data.title.trim()}`, new Date(when).toISOString())) ? success() : fail(502);
+    return (await deliver(reminderEmail(lang, data.title.trim(), bill.due), new Date(when).toISOString())) ? success() : fail(502);
   } catch {
     return fail(502);
   }
