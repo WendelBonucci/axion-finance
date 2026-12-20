@@ -2,7 +2,7 @@ import { sendEmailVerification } from "firebase/auth";
 import { X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/language";
-import { firebaseClient, preview } from "@/lib/firebase/client";
+import { apiFetch, firebaseClient, preview } from "@/lib/firebase/client";
 import { useStore } from "@/providers/store";
 
 const key = "axion-reminder-email";
@@ -29,11 +29,12 @@ function useEmail() {
         return report("Verifique seu e-mail antes de agendar.");
       }
       const token = await user.getIdToken();
-      const res = await fetch("/api/reminders", {
+      const res = await apiFetch("/api/reminders", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ ...data, lang: language }),
       });
+      if (res.headers.get("X-Axion-App-Check") === "failed") return report("Não foi possível validar o navegador. Recarregue a página e tente novamente.");
       const errors: Record<number, string> = {
         403: "Confirme o destino nas configurações.",
         409: "Conta indisponível ou já paga.",

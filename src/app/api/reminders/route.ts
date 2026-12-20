@@ -2,8 +2,8 @@ import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto"
 import { z } from "zod";
 import type { Entry } from "@/features/financeiro/domain/ledger";
 import { marker, recordId } from "@/lib/firebase/records";
-
 import { type EmailContent, reminderEmail, verificationEmail } from "@/server/email/template";
+import { checkApp } from "@/server/security/appCheck";
 
 const attempts = new Map<string, number>();
 const fail = (status: number) => Response.json({ ok: false }, { status });
@@ -25,6 +25,8 @@ export async function POST(request: Request) {
   const from = process.env.REMINDER_FROM?.trim();
   if (!api || !project || !key || !from) return fail(503);
   if (Number(request.headers.get("content-length")) > 4096) return fail(413);
+  const attestation = await checkApp(request);
+  if (attestation.blocked) return attestation.blocked;
   const body = await request.text();
   if (body.length > 4096) return fail(413);
   let data: Record<string, unknown>;
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
   try {
     const auth = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(api)}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...attestation.headers, "Content-Type": "application/json" },
       body: JSON.stringify({ idToken: token }),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
@@ -107,7 +109,7 @@ export async function POST(request: Request) {
     if (attempts.has(uid)) return fail(429);
     const root = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(project)}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
     const read = (path: string) =>
-      fetch(`${root}/${path}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+      fetch(`${root}/${path}`, { headers: { ...attestation.headers, Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(8000) });
     const version = await read(`axion/${marker}`);
     let bill: Pick<Entry, "due"> | undefined;
     if (version.ok) {

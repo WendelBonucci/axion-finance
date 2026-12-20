@@ -4,6 +4,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import type { PeriodProps } from "@/components/ui/PeriodFilter";
 import { period as monthKey, parseMoney } from "@/features/financeiro/domain/ledger";
 import { useLanguage } from "@/i18n/language";
+import { apiFetch } from "@/lib/firebase/client";
 import Alerts from "./Alerts";
 import "./exchange.css";
 
@@ -33,7 +34,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
     pending.current = true;
     loading(true);
     try {
-      const response = await fetch("/api/cambio", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+      const response = await apiFetch("/api/cambio", { cache: "no-store", signal: AbortSignal.timeout(15000) });
       if (!response.ok) throw Error();
       const list = await response.json();
       if (!Array.isArray(list) || list.length < 2) throw Error();

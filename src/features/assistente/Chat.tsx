@@ -7,6 +7,7 @@ import { insights } from "@/features/financeiro/domain/insights";
 import { type Lookup, lookup, simpleLookup } from "@/features/financeiro/domain/lookup";
 import type { Draft, Proposal } from "@/features/financeiro/domain/proposals";
 import { useLanguage } from "@/i18n/language";
+import { apiFetch } from "@/lib/firebase/client";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
 import { SteveReply, useAssistant } from "./Steve";
@@ -155,7 +156,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
     setBusy(true);
     try {
       const token = await user.getIdToken();
-      const response = await fetch("/api/chat", {
+      const response = await apiFetch("/api/chat", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({

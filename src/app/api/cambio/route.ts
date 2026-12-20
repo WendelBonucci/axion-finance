@@ -1,4 +1,7 @@
+import { checkApp } from "@/server/security/appCheck";
 export async function GET(request: Request) {
+  const attestation = await checkApp(request);
+  if (attestation.blocked) return attestation.blocked;
   const url = new URL(request.url);
   try {
     const start = new Date(Date.now() - 375 * 86400000).toISOString().slice(0, 10);
@@ -18,7 +21,7 @@ export async function GET(request: Request) {
       .map(([date, r]) => ({ date, EUR: r.BRL, USD: r.BRL / r.USD, BRL: 1 }));
     if (series.length < 2) throw Error();
     const limit = url.searchParams.get("latest") === "1" ? 2 : series.length;
-    return Response.json(series.slice(-limit), { headers: { "Cache-Control": "public, max-age=60, s-maxage=600" } });
+    return Response.json(series.slice(-limit), { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return Response.json({ error: "Fonte temporariamente indisponível" }, { status: 503 });
   }

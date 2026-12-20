@@ -1,4 +1,5 @@
 import { askGroq } from "@/server/ai/groq";
+import { checkApp } from "@/server/security/appCheck";
 
 const limits = new Map<string, number>();
 const fail = (status: number) => Response.json({ error: true }, { status, headers: { "Cache-Control": "no-store" } });
@@ -31,10 +32,12 @@ export async function POST(request: Request) {
     )
   )
     return fail(400);
+  const attestation = await checkApp(request);
+  if (attestation.blocked) return attestation.blocked;
   try {
     const auth = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(key)}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...attestation.headers, "Content-Type": "application/json" },
       body: JSON.stringify({ idToken: token }),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
