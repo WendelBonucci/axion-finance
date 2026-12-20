@@ -12,6 +12,8 @@ function same(a: unknown, b: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 export async function POST(request: Request) {
+  if (request.headers.get("sec-fetch-site") === "cross-site" || request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
+    return fail(403);
   const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
   if (!token) return fail(401);
   const api = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
@@ -63,11 +65,14 @@ export async function POST(request: Request) {
       return res.ok && !!(await res.json()).id;
     }
     if (data.action === "verify") {
+      if (attempts.has(`verify:${uid}`)) return fail(429);
+      attempts.set(`verify:${uid}`, now + 2000);
       if (!own) {
         if (
           typeof data.expires !== "number" ||
           data.expires < now ||
           typeof data.code !== "string" ||
+          !/^\d{8}$/.test(data.code) ||
           !same(data.challenge, sign("code", data.expires, data.code))
         )
           return fail(422);
@@ -76,9 +81,9 @@ export async function POST(request: Request) {
     }
     if (data.action === "code") {
       if (own) return success({ proof });
-      if (attempts.has("code:" + uid) || attempts.has("email:" + email)) return fail(429);
-      attempts.set("code:" + uid, now + 60000);
-      attempts.set("email:" + email, now + 60000);
+      if (attempts.has(`code:${uid}`) || attempts.has(`email:${email}`)) return fail(429);
+      attempts.set(`code:${uid}`, now + 60000);
+      attempts.set(`email:${email}`, now + 60000);
       const code = String(randomInt(10000000, 100000000)),
         expires = now + 600000;
       const subject = ["Confirme seu e-mail no Axion", "Verify your Axion email", "Confirma tu correo en Axion"][lang];

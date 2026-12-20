@@ -1,10 +1,12 @@
 import { askGroq } from "@/lib/groq";
 
 const limits = new Map<string, number>();
-const fail = (status: number) => Response.json({ error: true }, { status });
+const fail = (status: number) => Response.json({ error: true }, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function POST(request: Request) {
   const key = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
+  if (request.headers.get("sec-fetch-site") === "cross-site" || request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
+    return fail(403);
   const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
   if (!key || !token) return fail(401);
   if (Number(request.headers.get("content-length")) > 48000) return fail(413);
@@ -22,7 +24,7 @@ export async function POST(request: Request) {
   if (
     !Array.isArray(messages) ||
     !messages.length ||
-    messages.length > 9 ||
+    messages.length > 5 ||
     messages.length % 2 === 0 ||
     messages.some(
       (m, i) => m?.role !== (i % 2 ? "assistant" : "user") || typeof m.content !== "string" || !m.content.trim() || m.content.length > (i % 2 ? 3000 : 6000),

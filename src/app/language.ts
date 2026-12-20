@@ -2,6 +2,11 @@
 import { useSyncExternalStore } from "react";
 
 const labels: Record<string, [string, string]> = {
+  "Aparência e idioma": ["Appearance and language", "Apariencia e idioma"],
+  Variação: ["Change", "Variación"],
+  "Fonte do sistema": ["System font", "Fuente del sistema"],
+  Notificações: ["Notifications", "Notificaciones"],
+  "Dados pessoais": ["Personal data", "Datos personales"],
   Objetivos: ["Goals", "Objetivos"],
   "Objetivos financeiros": ["Financial goals", "Objetivos financieros"],
   Relatórios: ["Reports", "Informes"],

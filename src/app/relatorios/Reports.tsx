@@ -1,5 +1,6 @@
 import { ChartLine, FileSpreadsheet, FileText } from "lucide-react";
 import { useState } from "react";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AccountSelect } from "../financeiro/Bank";
 import { period, realized } from "../financeiro/ledger";
 import { indexOfMonth } from "../financeiro/planning";
@@ -17,8 +18,11 @@ export default function Reports({ all, catalog, format, month, allDates }: Omit<
   const months = [...realized(all).map((e) => indexOfMonth(e.date)), ...openings.map((o) => indexOfMonth(o.month))].filter(Number.isFinite);
   const first = months.length ? Math.min(...months) : month,
     last = months.length ? Math.max(...months) : month;
-  const [from, start] = useState(period(allDates ? first : Math.max(22800, month - 11)));
-  const [to, end] = useState(period(allDates ? last : month));
+  const [whole, selectWhole] = useState(allDates);
+  const [lower, start] = useState(period(allDates ? first : Math.max(22800, month - 11)));
+  const [upper, end] = useState(period(allDates ? last : month));
+  const from = whole ? period(first) : lower,
+    to = whole ? period(last) : upper;
   const min = indexOfMonth(from),
     max = indexOfMonth(to);
   const valid = !!from && !!to && min <= max && min >= 22800 && max < 36000;
@@ -26,10 +30,8 @@ export default function Reports({ all, catalog, format, month, allDates }: Omit<
   const rows = annual ? data.years : data.months;
   const range = `${from.split("-").reverse().join("/")} - ${to.split("-").reverse().join("/")}`;
   const curve = [{ label: t("Saldo inicial"), balance: data.start }, ...rows];
-  const high = Math.max(0, ...curve.map((r) => r.balance)),
-    low = Math.min(0, ...curve.map((r) => r.balance));
-  const y = (value: number) => 148 - (132 * (value - low)) / (high - low || 1);
-  const points = curve.map((r, i) => [(i * 600) / (curve.length - 1), y(r.balance)]);
+  const axis = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+  const delta = data.balance - data.start;
   async function download(type: "pdf" | "xlsx") {
     try {
       report(false);
@@ -54,17 +56,39 @@ export default function Reports({ all, catalog, format, month, allDates }: Omit<
           </label>
           <label>
             {t("De")}
-            <input type="month" min="1900-01" max="2999-12" value={from} onChange={(e) => start(e.target.value)} />
+            <input
+              type="month"
+              min="1900-01"
+              max="2999-12"
+              value={from}
+              onChange={(e) => {
+                end(to);
+                selectWhole(false);
+                start(e.target.value);
+              }}
+            />
           </label>
           <label>
             {t("Até")}
-            <input type="month" min="1900-01" max="2999-12" value={to} onChange={(e) => end(e.target.value)} />
+            <input
+              type="month"
+              min="1900-01"
+              max="2999-12"
+              value={to}
+              onChange={(e) => {
+                start(from);
+                selectWhole(false);
+                end(e.target.value);
+              }}
+            />
           </label>
         </div>
         <div className="ax-line">
           <button
             type="button"
+            aria-pressed={whole}
             onClick={() => {
+              selectWhole(true);
               start(period(first));
               end(period(last));
             }}
@@ -74,6 +98,7 @@ export default function Reports({ all, catalog, format, month, allDates }: Omit<
           <button
             type="button"
             onClick={() => {
+              selectWhole(false);
               start(period(Math.max(22800, month - 11)));
               end(period(month));
             }}
@@ -131,23 +156,69 @@ export default function Reports({ all, catalog, format, month, allDates }: Omit<
                 {t("Despesas")} · {format(data.expense)}
               </b>
             </div>
-            <svg className="ax-curve" viewBox="0 0 600 164" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="ax-fade" x2="0" y2="1">
-                  <stop stopColor="currentColor" stopOpacity=".27" />
-                  <stop offset="1" stopColor="currentColor" stopOpacity=".01" />
-                </linearGradient>
-              </defs>
-              <path d={`M0 ${y(0)}H600`} stroke="currentColor" opacity=".4" strokeDasharray="5 6" />
-              <polygon points={`0,164 ${points.join(" ")} 600,164`} fill="url(#ax-fade)" />
-              <polyline points={points.join(" ")} stroke="currentColor" fill="none" strokeWidth="3" vectorEffect="non-scaling-stroke" />
-              {points.length <= 24 &&
-                points.map(([x, y], i) => (
-                  <circle key={curve[i].label} cx={x} cy={y} r="4" fill="currentColor">
-                    <title>{`${curve[i].label} · ${format(curve[i].balance)}`}</title>
-                  </circle>
-                ))}
-            </svg>
+            <div className="balance-plot">
+              <div className="vd-between">
+                <div>
+                  <small>{t("Saldo final")}</small>
+                  <strong>{format(data.balance)}</strong>
+                </div>
+                <span className={delta < 0 ? "neg" : "pos"}>
+                  {delta > 0 ? "+" : ""}
+                  {format(delta)} · {t("Variação")}
+                </span>
+              </div>
+              <div className="balance-canvas">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={curve} margin={{ top: 14, right: 15, bottom: 6, left: 0 }}>
+                    <defs>
+                      <linearGradient id="balance-gradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="var(--mint)" stopOpacity={0.42} />
+                        <stop offset="1" stopColor="var(--mint)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} strokeDasharray="4 6" stroke="var(--border)" />
+                    <XAxis
+                      dataKey="label"
+                      minTickGap={22}
+                      tickMargin={10}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                    />
+                    <YAxis
+                      tickFormatter={(n: number) => axis.format(n / 100)}
+                      width={55}
+                      tickCount={5}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                    />
+                    <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeOpacity={0.5} />
+                    <Tooltip
+                      formatter={(v) => [format(Number(v)), t("Saldo final")]}
+                      contentStyle={{
+                        borderRadius: 12,
+                        background: "var(--card)",
+                        border: "1px solid var(--border)",
+                        boxShadow: "0 8px 22px #0002",
+                        fontSize: 12,
+                      }}
+                      cursor={{ stroke: "var(--mint)", strokeDasharray: "3 4" }}
+                    />
+                    <Area
+                      dataKey="balance"
+                      type="monotone"
+                      stroke="var(--mint)"
+                      strokeWidth={3}
+                      fill="url(#balance-gradient)"
+                      isAnimationActive={false}
+                      dot={curve.length <= 16 ? { r: 3, strokeWidth: 2, fill: "var(--card)" } : false}
+                      activeDot={{ r: 6, stroke: "var(--card)", strokeWidth: 3 }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
             <div className="vd-between">
               <small>
                 {curve[0].label} · {format(data.start)}

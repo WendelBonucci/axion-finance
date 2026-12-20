@@ -1,0 +1,187 @@
+type Topic = [RegExp, string, string, string];
+const topics: Topic[] = [
+  [
+    /\b(senha|password|contrasena)\b/,
+    "Na tela de entrada, use Recuperar senha com seu e-mail. Se entrou pelo Google, recupere o acesso pela conta Google. Nunca compartilhe senhas aqui.",
+    "Use password recovery on the sign-in screen, or recover your Google account. Never share passwords.",
+    "Recupera tu contraseña al iniciar sesión o desde Google. No compartas contraseñas.",
+  ],
+  [
+    /\b(login|entrar|cadastrar usuario|criar conta no axion|criar uma conta no axion|cadastro no axion|sign in|iniciar sesion)\b/,
+    "Entre com Google ou use Criar conta na página inicial. Seus registros ficam vinculados à conta usada no acesso.",
+    "Sign in with Google or create an account on the start page. Records belong to your login.",
+    "Entra con Google o crea una cuenta en la página de inicio. Los datos corresponden a tu usuario.",
+  ],
+  [
+    /\b(backup|copia de seguranca|respaldo|restaurar)\b/,
+    "Configurações → Dados pessoais → Baixar backup em JSON. O arquivo inclui finanças, cartões, metas, alertas e tarefas. Guarde-o em local seguro. Ainda não há restauração automática.",
+    "Settings → Personal data → Download JSON backup. Store it securely. Automatic restore is not supported yet.",
+    "Configuración → Datos personales → Descargar respaldo JSON. Guárdalo en un lugar seguro. Aún no hay restauración automática.",
+  ],
+  [
+    /\b(notificac\w*|lembretes?|e mail|email|reminders?|recordatorios?)\b/,
+    "Defina o destino em Configurações → Notificações. Confirme o código se usar outro e-mail. Em Contas a pagar, clique no sino de uma conta aberta e escolha data e hora local, até 30 dias à frente.",
+    "Set your email in Settings. Verify a different address by code. Use the bell on an unpaid bill to schedule up to 30 days ahead.",
+    "Configura el correo y verifica otra dirección con el código. Usa la campana de una cuenta pendiente hasta 30 días antes del envío.",
+  ],
+  [
+    /\b(fonte\w*|tema|modo claro|modo escuro|wallpaper|fundo|idioma|configuracoes|settings|font|theme|language|fuente|ajustes)\b/,
+    "Abra Configurações acima de Sair. Em Aparência e idioma, escolha tema, idioma e uma das sete fontes. A imagem de fundo aceita JPG, PNG ou WebP até 12 MB. A aparência fica salva neste navegador.",
+    "Open Settings above Sign out to select a theme, language and one of seven fonts. Backgrounds accept JPG, PNG or WebP up to 12 MB.",
+    "Abre Configuración encima de Salir para elegir tema, idioma y una de siete fuentes. Usa JPG, PNG o WebP de hasta 12 MB.",
+  ],
+  [
+    /\b(cambio|cotac\w*|dolar\w*|euro\w*|moedas|exchange|alertas?|convert\w*)\b/,
+    "Câmbio, no fim do menu, mostra USD e EUR em reais, histórico e conversor. Em Alertas de cotação, defina o mínimo ou máximo. Os avisos são visuais e usam a referência diária disponível na página.",
+    "Exchange shows daily USD and EUR references, history and a converter. Set thresholds for on-page alerts.",
+    "Cambio muestra USD y EUR, historial y conversor. Configura avisos visuales según la referencia diaria.",
+  ],
+  [
+    /\b(checklist|anexo\w*|subtarefa\w*|attachments?|subtareas?)\b/,
+    "Em Atividades, abra a tarefa para adicionar e marcar subtarefas ou anexar arquivos PDF, JPG e PNG de até 100 KB cada.",
+    "Open a task in Activities to add checklist items or attach PDF, JPG or PNG files up to 100 KB each.",
+    "En Actividades abre una tarea para agregar subtareas o adjuntar PDF, JPG o PNG de hasta 100 KB.",
+  ],
+  [
+    /\b(tarefa\w*|atividade\w*|kanban|quadro\w*|prioridade|tasks?|board|tareas?|tablero)\b/,
+    "Em Atividades, use Novo quadro ou Adicionar atividade. Defina prioridade, categoria e prazo. Uma nova tarefa pode se repetir por até 24 meses. Arraste pelo puxador ou edite a coluna na tarefa.",
+    "In Activities, add a board or task and set priority and deadline. Repeat new tasks for up to 24 months. Drag the handle or edit the column.",
+    "En Actividades crea un tablero o tarea con prioridad y plazo. Repite hasta 24 meses. Arrastra el control o cambia la columna.",
+  ],
+  [
+    /\b(metas?|objetivos?|aportes?|retiradas?|goals?|ahorrar)\b/,
+    "Em Objetivos → Novo objetivo, informe a meta, o valor inicial e o aporte mensal. Aportar ou retirar atualiza o progresso sem movimentar o banco. A previsão divide o que falta pelo aporte mensal e arredonda para cima.",
+    "Go to Goals → New goal. Enter target, initial savings and monthly amount. Contributions and withdrawals do not change bank balances.",
+    "En Objetivos crea una meta con saldo inicial y aporte mensual. Los aportes y retiros no cambian el saldo bancario.",
+  ],
+  [
+    /\b(ofx|csv|importar|importacao|import|extratos? bancarios?|importacao de extrato|importar extrato)\b/,
+    "Financeiro → Importar extrato. Escolha a conta e confira o OFX ou CSV com Data, Descrição e Valor. Saídas são negativas e possíveis duplicatas vêm desmarcadas. Confirme só as linhas desejadas.",
+    "Finance → Import statement. Choose the account and review OFX or CSV rows. Expenses are negative and potential duplicates start unchecked.",
+    "Finanzas → Importar extracto. Revisa el OFX o CSV. Los gastos son negativos y los duplicados posibles se desmarcan.",
+  ],
+  [
+    /\b(transfer\w*|pix entre contas)\b/,
+    "Em Financeiro → Transferir entre contas, escolha origem, destino, valor e data. Isso registra a transferência interna sem gerar receita ou despesa. O Axion não executa PIX.",
+    "Finance → Transfer between accounts. Choose source, destination, amount and date. Internal transfers do not count as income or expenses.",
+    "Finanzas → Transferir entre cuentas. Indica origen, destino, importe y fecha. No cuenta como ingreso ni gasto.",
+  ],
+  [
+    /\b(orcamento\w*|limite\w* (de gastos|por categoria)|budget\w*|presupuesto)\b/,
+    "Em Financeiro → Limites mensais por categoria, selecione a categoria e o limite. O acompanhamento usa despesas realizadas de todas as contas. Se necessário, revele os valores pelo ícone de olho.",
+    "In Finance, open monthly category limits and set an amount. Posted expenses across accounts count toward it.",
+    "En Finanzas define límites mensuales por categoría. Se suman los gastos realizados de todas las cuentas.",
+  ],
+  [
+    /\b(simular|simulacao|demonstracao|testar sem salvar|simulation|simulacion)\b/,
+    "Em Cartões, clique em Testar sem salvar. Simule compras e pagamentos no cartão fictício. Encerrar simulação descarta os testes.",
+    "Use Cards → Test without saving. Ending the simulation discards all test data.",
+    "Usa Tarjetas → Probar sin guardar. Al finalizar se descartan las pruebas.",
+  ],
+  [
+    /\b(cartao|cartoes|fatura\w*|credito|emissor|cards?|tarjetas?|facturas?)\b/,
+    "Cartões → Novo cartão. Escolha o emissor, limite, fechamento, vencimento e conta de pagamento. Registre compras em até 60 parcelas. A compra compromete o limite total e a baixa da fatura em Contas a pagar libera o valor pago. Nunca envie número, código ou senha.",
+    "Cards → New card. Set issuer, limit, closing date, due date and payment account. Record up to 60 installments. Settle invoices in Bills. Never send card numbers or codes.",
+    "Tarjetas → Nueva tarjeta. Elige banco, límite, cierre, vencimiento y cuenta. Registra hasta 60 cuotas. Paga la factura en Cuentas por pagar. No compartas datos secretos.",
+  ],
+  [
+    /\b(contas? a (pagar|receber)|vencimento\w*|baixar conta|baixa|recorrent\w*|parcel\w*|bills?|cuentas? por (pagar|cobrar))\b/,
+    "Abra Contas a pagar, selecione pagar ou receber e use Nova conta. Escolha repetir o valor mensal ou dividir o total em até 120 meses. O check registra a baixa. Para calendário de vencimentos, selecione um mês. O PDF respeita os filtros.",
+    "Open Bills and choose payable or receivable. Add a bill, repeat or split up to 120 months. The check records settlement. Select a month for the calendar.",
+    "En Cuentas selecciona pagar o cobrar. Repite o divide en hasta 120 meses. La marca registra el pago. Selecciona un mes para el calendario.",
+  ],
+  [
+    /\b(relatorio\w*|excel|xlsx|pdf|economia|media mensal|patrimonio|reports?|informe\w*)\b/,
+    "Relatórios → escolha banco e período. Compare meses ou anos e consulte as maiores despesas. Economia é o resultado dividido pelas receitas. PDF e Excel usam o período e a conta selecionados.",
+    "In Reports choose account and dates, compare months or years and export PDF or Excel. Savings rate is net income divided by income.",
+    "En Informes elige cuenta y fechas, compara meses o años y exporta PDF o Excel. El ahorro se divide por los ingresos.",
+  ],
+  [
+    /\b(saldo inicial|saldo anterior|saldo diario|extrato diario|extrato$|saldo acumulado|opening balance)\b/,
+    "Em Financeiro, selecione a conta e use Saldo inicial para ajustar o mês de referência. Escolha um mês para ver o extrato diário. O saldo inclui o histórico anterior e as baixas realizadas.",
+    "In Finance set the opening balance for the account and month. Select a month to see daily balances including previous activity.",
+    "En Finanzas ajusta el saldo inicial de la cuenta y el mes. El extracto diario incluye movimientos anteriores.",
+  ],
+  [
+    /\b(bancos?|carteiras?|categorias?|banks?|categor\w*)\b/,
+    "Em Financeiro → Gerenciar contas e categorias, escolha Contas, Receitas ou Despesas. Renomear atualiza lançamentos vinculados. Use o filtro Banco ou carteira para ver uma conta.",
+    "Finance → Manage accounts and categories. Choose accounts, income or expenses. Use the bank filter to narrow the view.",
+    "Finanzas → Administrar cuentas y categorías. Elige cuentas, ingresos o gastos y filtra por banco.",
+  ],
+  [
+    /\b(filtro\w*|datas?|meses?|periodo|calendario|dates?|fechas?)\b/,
+    "A tela começa em Mostrar todas as datas. Escolha um mês no calendário para restringir os dados ou volte a todas as datas. Em Relatórios também há um intervalo De e Até.",
+    "All dates are shown by default. Pick a month or use the date range in Reports.",
+    "Se muestran todas las fechas. Selecciona un mes o un intervalo en Informes.",
+  ],
+  [
+    /\b(visao geral|home|dashboard|painel|previsao|overview|resumen)\b/,
+    "Visão geral é somente leitura. Mostra saldos, entradas, saídas, fluxo, tarefas e movimentações. Selecione um mês para ver a projeção e o comparativo. Para registrar, abra Financeiro.",
+    "Overview is read-only. Choose a month for forecasts and comparisons. Add transactions in Finance.",
+    "Resumen es de solo lectura. Selecciona un mes para proyecciones y comparaciones. Registra operaciones en Finanzas.",
+  ],
+  [
+    /\b(financeiro|lancamentos?|despesas?|receitas?|entradas?|saidas?|movimentac\w*|gastos?|transactions?|ingresos)\b/,
+    "Financeiro → Histórico de movimentações → Novo lançamento. Escolha entrada ou saída, descrição, categoria, conta, data e valor. Use o lápis para editar ou a lixeira para excluir. Confira antes de confirmar.",
+    "Finance → Transaction history → New entry. Set type, amount, date, category and account. Use the pencil to edit or trash to delete.",
+    "Finanzas → Historial → Nuevo movimiento. Indica tipo, importe, fecha, categoría y cuenta. Usa el lápiz para editar o la papelera para eliminar.",
+  ],
+  [
+    /^(oi+|ola|opa|bom dia|boa tarde|boa noite|hey|hello|hi|hola|steve|quem e voce|ajuda|help|ayuda|o que voce faz|como usar o axion)$/,
+    "Sou o Steve 🦉 Posso explicar as páginas do Axion e preparar lançamentos para sua revisão. Experimente “Como importar um extrato?” ou use os atalhos de saldo, contas e cartões.",
+    "I'm Steve 🦉 Ask about Axion or use the balance, bills and cards shortcuts.",
+    "Soy Steve 🦉 Pregunta por Axion o usa los accesos de saldo, cuentas y tarjetas.",
+  ],
+  [/^(obrigad[oa]|valeu|muito obrigad[oa]|thanks|gracias)$/, "Por nada! 🦉", "You're welcome! 🦉", "¡De nada! 🦉"],
+];
+
+export function guide(message: string, language: string, fallback = false) {
+  const lang = language === "en" ? 2 : language === "es" ? 3 : 1;
+  const q = message
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/^(?:steve |por favor )/, "")
+    .replace(/ (?:steve|por favor)$/, "");
+  const query = /\b(backup|copia de seguranca|respaldo)\b/.test(q)
+    ? "backup"
+    : /\b(saldo inicial|saldo anterior|saldo diario|extrato diario)\b/.test(q)
+      ? "saldo inicial"
+      : /\b(transferir|transferencia)\b/.test(q)
+        ? "transferir"
+        : /\b(mudar a fonte|fonte|tema|wallpaper|idioma)\b/.test(q)
+          ? "fonte"
+          : /\b(novo quadro|nova tarefa|criar tarefa)\b/.test(q)
+            ? "quadro"
+            : /\b(exportar|export|excel|pdf)\b/.test(q) && !/\b(anexo|tarefas?|atividades?)\b/.test(q)
+              ? /contas? a (pagar|receber)/.test(q)
+                ? "contas a pagar"
+                : "relatorios"
+              : q;
+  const topic = topics.find(([pattern]) => pattern.test(query));
+  if (fallback) {
+    const intro = ["", "Estou no modo local. Não executei nenhuma ação.", "Local mode. No action was performed.", "Modo local. No se realizó ninguna acción."][
+      lang
+    ];
+    const help = [
+      "",
+      "Posso orientar sobre Financeiro, Contas, Cartões, Atividades, Objetivos, Relatórios, Câmbio e Configurações. Para registrar, use Novo lançamento em Financeiro.",
+      "Ask about any Axion page or use Finance to add an entry.",
+      "Pregunta por una página de Axion o registra el movimiento en Finanzas.",
+    ][lang];
+    return `${intro} ${topic?.[lang] ?? help}`;
+  }
+  if (!topic || message.length > 180 || /[\n\d]/.test(message)) return null;
+  if (q.split(" ").length > 4 && !/^(como|onde|o que|para que|quais|me explique|me ensine|me ajuda|qual a funcao|how|where|what|donde|que es)\b/.test(q))
+    return null;
+  if (
+    /\b(crie|registre|adicione|cadastre|paguei|gastei|recebi|lance|anote|analise|calcule|avalie|quanto|meus|minhas|meu|minha)\b/.test(q) &&
+    !/^(como|onde)\b/.test(q)
+  )
+    return null;
+  if (query === "contas a pagar" && /pdf|export/.test(q) && lang === 1)
+    return "Em Contas a pagar, selecione pagar ou receber, ajuste os filtros e clique em Exportar PDF. Revele os valores se estiverem ocultos.";
+  return topic[lang];
+}

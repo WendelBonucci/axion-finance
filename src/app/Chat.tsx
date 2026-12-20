@@ -9,12 +9,14 @@ import { insights } from "./financeiro/insights";
 import type { Draft, Proposal } from "./financeiro/proposals";
 import { useLanguage } from "./language";
 import { Owl, SteveReply } from "./Steve";
+import { guide } from "./steveGuide";
 
-type Message = { id: string; role: "user" | "assistant"; content: string };
+type Message = { local?: boolean; id: string; role: "user" | "assistant"; content: string };
 
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
   const { t: tr, language } = useLanguage();
 
+  const retryAfter = useRef(0);
   const [animated, animate] = useState("");
   const [drafts, review] = useState<Draft[]>([]);
   const file = useRef<HTMLInputElement>(null);
@@ -50,6 +52,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   async function send(event: FormEvent) {
     event.preventDefault();
     if (busy || !draft.trim()) return;
+    setError("");
     const question = draft
       .trim()
       .toLowerCase()
@@ -75,11 +78,23 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       return;
     }
     show(null);
-    const next: Message[] = [...messages, { id: crypto.randomUUID(), role: "user", content: draft.trim() }];
+    const message: Message = { id: crypto.randomUUID(), role: "user", content: draft.trim() };
+    const next = [...messages.slice(-38), message];
+    function localReply(content: string) {
+      const id = crypto.randomUUID();
+      animate(id);
+      setMessages([...next.slice(0, -1), { ...message, local: true }, { id, role: "assistant", content, local: true }]);
+    }
+    const local = guide(message.content, language);
+    setDraft("");
+    if (local) return localReply(local);
+    if (retryAfter.current > Date.now() || !navigator.onLine) {
+      localReply(guide(message.content, language, true) || "");
+      setDraft(draft);
+      return;
+    }
     setMessages(next);
     setBusy(true);
-    setDraft("");
-    setError("");
     try {
       const token = await user.getIdToken();
       const response = await fetch("/api/chat", {
@@ -88,11 +103,12 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
         body: JSON.stringify({
           language,
           messages: next
-            .slice(-5)
+            .filter((m) => !m.local)
+            .slice(-3)
             .filter((_, index, items) => index !== 0 || items.length % 2 !== 0)
             .map(({ role, content }) => ({ role, content: content.slice(0, role === "user" ? 6000 : 3000) })),
         }),
-        signal: AbortSignal.timeout(45000),
+        signal: AbortSignal.timeout(24000),
       });
       if (!response.ok) throw new Error(String(response.status));
       const { reply, proposals }: { reply: string; proposals: Proposal[] } = await response.json();
@@ -102,16 +118,11 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       animate(proposals.length ? "" : id);
       setMessages([...next, { id, role: "assistant", content: proposals.length ? "Proposta gerada. Apenas registros confirmados são gravados." : reply }]);
     } catch (e) {
-      setMessages(messages);
-      setDraft(draft);
       const code = e instanceof Error ? e.message : "";
-      setError(
-        code === "401"
-          ? "Entre novamente para continuar."
-          : code === "429"
-            ? "Aguarde alguns segundos e tente novamente."
-            : "Não consegui responder. Tente novamente em instantes.",
-      );
+      if (code === "503" || code === "429" || code === "502" || code === "504") retryAfter.current = Date.now() + (code === "429" ? 3500 : 60000);
+      localReply(guide(message.content, language, true) || "");
+      setDraft(draft);
+      if (code === "401") setError("Entre novamente para continuar.");
     } finally {
       setBusy(false);
       input.current?.focus();
@@ -140,7 +151,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
               commit={commit}
               done={(content) => {
                 review([]);
-                setMessages([{ id: crypto.randomUUID(), role: "assistant", content }]);
+                setMessages([{ id: crypto.randomUUID(), role: "assistant", content, local: true }]);
               }}
             />
           ) : (

@@ -151,7 +151,7 @@ function Editor({
       </label>
       {draft.attachments?.map((a) => (
         <div className="ax-line" key={a.id}>
-          <a className="pos" download={a.name} href={a.url}>
+          <a className="pos" download={a.name} href={/^data:(application\/pdf|image\/(jpeg|png));base64,[a-zA-Z0-9+/=]+$/.test(a.url) ? a.url : undefined}>
             {a.name}
           </a>
           <button type="button" onClick={() => set({ ...draft, attachments: draft.attachments?.filter((v) => v !== a) })}>
@@ -211,6 +211,7 @@ export default function Tasks({
   const { t: tr } = useLanguage();
 
   const store = useStore();
+
   const [boards, changeBoards] = useState<string[]>([]);
   const [active, choose] = useState(initialBoard);
   const [priority, rank] = useState("");
@@ -236,9 +237,9 @@ export default function Tasks({
       return reportIssue("Já existe um quadro com esse nome.");
     setCreating(true);
     try {
-      const next = [...boards, name];
+      const next = [...JSON.parse(store.getItem(`${base}-names`) || "[]"), name];
       if (!(await store.setMany(new Map([[`${base}-names`, JSON.stringify(next)]])))) throw Error();
-      changeBoards(next);
+      changeBoards([...boards, name]);
       choose(name);
       reset();
       boardDialog.current?.close();
@@ -256,9 +257,10 @@ export default function Tasks({
     function read() {
       try {
         if (allDates) {
-          const names = new Set<string>();
+          const names = new Set<string>(JSON.parse(store.getItem(`${base}-names`) || "[]"));
           const combined: ListedTask[] = [];
           for (const storageKey of store.keys()) {
+            if (/^vt-board-\d+-names$/.test(storageKey)) for (const n of JSON.parse(store.getItem(storageKey) || "[]")) names.add(n);
             const match = /^vt-board-(\d+)(?:-extra-(.+))?$/.exec(storageKey);
             if (!match) continue;
             const sourceMonth = Number(match[1]);
@@ -269,7 +271,7 @@ export default function Tasks({
             for (const row of rows) combined.push({ ...row, sourceMonth, sourceBoard, id: JSON.stringify([storageKey, row.id]) });
           }
           changeBoards([...names]);
-          set(combined.sort((a, b) => (b.sourceMonth ?? 0) - (a.sourceMonth ?? 0) || b.day - a.day));
+          set(combined.sort((a, b) => (b.sourceMonth ?? 0) - (a.sourceMonth ?? 0)));
           return;
         }
         const names: string[] = JSON.parse(store.getItem(`${base}-names`) || "[]");
@@ -298,18 +300,23 @@ export default function Tasks({
   async function saveTask(task: Task, selected: string, repeat: number) {
     const [year, m, day] = selected.split("-").map(Number);
     const target = year * 12 + m - 1;
-    const updated = { ...task, day, id: task.id || crypto.randomUUID() };
+    const original = allDates && task.id ? (JSON.parse(task.id) as [string, string]) : null;
+    const clean: ListedTask = { ...task };
+    delete clean.sourceBoard;
+    delete clean.sourceMonth;
+    const updated = { ...clean, day, id: original?.[1] || task.id || crypto.randomUUID() };
     if (draftSize(task) > 800000 || target + repeat > 36000) return warn(true);
-    if (repeat > 1 && !task.id) {
+    if (allDates || (repeat > 1 && !task.id)) {
+      const boardName = (task as ListedTask).sourceBoard ?? active;
       try {
         const changes = new Map<string, string>();
         for (let i = 0; i < repeat; i++) {
           const root = `vt-board-${target + i}`;
-          const dest = active ? `${root}-extra-${active}` : root;
+          const dest = boardName ? `${root}-extra-${boardName}` : root;
           const list: Task[] = JSON.parse(store.getItem(dest) || "[]");
-          if (active) {
+          if (boardName) {
             const names: string[] = JSON.parse(store.getItem(`${root}-names`) || "[]");
-            if (!names.includes(active)) changes.set(`${root}-names`, JSON.stringify([...names, active]));
+            if (!names.includes(boardName)) changes.set(`${root}-names`, JSON.stringify([...names, boardName]));
           }
           const copy = i
             ? {
@@ -321,10 +328,19 @@ export default function Tasks({
                 day: Number(dayOf(target + i, day).slice(-2)),
               }
             : updated;
-          changes.set(dest, JSON.stringify([...list, copy]));
+          if (original && original[0] !== dest) {
+            if (list.some((v) => v.id === copy.id)) copy.id = crypto.randomUUID();
+            const old: Task[] = JSON.parse(store.getItem(original[0]) || "[]");
+            changes.set(original[0], JSON.stringify(old.filter((v) => v.id !== original[1])));
+          }
+          changes.set(dest, JSON.stringify(list.some((v) => v.id === copy.id) ? list.map((v) => (v.id === copy.id ? copy : v)) : [...list, copy]));
         }
         if (!(await store.setMany(changes))) return warn(true);
         edit(null);
+        if (allDates) {
+          window.dispatchEvent(new Event("storage"));
+          return;
+        }
         if (target !== month) navigate?.(selected, active);
         else set(JSON.parse(changes.get(key) || "[]"));
         return;
@@ -355,7 +371,34 @@ export default function Tasks({
     }
   }
   function commit(next: Task[]) {
-    if (allDates) return;
+    if (allDates) {
+      const groups = new Map<string, Task[]>();
+      for (const v of tasks) groups.set(JSON.parse(v.id)[0], []);
+      for (const v of next) {
+        const [source, id] = JSON.parse(v.id);
+        const row: ListedTask = { ...v, id };
+        delete row.sourceMonth;
+        delete row.sourceBoard;
+        groups.get(source)?.push(row);
+      }
+      const changes = new Map<string, string>();
+      for (const [source, rows] of groups) {
+        const prior: Task[] = JSON.parse(store.getItem(source) || "[]");
+        const byId = new Map(prior.map((v) => [v.id, JSON.stringify(v)]));
+        const changed = rows.length !== prior.length || rows.some((v, i) => v.id !== prior[i]?.id || byId.get(v.id) !== JSON.stringify(v));
+        if (changed) changes.set(source, JSON.stringify(rows));
+      }
+      edit(null);
+      set(next);
+      if (changes.size)
+        void store.setMany(changes).then((ok) => {
+          if (!ok) {
+            warn(true);
+            window.dispatchEvent(new Event("storage"));
+          }
+        });
+      return;
+    }
     if (new TextEncoder().encode(JSON.stringify(next)).length > 900000) return warn(true);
     set(next);
     edit(null);
@@ -470,8 +513,7 @@ export default function Tasks({
   return (
     <>
       <p>
-        {done} de {tasks.length} {tr("concluídas ·")} {preview ? "Salvas neste navegador" : "Firestore"} ·{" "}
-        {allDates ? tr("Selecione uma tarefa para abrir o mês e editar.") : tr("Arraste os cartões para mudar de etapa")}
+        {done} de {tasks.length} {tr("concluídas ·")} {preview ? "Salvas neste navegador" : "Firestore"} · {tr("Arraste os cartões para mudar de etapa")}
       </p>
       {note}
       <div className="filterrow">
@@ -508,21 +550,19 @@ export default function Tasks({
           <option value="Hoje">{tr("Hoje")}</option>
           <option value="Futuras">{tr("Futuras")}</option>
         </select>
-        {!allDates && (
-          <button
-            type="button"
-            className="new"
-            onClick={() => {
-              reportIssue("");
-              boardDialog.current?.querySelector("form")?.reset();
-              boardDialog.current?.showModal();
-              boardDialog.current?.querySelector("input")?.focus();
-            }}
-          >
-            <Plus />
-            {tr("Novo quadro")}
-          </button>
-        )}
+        <button
+          type="button"
+          className="new"
+          onClick={() => {
+            reportIssue("");
+            boardDialog.current?.querySelector("form")?.reset();
+            boardDialog.current?.showModal();
+            boardDialog.current?.querySelector("input")?.focus();
+          }}
+        >
+          <Plus />
+          {tr("Novo quadro")}
+        </button>
       </div>
       <dialog
         ref={boardDialog}
@@ -577,30 +617,27 @@ export default function Tasks({
               </h2>
               {list.map((t, i) => (
                 <article key={t.id} data-task={t.id} className={drag?.before === t.id ? "insert" : drag?.id === t.id ? "moving" : ""}>
-                  {!allDates && (
-                    <button
-                      type="button"
-                      className="vt-grip"
-                      aria-label={`Mover ${t.title} com setas`}
-                      {...dragHandlers(t.id, true)}
-                      onKeyDown={(e) => {
-                        if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
-                        e.preventDefault();
-                        if (e.key === "ArrowUp" && i > 0) commit(reorder(tasks, t.id, status, list[i - 1].id));
-                        if (e.key === "ArrowDown" && i < list.length - 1) commit(reorder(tasks, t.id, status, list[i + 2]?.id));
-                        if (e.key === "ArrowLeft" && position > 0) commit(reorder(tasks, t.id, order[position - 1]));
-                        if (e.key === "ArrowRight" && position < 3) commit(reorder(tasks, t.id, order[position + 1]));
-                      }}
-                    >
-                      <GripVertical />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="vt-grip"
+                    aria-label={`Mover ${t.title} com setas`}
+                    {...dragHandlers(t.id, true)}
+                    onKeyDown={(e) => {
+                      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+                      e.preventDefault();
+                      if (e.key === "ArrowUp" && i > 0) commit(reorder(tasks, t.id, status, list[i - 1].id));
+                      if (e.key === "ArrowDown" && i < list.length - 1) commit(reorder(tasks, t.id, status, list[i + 2]?.id));
+                      if (e.key === "ArrowLeft" && position > 0) commit(reorder(tasks, t.id, order[position - 1]));
+                      if (e.key === "ArrowRight" && position < 3) commit(reorder(tasks, t.id, order[position + 1]));
+                    }}
+                  >
+                    <GripVertical />
+                  </button>
                   <button
                     type="button"
                     className="vt-card"
-                    {...(allDates ? {} : dragHandlers(t.id))}
+                    {...dragHandlers(t.id)}
                     onClick={(e) => {
-                      if (allDates) return navigate?.(date(t), t.sourceBoard || "");
                       if (!e.detail || !moved.current) edit(t);
                       moved.current = false;
                     }}
@@ -626,16 +663,14 @@ export default function Tasks({
                   </button>
                 </article>
               ))}
-              {!allDates && (
-                <button
-                  type="button"
-                  className={`vt-add ${drag?.status === status && !drag.before ? "insert" : ""}`}
-                  onClick={() => edit({ id: "", title: "", status, items: [], priority: 1, day: 1 })}
-                >
-                  <Plus />
-                  {tr("Adicionar atividade")}
-                </button>
-              )}
+              <button
+                type="button"
+                className={`vt-add ${drag?.status === status && !drag.before ? "insert" : ""}`}
+                onClick={() => edit({ id: "", title: "", status, items: [], priority: 1, day: 1 })}
+              >
+                <Plus />
+                {tr("Adicionar atividade")}
+              </button>
             </section>
           );
         })}
@@ -648,7 +683,7 @@ export default function Tasks({
       {editing && (
         <Editor
           task={editing}
-          initial={editing.id ? date(editing) : ""}
+          initial={editing.id ? date(editing) : allDates ? today : ""}
           close={() => edit(null)}
           remove={() => commit(tasks.filter((t) => t.id !== editing.id))}
           save={saveTask}

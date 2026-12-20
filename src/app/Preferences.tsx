@@ -1,5 +1,5 @@
 "use client";
-import { X } from "lucide-react";
+import { Database, ImageIcon, Mail, Palette, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Backup from "./Backup";
 import { DestinationForm } from "./Email";
@@ -9,12 +9,14 @@ import "./preferences.css";
 
 function wallpaper(value: string) {
   const el = document.documentElement;
+  if (value && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value)) return;
   if (value.startsWith("data:image/jpeg;base64,")) el.style.setProperty("--ax-wall", `url("${value}")`);
   else el.style.removeProperty("--ax-wall");
   el.classList.toggle("has-wall", !!value);
 }
 export default function Preferences() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [font, setFont] = useState("0");
   const [dark, theme] = useState(true);
   const [imageError, fail] = useState(false);
   const { language, select, t } = useLanguage();
@@ -25,6 +27,7 @@ export default function Preferences() {
       fail(true);
     }
     function open() {
+      setFont(document.documentElement.dataset.font || "0");
       theme(document.documentElement.classList.contains("dark"));
       dialog.current?.showModal();
     }
@@ -55,7 +58,7 @@ export default function Preferences() {
     }
   }
   return (
-    <dialog className="vt-editor ax-dialog" ref={dialog} aria-label={t("Configurações")}>
+    <dialog className="vt-editor ax-dialog ax-settings-panel" ref={dialog} aria-label={t("Configurações")}>
       <div className="vd-between">
         <h2>{t("Configurações")}</h2>
         <button type="button" aria-label={t("Fechar")} onClick={() => dialog.current?.close()}>
@@ -63,49 +66,96 @@ export default function Preferences() {
         </button>
       </div>
       <p>{t("O Axion-finance é um sistema de gestão financeira e tarefas pessoais para ajudar você a controlar seus gastos e organizar a rotina.")}</p>
-      <div className="ax-choices">
-        <label>
-          {t("Tema")}
-          <select
-            value={dark ? "dark" : "light"}
-            onChange={(e) => {
-              const on = e.target.value === "dark";
-              theme(on);
-              document.documentElement.classList.toggle("dark", on);
-              localStorage.setItem("vt-theme", e.target.value);
-            }}
-          >
-            <option value="light">{t("Claro")}</option>
-            <option value="dark">{t("Escuro")}</option>
-          </select>
-        </label>
-        <label>
-          {t("Idioma")}
-          <select value={language} onChange={(e) => select(e.target.value)}>
-            <option value="pt-BR">Português</option>
-            <option value="en">English</option>
-            <option value="es">Español</option>
-          </select>
-        </label>
+      <div className="ax-prefs-grid">
+        <section>
+          <h3>
+            <Palette />
+            {t("Aparência e idioma")}
+          </h3>
+          <div className="ax-choices">
+            <label>
+              {t("Tema")}
+              <select
+                value={dark ? "dark" : "light"}
+                onChange={(e) => {
+                  const on = e.target.value === "dark";
+                  theme(on);
+                  document.documentElement.classList.toggle("dark", on);
+                  localStorage.setItem("vt-theme", e.target.value);
+                }}
+              >
+                <option value="light">{t("Claro")}</option>
+                <option value="dark">{t("Escuro")}</option>
+              </select>
+            </label>
+            <label>
+              {t("Idioma")}
+              <select value={language} onChange={(e) => select(e.target.value)}>
+                <option value="pt-BR">Português</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            {t("Fonte do sistema")}
+            <select
+              value={font}
+              onChange={(e) => {
+                const n = e.target.value;
+                document.documentElement.dataset.font = n;
+                setFont(n);
+                try {
+                  localStorage.setItem("ax-font", n);
+                } catch {}
+              }}
+            >
+              {["Poppins", "Inter", "Roboto", "Manrope", "Montserrat", "Nunito", "Lora"].map((name, i) => (
+                <option key={name} value={i}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="ax-sample">Axion Finance · R$ 1.234,56</div>
+        </section>
+        <section>
+          <h3>
+            <ImageIcon />
+            {t("Imagem de fundo")}
+          </h3>
+          <label>
+            JPG, PNG, WebP · 12 MB
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void image(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <button type="button" className="pos" onClick={() => image()}>
+            {t("Remover imagem")}
+          </button>
+          {imageError && <small>{t("Use JPG, PNG ou WebP de até 12 MB.")}</small>}
+        </section>
+        <section>
+          <h3>
+            <Mail />
+            {t("Notificações")}
+          </h3>
+          <DestinationForm />
+        </section>
+        <section>
+          <h3>
+            <Database />
+            {t("Dados pessoais")}
+          </h3>
+          <Backup />
+        </section>
       </div>
-      <label>
-        {t("Imagem de fundo")}
-        <input
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void image(file);
-            e.target.value = "";
-          }}
-        />
-      </label>
-      <button type="button" className="pos" onClick={() => image()}>
-        {t("Remover imagem")}
-      </button>
-      {imageError && <small>{t("Use JPG, PNG ou WebP de até 12 MB.")}</small>}
-      <DestinationForm />
-      <Backup />
     </dialog>
   );
 }

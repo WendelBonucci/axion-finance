@@ -2,8 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @custom-variant dark (&:is(.dark *));
+:root {--ax-font:var(--font-poppins)}
+html[data-font="1"] {--ax-font:var(--face-1)}
+html[data-font="2"] {--ax-font:var(--face-2)}
+html[data-font="3"] {--ax-font:var(--face-3)}
+html[data-font="4"] {--ax-font:var(--face-4)}
+html[data-font="5"] {--ax-font:var(--face-5)}
+html[data-font="6"] {--ax-font:var(--face-6)}
 @theme inline {
-  --font-heading: var(--font-poppins); --font-sans: var(--font-poppins); --color-background: var(--background); --color-foreground: var(--foreground);
+  --font-heading: var(--ax-font); --font-sans: var(--ax-font); --color-background: var(--background); --color-foreground: var(--foreground);
   --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground); --color-muted: var(--muted);
@@ -47,7 +54,7 @@
   body {
     @apply min-h-screen bg-background text-foreground;
   }
-  button, input, select, textarea, option, optgroup, dialog { font-family: var(--font-poppins), sans-serif; }
+  button, input, select, textarea, option, optgroup, dialog { font-family: var(--ax-font), sans-serif; }
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading;
   }

@@ -53,11 +53,11 @@ const links = [
   ["/home", "Visão geral", LayoutDashboard],
   ["/financeiro", "Financeiro", Wallet],
   ["/contas", "Contas a pagar", ReceiptText],
-  ["/cambio", "Câmbio", ArrowLeftRight],
   ["/tarefas", "Atividades", Columns3],
   ["/cartoes", "Cartões", CreditCard],
   ["/objetivos", "Objetivos", Target],
   ["/relatorios", "Relatórios", FileChartColumn],
+  ["/cambio", "Câmbio", ArrowLeftRight],
 ] as const;
 type PanelProps = { objetivos?: boolean; relatorios?: boolean; cards?: boolean; bills?: boolean; exchange?: boolean; board?: boolean; finance?: boolean };
 export default function Dashboard(props: PanelProps) {
@@ -73,7 +73,7 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
   const store = useStore();
   const [today, init] = useState<Date>();
   const [selectedBoard, selectBoard] = useState("");
-  const [allDates, showAll] = useState(false);
+  const [allDates, showAll] = useState(true);
   const [month, setMonth] = useState(0);
   const [menu, toggle] = useState(false);
   const [hidden, hide] = useState(false);
@@ -89,8 +89,9 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
   useEffect(() => {
     const now = new Date();
     init(now);
-    showAll(new URLSearchParams(location.search).get("mes") === "todos");
+
     const q = Number(new URLSearchParams(location.search).get("mes"));
+    showAll(!(Number.isInteger(q) && q >= 22800 && q < 36000));
     setMonth(Number.isInteger(q) && q >= 22800 && q < 36000 ? q : now.getFullYear() * 12 + now.getMonth());
   }, []);
   useEffect(() => {
@@ -137,9 +138,10 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
     configure(lists);
     warn("");
   }
-  const current = objetivos ? 6 : relatorios ? 7 : cards ? 5 : bills ? 2 : exchange ? 3 : board ? 4 : finance ? 1 : 0;
+  const current = objetivos ? 5 : relatorios ? 6 : cards ? 4 : bills ? 2 : exchange ? 7 : board ? 3 : finance ? 1 : 0;
   function change(value: string) {
     if (value === "todos") {
+      selectBoard("");
       showAll(true);
       history.replaceState(null, "", "?mes=todos");
       return;
@@ -229,7 +231,7 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
         </Link>
         <nav>
           {links.map(([href, label, Icon], i) => (
-            <Link key={href} href={`${href}?mes=${selectedPeriod}`} aria-current={current === i ? "page" : undefined} onClick={() => toggle(false)}>
+            <Link key={href} href={href} aria-current={current === i ? "page" : undefined} onClick={() => toggle(false)}>
               <Icon />
               <span>{tr(label)}</span>
             </Link>

@@ -18,10 +18,12 @@ const result = z.object({
 const schema = z.toJSONSchema(result, { target: "draft-7" });
 delete schema.$schema;
 
+let pausedUntil = 0;
 export async function askGroq(messages: { role: "user" | "assistant"; content: string }[], language = "pt-BR") {
   const key = process.env.GROQ_API_KEY?.trim();
   const model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
   if (!key || key.includes(":web:")) throw new Error("Verifique a chave da Groq no servidor.");
+  if (Date.now() < pausedUntil) throw Error("Cota temporariamente indisponível.");
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -47,8 +49,9 @@ Campos: kind income para crédito já recebido, expense para débito já pago, p
       ],
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(18000),
   });
+  if (response.status === 429) pausedUntil = Date.now() + 1000 * Math.min(3600, Math.max(15, Number(response.headers.get("retry-after")) || 60));
   if (!response.ok) throw new Error(`Groq indisponível (${response.status}).`);
   const text = (await response.json()).choices?.[0]?.message?.content;
   if (typeof text !== "string" || !text.trim()) throw new Error("Resposta inválida da Groq.");
