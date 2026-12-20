@@ -399,7 +399,7 @@ export default function Tasks({
         });
       return;
     }
-    if (new TextEncoder().encode(JSON.stringify(next)).length > 900000) return warn(true);
+    if (store.version !== 2 && new TextEncoder().encode(JSON.stringify(next)).length > 900000) return warn(true);
     set(next);
     edit(null);
     try {

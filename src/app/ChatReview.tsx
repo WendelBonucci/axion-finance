@@ -46,7 +46,6 @@ export default function ChatReview({ raw, drafts, update, commit, done, locked }
     const added = rows.filter((r): r is Entry => r !== null);
     const next = [...added, ...entries];
     const value = JSON.stringify({ entries: next, catalog: catalogFor(next, catalog) });
-    if (new TextEncoder().encode(value).length > 900000) return warn("Limite de armazenamento atingido. Nenhum registro foi salvo.");
     setBusy(true);
     try {
       if (await commit(value)) done(added.length === 1 ? "Registro salvo." : `Registros salvos: ${added.length}.`);

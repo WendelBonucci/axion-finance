@@ -1,15 +1,57 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/axion/{key} {
+    match /users/{uid} {
       function owner() {
         return request.auth != null && request.auth.uid == uid;
       }
-      allow read: if owner();
-      allow create, update: if owner()
-        && request.resource.data.keys().hasOnly(['value'])
-        && request.resource.data.value is string
-        && request.resource.data.value.size() <= 900000;
+      function control() {
+        return /databases/$(database)/documents/users/$(uid)/axion/schema-v2;
+      }
+      match /axion/{key} {
+        allow read: if owner();
+        allow create, update: if owner() && key != 'schema-v2'
+          && !exists(control())
+          && request.resource.data.keys().hasOnly(['value'])
+          && request.resource.data.value is string
+          && request.resource.data.value.size() <= 900000;
+      }
+      match /axion/schema-v2 {
+        function copying() {
+          return request.resource.data.keys().hasOnly(['state','revision','started'])
+            && request.resource.data.state == 'copying'
+            && request.resource.data.revision is string
+            && request.resource.data.started is int;
+        }
+        function ready() {
+          return request.resource.data.keys().hasOnly(['state','revision','previous','paths','count'])
+            && request.resource.data.state == 'ready'
+            && request.resource.data.revision is string
+            && request.resource.data.revision != resource.data.revision
+            && request.resource.data.previous is string
+            && request.resource.data.count is int && request.resource.data.count >= 0
+            && request.resource.data.paths is list && request.resource.data.paths.size() <= 64;
+        }
+        allow create: if owner() && copying();
+        allow update: if owner() && (ready() || (resource.data.state == 'copying' && copying()));
+        allow delete: if owner() && resource.data.state == 'copying';
+      }
+      match /{book}/{key} {
+        function supported() {
+          return book in ['transactions','accounts','categories','bills','cards','tasks','goals','settings'];
+        }
+        function writable() {
+          return owner() && supported() && key.matches('r-.*')
+            && getAfter(control()).data.state == 'ready'
+            && getAfter(control()).data.revision != get(control()).data.revision;
+        }
+        allow read: if owner() && supported();
+        allow create, update: if writable()
+          && request.resource.data.keys().hasOnly(['source','group','position','item'])
+          && request.resource.data.source is string && request.resource.data.group is string
+          && request.resource.data.position is int && request.resource.data.item is map;
+        allow delete: if writable();
+      }
     }
   }
 }

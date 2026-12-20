@@ -132,7 +132,7 @@ export default function Dashboard({
     if (locked || snapshot !== (store.getItem(storage) || "[]")) throw Error("Dados alterados. Recarregue a página.");
     lists = catalogFor(next, lists);
     const raw = JSON.stringify({ entries: next, catalog: lists });
-    if (new TextEncoder().encode(raw).length > 900000) throw Error("Histórico muito grande.");
+    if (store.version !== 2 && new TextEncoder().encode(raw).length > 900000) throw Error("Histórico muito grande.");
     store.setItem(storage, raw);
     remember(raw);
     set(next);

@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useStore } from "./Session";
 export default function Backup() {
   const store = useStore();
+  const [review, confirm] = useState(false);
   function download() {
     const records = Object.fromEntries(
       store
@@ -21,6 +23,32 @@ export default function Backup() {
         Baixar backup em JSON
       </button>
       <small>Finanças, cartões, objetivos, alertas e tarefas com anexos. Guarde este arquivo privado em local seguro.</small>
+      {store.version === 2 ? (
+        <p>Dados organizados por coleção · versão 2</p>
+      ) : (
+        store.version === 1 && (
+          <div style={{ marginTop: 16 }}>
+            {review ? (
+              <>
+                <p>
+                  O Axion vai separar os registros desta conta em coleções. A cópia original ficará somente para leitura. Baixe o backup antes de continuar e
+                  mantenha a página aberta.
+                </p>
+                <button type="button" className="pos" onClick={() => void store.upgrade()}>
+                  Confirmar migração
+                </button>
+                <button type="button" onClick={() => confirm(false)}>
+                  Cancelar
+                </button>
+              </>
+            ) : (
+              <button type="button" className="pos" onClick={() => confirm(true)}>
+                Migrar dados para coleções
+              </button>
+            )}
+          </div>
+        )
+      )}
     </div>
   );
 }

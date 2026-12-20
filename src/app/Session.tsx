@@ -1,12 +1,15 @@
 "use client";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
-import { collection, doc, onSnapshot, runTransaction } from "firebase/firestore";
+import { doc, runTransaction } from "firebase/firestore";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { firebaseClient, preview } from "@/lib/firebase";
+import { migrate, type State, saveRecords, watchWorkspace } from "@/lib/workspace";
 import Chat from "./Chat";
 import { AssistantProvider } from "./Steve";
 
 const local = {
+  version: 0,
+  upgrade: async (): Promise<void> => {},
   keys: () => Object.keys(localStorage),
   async setMany(changes: Map<string, string>) {
     const previous = new Map([...changes.keys()].map((key) => [key, localStorage.getItem(key)]));
@@ -91,36 +94,22 @@ export default function Session({ children }: { children: ReactNode }) {
 }
 
 function Workspace({ user, children }: { user: User; children: ReactNode }) {
-  const [data, setData] = useState<Map<string, string> | null>(null);
+  const [workspace, receive] = useState<State | null>(null);
+  const data = workspace?.data;
+  const [copying, mark] = useState(false);
   const [busy, saving] = useState(false);
   const [message, report] = useState("");
   const [migration, offer] = useState(false);
   const [conflict, stop] = useState(false);
   useEffect(() => {
-    const ref = collection(firebaseClient().db, "users", user.uid, "axion");
-    let previous: Map<string, string> | undefined;
-    return onSnapshot(
-      ref,
-      { includeMetadataChanges: true },
-      (snapshot) => {
-        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
-        const next = new Map<string, string>();
-        try {
-          for (const row of snapshot.docs) {
-            const value = row.data().value;
-            if (typeof value !== "string") throw Error();
-            const key = decodeURIComponent(row.id);
-            if (previous?.get(key) !== value) JSON.parse(value);
-            next.set(key, value);
-          }
-        } catch {
-          report("Dados inválidos. Nenhuma alteração foi gravada.");
-          stop(true);
-          return;
-        }
-        previous = next;
-        setData((current) => (current && current.size === next.size && Array.from(next).every(([k, v]) => current.get(k) === v) ? current : next));
-        if (snapshot.empty) {
+    return watchWorkspace(
+      firebaseClient().db,
+      user.uid,
+      (next) => {
+        mark(next === null);
+        if (!next) return;
+        receive(next);
+        if (!next.data.size) {
           try {
             offer(previousData().size > 0);
           } catch {
@@ -129,7 +118,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
         }
       },
       () => {
-        report("Não foi possível acessar o Firestore. Confira a conexão e as regras de acesso.");
+        report("Não foi possível validar os dados do Firestore. Confira a conexão e as regras de acesso.");
         stop(true);
       },
     );
@@ -145,9 +134,28 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
     return () => window.removeEventListener("beforeunload", protect);
   }, [busy]);
 
+  async function upgrade() {
+    if (busy || conflict) return;
+    saving(true);
+    report("");
+    try {
+      const { db, auth } = firebaseClient();
+      if (auth.currentUser?.uid !== user.uid) throw Error();
+      await migrate(db, user.uid);
+      report("Migração concluída. Os registros originais foram preservados.");
+    } catch (error) {
+      report(
+        error instanceof Error && "code" in error && error.code === "permission-denied"
+          ? "Publique as regras atualizadas do Firestore antes de migrar."
+          : "Não foi possível concluir a migração. Confira a conexão e recarregue para verificar o estado da conta.",
+      );
+    } finally {
+      saving(false);
+    }
+  }
   async function persist(changes: Map<string, string>) {
-    if (!data || busy || conflict) return false;
-    if (Array.from(changes.values()).some((v) => new TextEncoder().encode(v).length > 900000)) {
+    if (!workspace || !data || busy || copying || conflict) return false;
+    if (!workspace.revision && Array.from(changes.values()).some((v) => new TextEncoder().encode(v).length > 900000)) {
       report("Limite de armazenamento do quadro ou histórico atingido. Reduza os anexos antes de salvar.");
       return false;
     }
@@ -155,6 +163,12 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
     try {
       const { db, auth } = firebaseClient();
       if (auth.currentUser?.uid !== user.uid) throw Error();
+      if (workspace.revision) {
+        const saved = await saveRecords(db, user.uid, workspace, changes);
+        receive((old) => (old?.revision === workspace.revision ? saved : old));
+        report("");
+        return true;
+      }
       const updates = Array.from(changes, ([key, value]) => ({
         ref: doc(db, "users", user.uid, "axion", encodeURIComponent(key)),
         value,
@@ -167,7 +181,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
         }
         for (const row of updates) tx.set(row.ref, { value: row.value });
       });
-      setData((old) => new Map([...(old ?? []), ...changes]));
+      receive((old) => (old === workspace ? { ...workspace, data: new Map([...data, ...changes]) } : old));
       report("");
       return true;
     } catch {
@@ -191,10 +205,23 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
         </button>
       </div>
     );
-  if (!data) return <Startup />;
+  if (copying)
+    return (
+      <div className="sync-info" aria-live="polite">
+        {message || "Migrando os dados da conta. Aguarde a conferência."}
+        {!busy && (
+          <button type="button" onClick={upgrade}>
+            Retomar se interrompida há mais de 3 minutos
+          </button>
+        )}
+      </div>
+    );
+  if (!workspace || !data) return <Startup />;
   return (
     <Store.Provider
       value={{
+        version: workspace.revision ? 2 : 1,
+        upgrade,
         keys: () => Array.from(data.keys()),
         setMany: persist,
         getItem: (key) => data.get(key) ?? null,

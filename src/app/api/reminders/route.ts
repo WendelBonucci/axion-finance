@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { marker, recordId } from "@/lib/records";
 import type { Entry } from "../../financeiro/ledger";
 
 import { type EmailContent, reminderEmail, verificationEmail } from "./template";
@@ -104,14 +105,25 @@ export async function POST(request: Request) {
     const when = Date.parse(data.at);
     if (!Number.isFinite(when) || when <= now || when - now > 30 * 86400000) return fail(400);
     if (attempts.has(uid)) return fail(429);
-    const ledger = await fetch(
-      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(project)}/databases/(default)/documents/users/${encodeURIComponent(uid)}/axion/valtrenza-ledger-v1`,
-      { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(8000) },
-    );
-    if (!ledger.ok) return fail(409);
-    const stored = JSON.parse((await ledger.json()).fields.value.stringValue);
-    const rows: Entry[] = Array.isArray(stored) ? stored : stored.entries;
-    const bill = rows.find((e) => e.id === data.billId && e.due && e.cents < 0 && !e.settled);
+    const root = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(project)}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+    const read = (path: string) =>
+      fetch(`${root}/${path}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+    const version = await read(`axion/${marker}`);
+    let bill: Pick<Entry, "due"> | undefined;
+    if (version.ok) {
+      if ((await version.json()).fields?.state?.stringValue !== "ready") return fail(409);
+      const result = await read(`bills/${encodeURIComponent(recordId(data.billId))}`);
+      if (!result.ok) return fail(409);
+      const item = (await result.json()).fields?.item?.mapValue?.fields;
+      if (item?.id?.stringValue !== data.billId || !(Number(item.cents?.integerValue) < 0) || item.settled?.booleanValue) return fail(409);
+      bill = { due: item.due?.stringValue };
+    } else if (version.status === 404) {
+      const ledger = await read("axion/valtrenza-ledger-v1");
+      if (!ledger.ok) return fail(409);
+      const stored = JSON.parse((await ledger.json()).fields.value.stringValue);
+      const rows: Entry[] = Array.isArray(stored) ? stored : stored.entries;
+      bill = rows.find((e) => e.id === data.billId && e.due && e.cents < 0 && !e.settled);
+    } else return fail(409);
     if (!bill?.due) return fail(409);
     attempts.set(uid, now + 5000);
     return (await deliver(reminderEmail(lang, data.title.trim(), bill.due), new Date(when).toISOString())) ? success() : fail(502);
