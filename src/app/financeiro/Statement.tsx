@@ -4,7 +4,7 @@ import ConfirmAction from "../ConfirmAction";
 import TaskPie from "../home/TaskPie";
 import { useLanguage } from "../language";
 import { Bank } from "./Bank";
-import { type Adjustment, dailyBalances, type Entry, period } from "./ledger";
+import { type Adjustment, dailyBalances, type Entry, type Opening, period } from "./ledger";
 
 type Props = {
   entries: Entry[];
@@ -16,7 +16,18 @@ type Props = {
 };
 const figureLabels = ["Saldo anterior", "Entradas", "Saídas", "Resultado do dia", "Saldo de fechamento"];
 const br = (date: string) => date.split("-").reverse().join("/");
-export function Statement({ entries, offsets, month, format, edit, save, locked, allDates }: Props & { allDates: boolean; locked: boolean }) {
+export function Statement({
+  entries,
+  offsets,
+  month,
+  format,
+  edit,
+  save,
+  locked,
+  allDates,
+  openings,
+  restore,
+}: Props & { openings: Opening[]; restore?: (o: Opening) => void; allDates: boolean; locked: boolean }) {
   const { t: tr, language: locale } = useLanguage();
 
   const [from, start] = useState(""),
@@ -154,6 +165,28 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
             {tr("Limpar")}
           </button>
         </div>
+        {openings.map((o) => {
+          const date = `${o.month}-01`;
+          if (!o.delta || (from && date < from) || (to && date > to) || (!allDates && !from && !to && o.month !== period(month))) return null;
+          return (
+            <div className="vd-between groupday" key={JSON.stringify([o.account, o.month])} style={{ flexWrap: "wrap", gap: 8 }}>
+              <span>
+                {br(date)} · {o.account} · {tr("Saldo anterior")} {format(o.cents - o.delta)} · {tr("Ajuste inicial")} {format(o.delta)}
+              </span>
+              {!locked && restore && (
+                <ConfirmAction
+                  className="pos"
+                  title={tr("Excluir ajuste inicial?")}
+                  item={`${o.account} · ${br(date)}`}
+                  message={tr("O fechamento anterior será mantido e os saldos seguintes serão recalculados. Os lançamentos serão preservados.")}
+                  onConfirm={() => restore(o)}
+                >
+                  {tr("Usar saldo anterior")}
+                </ConfirmAction>
+              )}
+            </div>
+          );
+        })}
         <div className="record headings">
           <span>{tr("Descrição")}</span>
           <span>{tr("Categoria")}</span>
@@ -166,7 +199,7 @@ export function Statement({ entries, offsets, month, format, edit, save, locked,
             <div className="vd-between groupday">
               <b>{new Date(`${d}T12:00:00`).toLocaleDateString(locale, { dateStyle: "long" })}</b>
               <span>
-                {tr("Saldo do dia")}　{format(balances.get(d)?.[4] ?? 0)}
+                {tr("Saldo do dia")}　<b>{format(balances.get(d)?.[4] ?? 0)}</b>
               </span>
             </div>
             {rows.map((e) => (

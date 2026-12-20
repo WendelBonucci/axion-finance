@@ -37,7 +37,7 @@ export function freezeOpenings(entries: Entry[], openings: Opening[]): Opening[]
         if (row.account) balances.set(row.account, (balances.get(row.account) ?? 0) + row.cents);
       }
       const previous = balances.get(account) ?? 0;
-      const difference = delta ?? cents - previous;
+      const difference = delta ?? (cents === 0 ? 0 : cents - previous);
       balances.set(account, previous + difference);
       return { account, month, cents: previous + difference, delta: difference };
     });

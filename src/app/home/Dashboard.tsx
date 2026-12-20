@@ -393,6 +393,18 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
                         locked={locked}
                         allDates={allDates}
                         key={`${selectedPeriod}-${account}`}
+                        openings={(catalog.openings ?? []).filter((o) => !account || o.account === account)}
+                        restore={
+                          hidden
+                            ? undefined
+                            : (opening) => {
+                                try {
+                                  write(all, { ...catalog, openings: catalog.openings?.filter((o) => o !== opening) });
+                                } catch {
+                                  warn("Não foi possível remover o ajuste. Recarregue a página e tente novamente.");
+                                }
+                              }
+                        }
                         offsets={offsets}
                         entries={entries}
                         month={month}
