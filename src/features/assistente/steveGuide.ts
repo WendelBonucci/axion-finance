@@ -19,8 +19,14 @@ const topics: Topic[] = [
     "Configuración → Datos personales → Descargar respaldo JSON. Guárdalo en un lugar seguro. Aún no hay restauración automática.",
   ],
   [
+    /\b(agenda|compromissos?|reuniao|appointment|meeting|cita|reunion|calendario)\b/,
+    "Abra Agenda → Novo evento. Escolha lembrete ou compromisso, data e hora. Para receber um aviso, marque Avisar por e-mail. O envio precisa ocorrer nos próximos 30 dias. Você pode editar ou concluir pelo calendário.",
+    "Open Calendar → New event. Set the date and time and enable email for alerts within 30 days.",
+    "Abre Agenda → Nuevo evento. Elige fecha y hora y activa el aviso por correo para los próximos 30 días.",
+  ],
+  [
     /\b(notificac\w*|lembretes?|e mail|email|reminders?|recordatorios?)\b/,
-    "Defina o destino em Configurações → Notificações. Confirme o código se usar outro e-mail. Em Contas a pagar, clique no sino de uma conta aberta e escolha data e hora local, até 30 dias à frente.",
+    "Para compromissos, use Agenda → Novo evento. Defina o destino em Configurações → Notificações. Confirme o código se usar outro e-mail. Em Contas a pagar, clique no sino de uma conta aberta e escolha data e hora local, até 30 dias à frente.",
     "Set your email in Settings. Verify a different address by code. Use the bell on an unpaid bill to schedule up to 30 days ahead.",
     "Configura el correo y verifica otra dirección con el código. Usa la campana de una cuenta pendiente hasta 30 días antes del envío.",
   ],

@@ -1,5 +1,18 @@
 "use client";
-import { ArrowLeftRight, Columns3, CreditCard, FileChartColumn, LayoutDashboard, LogOut, PanelLeft, ReceiptText, Settings, Target, Wallet } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CalendarDays,
+  Columns3,
+  CreditCard,
+  FileChartColumn,
+  LayoutDashboard,
+  LogOut,
+  PanelLeft,
+  ReceiptText,
+  Settings,
+  Target,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -13,6 +26,7 @@ const links = [
   ["/financeiro", "Financeiro", Wallet],
   ["/contas", "Contas a pagar", ReceiptText],
   ["/tarefas", "Atividades", Columns3],
+  ["/agenda", "Agenda", CalendarDays],
   ["/cartoes", "Cartões", CreditCard],
   ["/objetivos", "Objetivos", Target],
   ["/relatorios", "Relatórios", FileChartColumn],

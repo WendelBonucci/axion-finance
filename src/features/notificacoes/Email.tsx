@@ -8,7 +8,7 @@ import { useStore } from "@/providers/store";
 const key = "axion-reminder-email";
 type Destination = { email: string; proof?: string };
 type Challenge = { expires: number; challenge: string };
-function useEmail() {
+export function useEmail() {
   const store = useStore();
   const { t, language } = useLanguage();
   const user = preview ? null : firebaseClient().auth.currentUser;
@@ -16,7 +16,7 @@ function useEmail() {
   const [busy, wait] = useState(false);
   const [status, report] = useState("");
   const [verify, ask] = useState(false);
-  async function request(data: Record<string, unknown>, handle: (result: Challenge & { proof?: string }) => Promise<void>) {
+  async function request(data: Record<string, unknown>, handle: (result: Challenge & { proof?: string; receipt?: string }) => Promise<void>) {
     if (busy) return;
     wait(true);
     report("");
@@ -24,7 +24,7 @@ function useEmail() {
     try {
       if (!user) return report("Entre na sua conta.");
       await user.reload();
-      if (!user.emailVerified) {
+      if (!user.emailVerified && data.action !== "cancelAgenda") {
         ask(true);
         return report("Verifique seu e-mail antes de agendar.");
       }
@@ -37,7 +37,7 @@ function useEmail() {
       if (res.headers.get("X-Axion-App-Check") === "failed") return report("Não foi possível validar o navegador. Recarregue a página e tente novamente.");
       const errors: Record<number, string> = {
         403: "Confirme o destino nas configurações.",
-        409: "Conta indisponível ou já paga.",
+        409: data.action === "cancelAgenda" ? "Não foi possível cancelar o aviso. Confira se ele ainda está agendado." : "Conta indisponível ou já paga.",
         422: "Código incorreto ou expirado.",
         429: "Aguarde alguns segundos.",
         502: "Confira o destinatário e a configuração do Resend.",

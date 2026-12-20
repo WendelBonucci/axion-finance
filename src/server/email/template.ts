@@ -64,3 +64,19 @@ export function verificationEmail(lang: Language, code: string): EmailContent {
   const body = `<p style="font-size:15px;line-height:23px">${hint}</p><p style="background:#edf8f1;padding:18px 4px;text-align:center;border-radius:9px;font:bold 25px monospace;letter-spacing:4px;color:#115e40;margin:0">${escapeHtml(code)}</p>`;
   return { subject, text: [hint, code, footer].join("\n\n"), html: layout(lang, section, subject, body, footer) };
 }
+
+export function agendaEmail(lang: Language, title: string, starts: string, zone: string, meeting: boolean): EmailContent {
+  const subject = (
+    meeting ? ["Compromisso na agenda", "Upcoming appointment", "Cita en tu agenda"] : ["Lembrete da agenda", "Calendar reminder", "Recordatorio de agenda"]
+  )[lang];
+  const date = new Intl.DateTimeFormat(["pt-BR", "en", "es"][lang], { dateStyle: "full", timeStyle: "short", timeZone: zone }).format(new Date(starts));
+  const action = ["Abrir agenda", "Open calendar", "Abrir agenda"][lang];
+  const footer = ["Você solicitou este aviso na Agenda do Axion.", "You requested this alert in Axion.", "Solicitaste este aviso en Axion."][lang];
+  const url = new URL("/agenda", site).href;
+  const body = `<div style="padding:18px;border-left:4px solid #27ae72;border-radius:8px;background:#edf8f1;color:#15392b"><strong style="font-size:18px">${escapeHtml(title)}</strong><p style="margin:10px 0 0">${escapeHtml(date)} · ${escapeHtml(zone)}</p></div><p style="margin-top:24px"><a href="${escapeHtml(url)}" style="color:#116346;font-weight:bold">${action} &rarr;</a></p>`;
+  return {
+    subject: `Axion · ${subject}`,
+    text: [subject, title, date, zone, url, footer].join("\n\n"),
+    html: layout(lang, "Axion Finance", subject, body, footer),
+  };
+}

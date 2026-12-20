@@ -1,8 +1,9 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { canSchedule } from "@/features/agenda/model";
 import type { Entry } from "@/features/financeiro/domain/ledger";
 import { marker, recordId } from "@/lib/firebase/records";
-import { type EmailContent, reminderEmail, verificationEmail } from "@/server/email/template";
+import { agendaEmail, type EmailContent, reminderEmail, verificationEmail } from "@/server/email/template";
 import { checkApp } from "@/server/security/appCheck";
 
 const attempts = new Map<string, number>();
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
     if (!auth.ok) return fail(401);
     const user = (await auth.json()).users?.[0];
     if (!user?.localId || user.disabled) return fail(401);
-    if (!user.emailVerified || !user.email) return fail(403);
+    if (!user.email || (!user.emailVerified && data.action !== "cancelAgenda")) return fail(403);
     const uid = user.localId;
     const own = user.email.toLowerCase() === email;
     const sign = (...parts: unknown[]) =>
@@ -59,15 +60,58 @@ export async function POST(request: Request) {
     const proof = sign("verified");
     const lang = data.lang === "en" ? 1 : data.lang === "es" ? 2 : 0;
     for (const [id, expires] of attempts) if (expires <= now) attempts.delete(id);
-    async function deliver(content: EmailContent, scheduled_at?: string) {
+    async function deliver(content: EmailContent, scheduled_at?: string, requestId = "") {
       const payload = JSON.stringify({ from, to: [email], ...content, scheduled_at });
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "Idempotency-Key": createHash("sha256").update(payload).digest("hex") },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${key}`,
+          "Idempotency-Key": createHash("sha256")
+            .update(JSON.stringify([uid, requestId, payload]))
+            .digest("hex"),
+        },
         body: payload,
         signal: AbortSignal.timeout(12000),
       });
-      return res.ok && !!(await res.json()).id;
+      return res.ok ? z.uuid().safeParse((await res.json()).id).data : undefined;
+    }
+    if (data.action === "cancelAgenda") {
+      const parts = typeof data.receipt === "string" ? data.receipt.split(".") : [];
+      const [id, signature] = parts;
+      if (parts.length !== 2 || !z.uuid().safeParse(id).success || !same(signature, sign("agenda", id))) return fail(403);
+      const cancel = await fetch(`https://api.resend.com/emails/${id}/cancel`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      return cancel.ok ? success() : fail(409);
+    }
+    if (data.action === "scheduleAgenda") {
+      if (!own && !same(data.proof, proof)) return fail(403);
+      const parsed = z
+        .object({
+          title: z
+            .string()
+            .trim()
+            .min(1)
+            .max(120)
+            .regex(/^[^\r\n]+$/),
+          starts: z.iso.datetime(),
+          at: z.iso.datetime(),
+          zone: z.string().max(80),
+          kind: z.enum(["meeting", "reminder"]),
+          requestId: z.uuid(),
+        })
+        .safeParse(data);
+      if (!parsed.success) return fail(400);
+      const event = parsed.data;
+      if (!canSchedule(Date.parse(event.at), now) || Date.parse(event.at) > Date.parse(event.starts)) return fail(400);
+      if (attempts.has(uid)) return fail(429);
+      const content = agendaEmail(lang, event.title, event.starts, event.zone, event.kind === "meeting");
+      attempts.set(uid, now + 5000);
+      const id = await deliver(content, event.at, event.requestId);
+      return id ? success({ receipt: `${id}.${sign("agenda", id)}` }) : fail(502);
     }
     if (data.action === "verify") {
       if (attempts.has(`verify:${uid}`)) return fail(429);
