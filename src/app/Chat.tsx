@@ -2,16 +2,53 @@
 
 import type { User } from "firebase/auth";
 import { Paperclip, Send, X } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
 import { insights } from "./financeiro/insights";
+import { type Lookup, lookup, simpleLookup } from "./financeiro/lookup";
 import type { Draft, Proposal } from "./financeiro/proposals";
 import { useLanguage } from "./language";
 import { SteveReply, useAssistant } from "./Steve";
 import { guide } from "./steveGuide";
 
-type Message = { local?: boolean; id: string; role: "user" | "assistant"; content: string };
+const LedgerReply = memo(function LedgerReply({ raw, query, language }: { raw: string; query: Lookup; language: string }) {
+  const [limit, expand] = useState(5);
+  const result = useMemo(() => {
+    try {
+      return lookup(raw, query, language);
+    } catch {
+      return null;
+    }
+  }, [raw, query, language]);
+  if (!result)
+    return (
+      <span>
+        {language === "en"
+          ? "Could not read the ledger."
+          : language === "es"
+            ? "No pude leer el historial."
+            : "Não consegui ler seu histórico. Recarregue a página e tente novamente."}
+      </span>
+    );
+  return (
+    <>
+      {result.summary}
+      {result.lines.slice(0, limit).map((line, index) => (
+        <span className={s.line} key={`${line}-${result.lines.length - index}`}>
+          {line}
+        </span>
+      ))}
+      {limit < result.lines.length && (
+        <button className={s.more} type="button" onClick={() => expand(limit + 10)}>
+          {language === "en" ? "Show more" : language === "es" ? "Ver más" : "Ver mais"} ({result.lines.length - limit})
+        </button>
+      )}
+    </>
+  );
+});
+
+type Message = { query?: Lookup; local?: boolean; id: string; role: "user" | "assistant"; content: string };
 
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
   const { t: tr, language } = useLanguage();
@@ -33,12 +70,16 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const last = messages.at(-1)?.id;
+  const report = messages.at(-1)?.query;
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
   useEffect(() => {
-    if (open && last && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [last, open]);
+    if (open && last && list.current) {
+      if (report) list.current.lastElementChild?.scrollIntoView({ block: "start" });
+      else list.current.scrollTop = list.current.scrollHeight;
+    }
+  }, [last, open, report]);
   function close() {
     show(null);
     animate("");
@@ -86,12 +127,23 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
     show(null);
     const message: Message = { id: crypto.randomUUID(), role: "user", content: draft.trim() };
     const next = [...messages.slice(-38), message];
-    function localReply(content: string) {
+    function localReply(content: string, query?: Lookup) {
       const id = crypto.randomUUID();
       animate(id);
-      setMessages([...next.slice(0, -1), { ...message, local: true }, { id, role: "assistant", content, local: true }]);
+      setMessages([...next.slice(0, -1), { ...message, local: true }, { id, role: "assistant", content, query, local: true }]);
     }
-    const local = guide(request, language, false, name, mascot);
+    const followUp = report && /^e (?:no dia |em |dia )?(.+)$/i.exec(question);
+    const period = followUp ? simpleLookup(`extrato ${followUp[1]}`) : null;
+    const direct = period && report ? { ...report, from: period.from, to: period.to } : simpleLookup(request);
+    if (direct) {
+      setDraft("");
+      return localReply("", direct);
+    }
+    const personal =
+      /\d|\b(ontem|hoje|anteontem|maiores|menores|semana|passado|gastos com|minhas?|meus?|gastei|recebi|paguei|quanto|yesterday|today|ayer|hoy|spent|gasté)\b/i.test(
+        request,
+      ) && !/^(como (usar|configurar)|onde (fica|encontro))/i.test(request);
+    const local = personal && !/^(como |onde |qual (é )?(o )?seu nome)/i.test(request) ? null : guide(request, language, false, name, mascot);
     setDraft("");
     if (local) return localReply(local);
     if (retryAfter.current > Date.now() || !navigator.onLine) {
@@ -117,7 +169,8 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
         signal: AbortSignal.timeout(24000),
       });
       if (!response.ok) throw new Error(String(response.status));
-      const { reply, proposals }: { reply: string; proposals: Proposal[] } = await response.json();
+      const { reply, proposals, query }: { reply: string; proposals: Proposal[]; query?: Lookup | null } = await response.json();
+      if (query) return localReply("", query);
       if (!reply.trim() && !proposals.length) throw Error();
       review(proposals.map((d) => ({ ...d, id: crypto.randomUUID() })));
       const id = crypto.randomUUID();
@@ -187,7 +240,13 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                 </p>
                 {messages.map((m) => (
                   <p key={m.id} data-role={m.role}>
-                    {m.id === animated && m.id === last ? <SteveReply text={m.content} /> : m.content}
+                    {m.query ? (
+                      <LedgerReply query={m.query} raw={raw} language={language} />
+                    ) : m.id === animated && m.id === last ? (
+                      <SteveReply text={m.content} />
+                    ) : (
+                      m.content
+                    )}
                   </p>
                 ))}
                 {busy && <p>{tr("Respondendo…")}</p>}
