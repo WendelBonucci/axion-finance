@@ -1,9 +1,9 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { marker, recordId } from "@/lib/records";
-import type { Entry } from "../../financeiro/ledger";
+import type { Entry } from "@/features/financeiro/domain/ledger";
+import { marker, recordId } from "@/lib/firebase/records";
 
-import { type EmailContent, reminderEmail, verificationEmail } from "./template";
+import { type EmailContent, reminderEmail, verificationEmail } from "@/server/email/template";
 
 const attempts = new Map<string, number>();
 const fail = (status: number) => Response.json({ ok: false }, { status });

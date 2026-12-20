@@ -1,7 +1,7 @@
-import Dashboard from "@/app/home/Dashboard";
+import TasksScreen from "@/features/tarefas/TasksScreen";
 
 export const metadata = { title: "Tarefas", robots: { index: false, follow: false }, alternates: { canonical: "/tarefas" } };
 
 export default function TasksPage() {
-  return <Dashboard board />;
+  return <TasksScreen />;
 }

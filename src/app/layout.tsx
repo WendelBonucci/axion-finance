@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Lora, Manrope, Montserrat, Nunito, Poppins, Roboto } from "next/font/google";
-import { description, site, title } from "./site";
+import { description, site, title } from "@/config/site";
 import "./globals.css";
 
 const poppins = Poppins({

@@ -1,5 +1,5 @@
-import Access from "./Access";
-import { description, site } from "./site";
+import { description, site } from "@/config/site";
+import Access from "@/features/auth/Access";
 
 const schema = {
   "@context": "https://schema.org",

@@ -1,5 +1,5 @@
-import Dashboard from "@/app/home/Dashboard";
+import ExchangeScreen from "@/features/cambio/ExchangeScreen";
 export const metadata = { title: "Câmbio", robots: { index: false, follow: false }, alternates: { canonical: "/cambio" } };
 export default function Page() {
-  return <Dashboard exchange />;
+  return <ExchangeScreen />;
 }

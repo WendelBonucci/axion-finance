@@ -1,4 +1,4 @@
-import { askGroq } from "@/lib/groq";
+import { askGroq } from "@/server/ai/groq";
 
 const limits = new Map<string, number>();
 const fail = (status: number) => Response.json({ error: true }, { status, headers: { "Cache-Control": "no-store" } });

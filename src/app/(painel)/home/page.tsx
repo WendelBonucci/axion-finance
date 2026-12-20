@@ -1,7 +1,7 @@
-import Dashboard from "@/app/home/Dashboard";
+import FinancialOverview from "@/features/financeiro/FinancialOverview";
 
 export const metadata = { title: "Visão geral", robots: { index: false, follow: false }, alternates: { canonical: "/home" } };
 
 export default function HomePage() {
-  return <Dashboard />;
+  return <FinancialOverview />;
 }

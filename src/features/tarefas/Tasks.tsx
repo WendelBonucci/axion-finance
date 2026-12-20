@@ -1,0 +1,512 @@
+import { ArrowUpRight, Check, GripVertical, Plus, X } from "lucide-react";
+import Link from "next/link";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
+import Pie3D from "@/components/charts/Pie3D";
+import { period } from "@/features/financeiro/domain/ledger";
+import { dayOf } from "@/features/financeiro/domain/planning";
+import { useLanguage } from "@/i18n/language";
+import { preview } from "@/lib/firebase/client";
+import { useStore } from "@/providers/store";
+import { columns, order, priorities, progress, reorder, seed, type Task } from "./model";
+import TaskEditor from "./TaskEditor";
+
+const draftSize = (task: Task) => new TextEncoder().encode(JSON.stringify(task)).length;
+type ListedTask = Task & { sourceMonth?: number; sourceBoard?: string };
+
+export default function Tasks({
+  allDates,
+  month,
+  board,
+  initialBoard = "",
+  navigate,
+}: {
+  allDates: boolean;
+  month: number;
+  board: boolean;
+  initialBoard?: string;
+  navigate?: (date: string, name: string) => void;
+}) {
+  const { t: tr } = useLanguage();
+
+  const store = useStore();
+
+  const [boards, changeBoards] = useState<string[]>([]);
+  const [active, choose] = useState(initialBoard);
+  const [priority, rank] = useState("");
+  const [category, tag] = useState("");
+  const [deadline, due] = useState("");
+  const base = `vt-board-${month}`;
+  const key = active ? `${base}-extra-${active}` : base;
+  const now = new Date();
+  const today = `${period(now.getFullYear() * 12 + now.getMonth())}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = (t: ListedTask) => `${period(t.sourceMonth ?? month)}-${String(t.day).padStart(2, "0")}`;
+  function reset() {
+    rank("");
+    tag("");
+    due("");
+  }
+  const boardDialog = useRef<HTMLDialogElement>(null);
+  const [issue, reportIssue] = useState("");
+  const [creating, setCreating] = useState(false);
+  async function create(name: string) {
+    if (creating) return;
+    if (!name) return reportIssue("Digite um nome para o quadro.");
+    if ([tr("Meu quadro"), "Meu quadro", ...boards].some((b) => b.localeCompare(name, "pt-BR", { sensitivity: "base" }) === 0))
+      return reportIssue("Já existe um quadro com esse nome.");
+    setCreating(true);
+    try {
+      const next = [...JSON.parse(store.getItem(`${base}-names`) || "[]"), name];
+      if (!(await store.setMany(new Map([[`${base}-names`, JSON.stringify(next)]])))) throw Error();
+      changeBoards([...boards, name]);
+      choose(name);
+      reset();
+      boardDialog.current?.close();
+    } catch {
+      reportIssue("Não foi possível criar o quadro. Tente novamente.");
+    } finally {
+      setCreating(false);
+    }
+  }
+  const [tasks, set] = useState<ListedTask[]>([]);
+  const [error, warn] = useState(false);
+  const [editing, edit] = useState<Task | null>(null);
+  const [drag, show] = useState<{ id: string; x: number; y: number; status: number; before?: string } | null>(null);
+  useEffect(() => {
+    function read() {
+      try {
+        if (allDates) {
+          const names = new Set<string>(JSON.parse(store.getItem(`${base}-names`) || "[]"));
+          const combined: ListedTask[] = [];
+          for (const storageKey of store.keys()) {
+            if (/^vt-board-\d+-names$/.test(storageKey)) for (const n of JSON.parse(store.getItem(storageKey) || "[]")) names.add(n);
+            const match = /^vt-board-(\d+)(?:-extra-(.+))?$/.exec(storageKey);
+            if (!match) continue;
+            const sourceMonth = Number(match[1]);
+            const sourceBoard = match[2] || "";
+            if (sourceBoard) names.add(sourceBoard);
+            if (active && sourceBoard !== active) continue;
+            const rows: Task[] = JSON.parse(store.getItem(storageKey) || "[]");
+            for (const row of rows) combined.push({ ...row, sourceMonth, sourceBoard, id: JSON.stringify([storageKey, row.id]) });
+          }
+          changeBoards([...names]);
+          set(combined.sort((a, b) => (b.sourceMonth ?? 0) - (a.sourceMonth ?? 0)));
+          return;
+        }
+        const names: string[] = JSON.parse(store.getItem(`${base}-names`) || "[]");
+        changeBoards(names);
+        const extras = board
+          ? []
+          : names.flatMap((n) => {
+              const k = `${base}-extra-${n}`;
+              return JSON.parse(store.getItem(k) || "[]").map((v: Task) => ({ ...v, id: `${k}|${v.id}` }));
+            });
+        const stored = JSON.parse(store.getItem(key) || "null");
+        set([...(Array.isArray(stored) ? stored : active || !preview ? [] : seed(JSON.parse(store.getItem(`vt-demo-tasks-${month}`) || "null"))), ...extras]);
+      } catch {
+        warn(true);
+        set(preview ? seed(null) : []);
+      }
+    }
+    read();
+    window.addEventListener("storage", read);
+    window.addEventListener("pageshow", read);
+    return () => {
+      window.removeEventListener("storage", read);
+      window.removeEventListener("pageshow", read);
+    };
+  }, [key, month, board, base, active, store, allDates]);
+  async function saveTask(task: Task, selected: string, repeat: number) {
+    const [year, m, day] = selected.split("-").map(Number);
+    const target = year * 12 + m - 1;
+    const original = allDates && task.id ? (JSON.parse(task.id) as [string, string]) : null;
+    const clean: ListedTask = { ...task };
+    delete clean.sourceBoard;
+    delete clean.sourceMonth;
+    const updated = { ...clean, day, id: original?.[1] || task.id || crypto.randomUUID() };
+    if (draftSize(task) > 800000 || target + repeat > 36000) return warn(true);
+    if (allDates || (repeat > 1 && !task.id)) {
+      const boardName = (task as ListedTask).sourceBoard ?? active;
+      try {
+        const changes = new Map<string, string>();
+        for (let i = 0; i < repeat; i++) {
+          const root = `vt-board-${target + i}`;
+          const dest = boardName ? `${root}-extra-${boardName}` : root;
+          const list: Task[] = JSON.parse(store.getItem(dest) || "[]");
+          if (boardName) {
+            const names: string[] = JSON.parse(store.getItem(`${root}-names`) || "[]");
+            if (!names.includes(boardName)) changes.set(`${root}-names`, JSON.stringify([...names, boardName]));
+          }
+          const copy = i
+            ? {
+                ...updated,
+                id: crypto.randomUUID(),
+                status: 0,
+                items: updated.items.map((v) => ({ ...v, done: false })),
+                attachments: [],
+                day: Number(dayOf(target + i, day).slice(-2)),
+              }
+            : updated;
+          if (original && original[0] !== dest) {
+            if (list.some((v) => v.id === copy.id)) copy.id = crypto.randomUUID();
+            const old: Task[] = JSON.parse(store.getItem(original[0]) || "[]");
+            changes.set(original[0], JSON.stringify(old.filter((v) => v.id !== original[1])));
+          }
+          changes.set(dest, JSON.stringify(list.some((v) => v.id === copy.id) ? list.map((v) => (v.id === copy.id ? copy : v)) : [...list, copy]));
+        }
+        if (!(await store.setMany(changes))) return warn(true);
+        edit(null);
+        if (allDates) {
+          window.dispatchEvent(new Event("storage"));
+          return;
+        }
+        if (target !== month) navigate?.(selected, active);
+        else set(JSON.parse(changes.get(key) || "[]"));
+        return;
+      } catch {
+        return warn(true);
+      }
+    }
+    if (target === month) {
+      commit(task.id ? tasks.map((v) => (v.id === task.id ? updated : v)) : [...tasks, updated]);
+      return;
+    }
+    const destination = `vt-board-${target}`;
+    const targetKey = active ? `${destination}-extra-${active}` : destination;
+    try {
+      const rows: Task[] = JSON.parse(store.getItem(targetKey) || "[]");
+      const changes = new Map([[targetKey, JSON.stringify([...rows, updated])]]);
+      if (active) {
+        const namesKey = `${destination}-names`;
+        const names: string[] = JSON.parse(store.getItem(namesKey) || "[]");
+        if (!names.includes(active)) changes.set(namesKey, JSON.stringify([...names, active]));
+      }
+      if (task.id) changes.set(key, JSON.stringify(tasks.filter((v) => v.id !== task.id)));
+      if (!(await store.setMany(changes))) return warn(true);
+      edit(null);
+      navigate?.(selected, active);
+    } catch {
+      warn(true);
+    }
+  }
+  function commit(next: Task[]) {
+    if (allDates) {
+      const groups = new Map<string, Task[]>();
+      for (const v of tasks) groups.set(JSON.parse(v.id)[0], []);
+      for (const v of next) {
+        const [source, id] = JSON.parse(v.id);
+        const row: ListedTask = { ...v, id };
+        delete row.sourceMonth;
+        delete row.sourceBoard;
+        groups.get(source)?.push(row);
+      }
+      const changes = new Map<string, string>();
+      for (const [source, rows] of groups) {
+        const prior: Task[] = JSON.parse(store.getItem(source) || "[]");
+        const byId = new Map(prior.map((v) => [v.id, JSON.stringify(v)]));
+        const changed = rows.length !== prior.length || rows.some((v, i) => v.id !== prior[i]?.id || byId.get(v.id) !== JSON.stringify(v));
+        if (changed) changes.set(source, JSON.stringify(rows));
+      }
+      edit(null);
+      set(next);
+      if (changes.size)
+        void store.setMany(changes).then((ok) => {
+          if (!ok) {
+            warn(true);
+            window.dispatchEvent(new Event("storage"));
+          }
+        });
+      return;
+    }
+    if (store.version !== 2 && new TextEncoder().encode(JSON.stringify(next)).length > 900000) return warn(true);
+    set(next);
+    edit(null);
+    try {
+      store.setItem(key, JSON.stringify(next));
+    } catch {
+      warn(true);
+    }
+  }
+  const start = useRef<{ id: string; x: number; y: number; pointer: number } | null>(null);
+  const moved = useRef(false);
+
+  function dragHandlers(id: string, handle = false) {
+    return {
+      onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+        if (!e.isPrimary || e.button !== 0) return;
+        moved.current = false;
+        if (!handle && e.pointerType !== "mouse") return;
+        start.current = { id, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      },
+      onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+        const origin = start.current;
+        if (!origin || origin.pointer !== e.pointerId) return;
+        if (!moved.current && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 6) return;
+        moved.current = true;
+        show(destination(e, origin.id));
+      },
+      onPointerUp(e: PointerEvent<HTMLButtonElement>) {
+        if (start.current?.pointer !== e.pointerId) return;
+        start.current = null;
+        show(null);
+        if (!moved.current) return;
+        const { status, before } = destination(e, id);
+        if (status >= 0) commit(reorder(tasks, id, status, before));
+      },
+      onLostPointerCapture(e: PointerEvent<HTMLButtonElement>) {
+        if (start.current?.pointer !== e.pointerId) return;
+        start.current = null;
+        show(null);
+      },
+    };
+  }
+
+  function destination(e: PointerEvent, id: string) {
+    const x = e.clientX,
+      y = e.clientY;
+    const col = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-column]");
+    const before = Array.from(col?.querySelectorAll<HTMLElement>("[data-task]") || []).find((el) => {
+      const r = el.getBoundingClientRect();
+      return el.dataset.task !== id && y < r.top + r.height / 2;
+    })?.dataset.task;
+    return { id, x, y, status: col ? Number(col.dataset.column) : -1, before };
+  }
+  useEffect(() => {
+    if (!drag) return;
+    const timer = setInterval(() => {
+      if (drag.y < 85) window.scrollBy(0, -18);
+      else if (drag.y > innerHeight - 85) window.scrollBy(0, 18);
+    }, 20);
+    return () => clearInterval(timer);
+  }, [drag]);
+  const done = tasks.filter((t) => t.status === 2).length;
+  const note = error && <p role="alert">Armazenamento indisponível.</p>;
+  const counts = order.map((status) => tasks.filter((t) => t.status === status).length);
+  if (!board)
+    return (
+      <section>
+        <div className="vd-between">
+          <h2>{allDates ? tr("Todas as tarefas") : tr("Tarefas do mês")}</h2>
+          <Link href={`/tarefas?mes=${allDates ? "todos" : month}`}>
+            {tr("Ver quadro")} <ArrowUpRight />
+          </Link>
+        </div>
+        <div className="activity">
+          <Pie3D counts={counts} labels={order.map((i) => columns[i])} />
+          <div>
+            {order.map((i, index) => (
+              <div className="vd-between" key={i}>
+                <span>{tr(columns[i])}</span>
+                {counts[index]}
+              </div>
+            ))}
+          </div>
+        </div>
+        <p aria-live="polite">
+          {Math.round((done * 100) / (tasks.length || 1))}% · {done} de {tasks.length} {tr("concluídas")}
+        </p>
+        {note}
+        <progress value={done} max={tasks.length || 1} aria-label="Tarefas concluídas" />
+        <details>
+          <summary>{tr("Detalhes das tarefas")}</summary>
+          {[...tasks]
+            .sort((a, b) => Number(a.status === 2) - Number(b.status === 2))
+            .map((t) => (
+              <div className="vt-summary" key={t.id}>
+                {t.status === 2 && <Check aria-hidden="true" />}
+                <div>
+                  {t.title}
+                  <small>
+                    {t.status === 2
+                      ? tr("100% concluído")
+                      : `${tr(columns[t.status])} · ${date(t).split("-").reverse().join("/")}${t.items.length ? ` · ${progress(t)}%` : ""}`}
+                  </small>
+                </div>
+              </div>
+            ))}
+        </details>
+        {!tasks.length && <p>{tr("Sem tarefas no período.")}</p>}
+      </section>
+    );
+  return (
+    <>
+      <p>
+        {done} de {tasks.length} {tr("concluídas ·")} {preview ? "Salvas neste navegador" : "Firestore"} · {tr("Arraste os cartões para mudar de etapa")}
+      </p>
+      {note}
+      <div className="filterrow">
+        <select
+          aria-label="Quadro"
+          value={active}
+          onChange={(e) => {
+            choose(e.target.value);
+            reset();
+          }}
+        >
+          <option value="">{allDates ? tr("Todos os quadros") : tr("Meu quadro")}</option>
+          {boards.map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+        <select aria-label={tr("Prioridades")} value={priority} onChange={(e) => rank(e.target.value)}>
+          <option value="">{tr("Prioridades")}</option>
+          {priorities.map((n) => (
+            <option value={n} key={n}>
+              {tr(n)}
+            </option>
+          ))}
+        </select>
+        <select aria-label={tr("Categorias")} value={category} onChange={(e) => tag(e.target.value)}>
+          <option value="">{tr("Categorias")}</option>
+          {[...new Set(tasks.map((t) => t.category || "Sem categoria"))].map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+        <select aria-label={tr("Prazos")} value={deadline} onChange={(e) => due(e.target.value)}>
+          <option value="">{tr("Prazos")}</option>
+          <option value="Atrasadas">{tr("Atrasadas")}</option>
+          <option value="Hoje">{tr("Hoje")}</option>
+          <option value="Futuras">{tr("Futuras")}</option>
+        </select>
+        <button
+          type="button"
+          className="new"
+          onClick={() => {
+            reportIssue("");
+            boardDialog.current?.querySelector("form")?.reset();
+            boardDialog.current?.showModal();
+            boardDialog.current?.querySelector("input")?.focus();
+          }}
+        >
+          <Plus />
+          {tr("Novo quadro")}
+        </button>
+      </div>
+      <dialog
+        ref={boardDialog}
+        className="vt-editor task-dialog board-dialog"
+        aria-labelledby="board-title"
+        onCancel={(e) => {
+          if (creating) e.preventDefault();
+        }}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create(String(new FormData(e.currentTarget).get("board") ?? "").trim());
+          }}
+        >
+          <div className="vd-between">
+            <h2 id="board-title">{tr("Novo quadro")}</h2>
+            <button type="button" disabled={creating} aria-label={tr("Fechar")} onClick={() => boardDialog.current?.close()}>
+              <X />
+            </button>
+          </div>
+          <label>
+            {tr("Nome do novo quadro")}
+            <input name="board" required maxLength={60} onChange={() => reportIssue("")} disabled={creating} />
+          </label>
+          {issue && <p role="alert">{tr(issue)}</p>}
+          <div className="board-controls">
+            <button type="button" disabled={creating} onClick={() => boardDialog.current?.close()}>
+              {tr("Cancelar")}
+            </button>
+            <button type="submit" className="new" disabled={creating}>
+              <Plus />
+              {tr("Criar quadro")}
+            </button>
+          </div>
+        </form>
+      </dialog>
+      <div className="vd-grid vt-columns">
+        {order.map((status, position) => {
+          const name = columns[status];
+          const list = tasks.filter(
+            (t) =>
+              t.status === status &&
+              (!priority || priorities[t.priority] === priority) &&
+              (!category || (t.category || "Sem categoria") === category) &&
+              (!deadline || (deadline === "Hoje" ? date(t) === today : deadline === "Atrasadas" ? date(t) < today && status !== 2 : date(t) > today)),
+          );
+          return (
+            <section key={name} data-column={status} className={drag?.status === status ? "target" : ""}>
+              <h2>
+                {tr(name)} <small>{list.length}</small>
+              </h2>
+              {list.map((t, i) => (
+                <article key={t.id} data-task={t.id} className={drag?.before === t.id ? "insert" : drag?.id === t.id ? "moving" : ""}>
+                  <button
+                    type="button"
+                    className="vt-grip"
+                    aria-label={`Mover ${t.title} com setas`}
+                    {...dragHandlers(t.id, true)}
+                    onKeyDown={(e) => {
+                      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+                      e.preventDefault();
+                      if (e.key === "ArrowUp" && i > 0) commit(reorder(tasks, t.id, status, list[i - 1].id));
+                      if (e.key === "ArrowDown" && i < list.length - 1) commit(reorder(tasks, t.id, status, list[i + 2]?.id));
+                      if (e.key === "ArrowLeft" && position > 0) commit(reorder(tasks, t.id, order[position - 1]));
+                      if (e.key === "ArrowRight" && position < 3) commit(reorder(tasks, t.id, order[position + 1]));
+                    }}
+                  >
+                    <GripVertical />
+                  </button>
+                  <button
+                    type="button"
+                    className="vt-card"
+                    {...dragHandlers(t.id)}
+                    onClick={(e) => {
+                      if (!e.detail || !moved.current) edit(t);
+                      moved.current = false;
+                    }}
+                  >
+                    <span className={`priority p${t.priority}`}>{tr(priorities[t.priority])}</span>
+                    <b>{t.title}</b>
+                    {allDates && <small>{t.sourceBoard || "Meu quadro"}</small>}
+                    {t.description && <p>{t.description}</p>}
+                    <span className="pos">{t.category || "Sem categoria"}</span>
+                    <small>
+                      <span className={date(t) < today && status !== 2 ? "neg" : ""}>
+                        {date(t) < today && status !== 2 ? "Atrasada · " : ""}
+                        {date(t).split("-").reverse().join("/")}
+                      </span>{" "}
+                      {t.items.length > 0 && ` · ${t.items.filter((v) => v.done).length}/${t.items.length} itens`}{" "}
+                      {status === 2 && (
+                        <span className="done-icon">
+                          <Check /> 100%
+                        </span>
+                      )}
+                    </small>
+                    {!!t.items.length && <progress value={progress(t)} max={100} />}
+                  </button>
+                </article>
+              ))}
+              <button
+                type="button"
+                className={`vt-add ${drag?.status === status && !drag.before ? "insert" : ""}`}
+                onClick={() => edit({ id: "", title: "", status, items: [], priority: 1, day: 1 })}
+              >
+                <Plus />
+                {tr("Adicionar atividade")}
+              </button>
+            </section>
+          );
+        })}
+      </div>
+      {drag && (
+        <div className="vt-ghost" style={{ left: drag.x, top: drag.y }}>
+          {tasks.find((t) => t.id === drag.id)?.title}
+        </div>
+      )}
+      {editing && (
+        <TaskEditor
+          task={editing}
+          initial={editing.id ? date(editing) : allDates ? today : ""}
+          close={() => edit(null)}
+          remove={() => commit(tasks.filter((t) => t.id !== editing.id))}
+          save={saveTask}
+        />
+      )}
+    </>
+  );
+}

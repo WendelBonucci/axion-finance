@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { books, joinRecords, ledgerKey, splitRecords, verify } from "../src/lib/records.ts";
+import { books, joinRecords, ledgerKey, splitRecords, verify } from "../src/lib/firebase/records.ts";
 
 const ledger = {
   entries: [

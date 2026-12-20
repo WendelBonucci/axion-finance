@@ -1,0 +1,65 @@
+"use client";
+import { ArrowLeftRight, Columns3, CreditCard, FileChartColumn, LayoutDashboard, LogOut, PanelLeft, ReceiptText, Settings, Target, Wallet } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { type ReactNode, useState } from "react";
+import Preferences from "@/features/configuracoes/Preferences";
+import { useLanguage } from "@/i18n/language";
+import { preview } from "@/lib/firebase/client";
+import { logout } from "@/providers/Session";
+
+const links = [
+  ["/home", "Visão geral", LayoutDashboard],
+  ["/financeiro", "Financeiro", Wallet],
+  ["/contas", "Contas a pagar", ReceiptText],
+  ["/tarefas", "Atividades", Columns3],
+  ["/cartoes", "Cartões", CreditCard],
+  ["/objetivos", "Objetivos", Target],
+  ["/relatorios", "Relatórios", FileChartColumn],
+  ["/cambio", "Câmbio", ArrowLeftRight],
+] as const;
+export default function PanelShell({ children }: { children: ReactNode }) {
+  const { t: tr } = useLanguage();
+  const [menu, toggle] = useState(false);
+  const route = usePathname();
+  const current = links.find(([href]) => href === route);
+  return (
+    <div className={`vd ${menu ? "expanded" : ""}`}>
+      {menu && <button type="button" className="shade" aria-label="Fechar menu" onClick={() => toggle(false)} />}
+      <aside>
+        <Link className="brand" href="/home" onClick={() => toggle(false)}>
+          <i style={{ transform: "rotate(180deg)" }} />
+          Axion
+        </Link>
+        <nav>
+          {links.map(([href, label, Icon]) => (
+            <Link key={href} href={href} prefetch={true} aria-current={route === href ? "page" : undefined} onClick={() => toggle(false)}>
+              <Icon />
+              <span>{tr(label)}</span>
+            </Link>
+          ))}
+        </nav>
+        <button className="ax-settings" type="button" onClick={() => window.dispatchEvent(new CustomEvent("ax-settings"))}>
+          <Settings />
+          {tr("Configurações")}
+        </button>
+        <button type="button" className="exit" onClick={logout}>
+          <LogOut />
+          {preview ? tr("Sair da prévia") : tr("Sair da conta")}
+        </button>
+      </aside>
+      <Preferences />
+      <div className="workspace">
+        <header>
+          <button type="button" aria-label="Alternar menu" onClick={() => toggle(!menu)}>
+            <PanelLeft />
+          </button>
+          {current ? tr(current[1]) : "Axion"}
+          {route === "/cambio" ? <small>USD · EUR · BRL</small> : preview ? <small>Dados locais · sem sincronização</small> : null}
+        </header>
+        <main key={route}>{children}</main>
+        <footer className="ax-credit">desenvolvido por Wendell Bonucci</footer>
+      </div>
+    </div>
+  );
+}
