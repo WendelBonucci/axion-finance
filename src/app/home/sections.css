@@ -212,3 +212,23 @@
 .vd .period-filter button[aria-pressed=true] { color:var(--mint); border-color:var(--mint); background:color-mix(in srgb,var(--mint) 9%,transparent); }
 .vd .plot.all-periods > div { min-width:76px; }
 @media(max-width:680px){.vd .tools .period-filter {width:100%;}}
+
+.vd .entry-editor { width: min(540px, 94vw); padding: clamp(14px, 3vw, 22px); border-radius: 16px; box-shadow: 0 20px 65px #0003; }
+.entry-form, .entry-grid, .entry-types { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.entry-grid, .entry-types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.vd .entry-form .vd-between { margin: 0; }
+.vd .entry-form .vd-between:last-child { padding-top: 14px; border-top: 1px solid var(--border); }
+.vd .entry-form label { gap: 5px; font-size: 13px; }
+.vd .entry-form :is(input:not([type="checkbox"]),select) { height: 41px; padding-block: 6px; font-size: 14px; text-overflow: ellipsis; }
+.entry-types { margin: 0; border: 0; min-width: 0; gap: 4px; padding: 4px; border-radius: 11px; background: light-dark(#eef2f3,#101113); }
+.vd .entry-types button { min-height: 36px; border-radius: 8px; font-size: 13px; color: inherit; gap: 6px; }
+.vd .entry-types button[aria-pressed="true"] { color: var(--mint); background: color-mix(in srgb,currentColor 13%,transparent); font-weight: 600; }
+.vd .entry-types button:last-child[aria-pressed="true"] { color: light-dark(#b72947,#ff929c); }
+.vd .entry-types button:disabled { opacity: .45; }
+.vd .entry-form .calendar-field { gap: 5px; }
+@media (max-width: 540px) {
+  .entry-grid { grid-template-columns: minmax(0, 1fr); }
+  .entry-form, .entry-grid { gap: 10px; }
+  .vd .entry-form :is(input:not([type="checkbox"]),select) { font-size: 16px; }
+  .vd .entry-types button { font-size: 12px; padding-inline: 2px; }
+}

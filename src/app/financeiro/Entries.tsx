@@ -11,28 +11,30 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
   const { t: tr } = useLanguage();
 
   const [income, chooseType] = useState(entry.cents >= 0);
+  const categories = income ? options.income : options.expense;
+  const [category, selectCategory] = useState<string | null>(entry.category);
   const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close} aria-label={tr("Lançamento")} className="vt-editor">
+    <dialog ref={ref} onCancel={close} aria-label={tr("Lançamento")} className="vt-editor entry-editor">
       <form
-        className="fields"
+        className="entry-form"
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           const get = (key: string) => String(data.get(key)).trim();
           const cents = parseMoney(get("amount"));
-          if (!cents || !get("title") || !get("category")) return setError("Preencha os campos e informe um valor entre 0,01 e 999.999.999,99.");
+          if (!cents || !get("title") || !(category ?? get("category"))) return setError("Preencha os campos e informe um valor entre 0,01 e 999.999.999,99.");
           save({
             id: entry.id || crypto.randomUUID(),
             title: get("title"),
-            category: get("category"),
+            category: category ?? get("category"),
             account: get("account") || undefined,
             date: get("date"),
-            cents: cents * Number(get("type")),
+            cents: income ? cents : -cents,
           });
         }}
       >
@@ -44,49 +46,73 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
             <X />
           </button>
         </div>
-        <label>
-          {tr("Tipo")}
-          <select onChange={(e) => chooseType(+e.target.value > 0)} value={income ? 1 : -1} name="type">
-            <option value="1">{tr("Entrada")}</option>
-            <option value="-1">{tr("Saída")}</option>
-          </select>
-        </label>
+        <fieldset className="entry-types" aria-label={tr("Tipo")}>
+          {[true, false].map((positive) => (
+            <button
+              type="button"
+              key={String(positive)}
+              aria-pressed={income === positive}
+              disabled={!!entry.due && positive !== income}
+              onClick={() => {
+                if (income === positive) return;
+                chooseType(positive);
+                selectCategory(positive === entry.cents >= 0 ? entry.category : "");
+                setError("");
+              }}
+            >
+              {positive ? <ArrowDownLeft /> : <ArrowUpRight />}
+              {positive ? tr("Receitas") : tr("Despesas")}
+            </button>
+          ))}
+        </fieldset>
         <label>
           {tr("Descrição")}
-          <input name="title" maxLength={100} required defaultValue={entry.title} />
+          <input autoComplete="off" name="title" maxLength={100} required defaultValue={entry.title} />
         </label>
-        <label>
-          {tr("Valor (R$)")}
-          <input
-            name="amount"
-            inputMode="decimal"
-            required
-            placeholder="0,00"
-            defaultValue={entry.cents ? (Math.abs(entry.cents) / 100).toFixed(2).replace(".", ",") : ""}
-          />
-        </label>
-        <CalendarField initial={entry.date} />
-        <label htmlFor="entry-bank">
-          {tr("Banco ou carteira")}
-          <AccountSelect id="entry-bank" value={entry.account} accounts={options.account} />
-        </label>
-        <label>
-          {tr("Categoria")}
-          <input
-            name="category"
-            required
-            maxLength={45}
-            list="cats"
-            placeholder={tr("Escolha ou digite uma categoria")}
-            key={String(income)}
-            defaultValue={income === entry.cents >= 0 ? entry.category : ""}
-          />
-        </label>
-        <datalist id="cats">
-          {(income ? options.income : options.expense).map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
+        <div className="entry-grid">
+          <label>
+            {tr("Valor (R$)")}
+            <input
+              name="amount"
+              inputMode="decimal"
+              required
+              placeholder="0,00"
+              defaultValue={entry.cents ? (Math.abs(entry.cents) / 100).toFixed(2).replace(".", ",") : ""}
+            />
+          </label>
+          <CalendarField initial={entry.date} />
+          <label htmlFor="entry-bank">
+            {tr("Banco ou carteira")}
+            <AccountSelect id="entry-bank" value={entry.account} accounts={options.account} />
+          </label>
+          <label>
+            {tr("Categoria")}
+            <select
+              required
+              value={category === null ? "new" : category ? `item:${category}` : ""}
+              onChange={(event) => {
+                const value = event.target.value;
+                selectCategory(value === "new" ? null : value.slice(5));
+              }}
+            >
+              <option disabled value="">
+                — {tr("Categoria")} —
+              </option>
+              <option value="new">+ {tr("Nova categoria")}</option>
+              {categories.map((name) => (
+                <option key={name} value={`item:${name}`}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {category === null && (
+          <label>
+            {tr("Nova categoria")} · {income ? tr("Receitas") : tr("Despesas")}
+            <input key={String(income)} name="category" required maxLength={45} autoComplete="off" />
+          </label>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="vd-between">
           {entry.id && (
