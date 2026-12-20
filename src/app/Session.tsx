@@ -47,6 +47,20 @@ export async function logout() {
   window.location.replace("/");
 }
 
+function Startup() {
+  return (
+    <main className="ax-start" aria-busy="true" aria-label="Abrindo o Axion">
+      <strong>
+        <span>Λ</span> Axion
+      </strong>
+      <div aria-hidden="true" />
+      <div aria-hidden="true" />
+      <div aria-hidden="true" />
+      <div aria-hidden="true" />
+    </main>
+  );
+}
+
 export default function Session({ children }: { children: ReactNode }) {
   const [user, identify] = useState<User | null>(null);
   const [error, fail] = useState(false);
@@ -72,7 +86,7 @@ export default function Session({ children }: { children: ReactNode }) {
       <Workspace user={user}>{children}</Workspace>
     </AssistantProvider>
   ) : (
-    <p>Verificando acesso…</p>
+    <Startup />
   );
 }
 
@@ -84,6 +98,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
   const [conflict, stop] = useState(false);
   useEffect(() => {
     const ref = collection(firebaseClient().db, "users", user.uid, "axion");
+    let previous: Map<string, string> | undefined;
     return onSnapshot(
       ref,
       { includeMetadataChanges: true },
@@ -94,15 +109,17 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
           for (const row of snapshot.docs) {
             const value = row.data().value;
             if (typeof value !== "string") throw Error();
-            JSON.parse(value);
-            next.set(decodeURIComponent(row.id), value);
+            const key = decodeURIComponent(row.id);
+            if (previous?.get(key) !== value) JSON.parse(value);
+            next.set(key, value);
           }
         } catch {
           report("Dados inválidos. Nenhuma alteração foi gravada.");
           stop(true);
           return;
         }
-        setData(next);
+        previous = next;
+        setData((current) => (current && current.size === next.size && Array.from(next).every(([k, v]) => current.get(k) === v) ? current : next));
         if (snapshot.empty) {
           try {
             offer(previousData().size > 0);
@@ -174,7 +191,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
         </button>
       </div>
     );
-  if (!data) return <p>Carregando dados da conta…</p>;
+  if (!data) return <Startup />;
   return (
     <Store.Provider
       value={{

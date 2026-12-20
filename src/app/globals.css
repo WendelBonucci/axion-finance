@@ -99,3 +99,10 @@ html[data-font="6"] {--ax-font:var(--face-6)}
 .vd .workspace>.ax-credit {padding:16px 70px calc(30px + env(safe-area-inset-bottom))}
 .vd .workspace {display:flex;flex-direction:column;min-height:100dvh}
 .vd .workspace>main {flex:1;margin-block:0;padding-bottom:28px}
+
+.ax-start { width: min(1080px, 92vw); margin: 6vh auto; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.ax-start strong { font-size: 22px; letter-spacing: -.7px; grid-column: 1/-1; }
+.ax-start span { color: var(--primary); }
+.ax-start div { min-height: 120px; border: 1px solid var(--border); background: var(--card); border-radius: 16px; }
+.ax-start div:first-of-type { grid-column: 1/-1; min-height: 160px; background: linear-gradient(110deg,var(--card),color-mix(in srgb,var(--primary) 10%,var(--card))); }
+@media (max-width: 540px) { .ax-start { grid-template-columns: 1fr; gap: 12px; } }

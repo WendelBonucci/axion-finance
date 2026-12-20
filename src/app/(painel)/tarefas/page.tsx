@@ -1,4 +1,4 @@
-import Dashboard from "../home/Dashboard";
+import Dashboard from "@/app/home/Dashboard";
 
 export const metadata = { title: "Tarefas", robots: { index: false, follow: false }, alternates: { canonical: "/tarefas" } };
 

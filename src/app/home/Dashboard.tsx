@@ -22,7 +22,7 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { preview } from "@/lib/firebase";
 import Exchange from "../cambio/Exchange";
 import Cards from "../cartoes/Cards";
@@ -41,7 +41,7 @@ import Goals from "../objetivos/Goals";
 import PeriodFilter from "../PeriodFilter";
 import Preferences from "../Preferences";
 import Reports from "../relatorios/Reports";
-import Session, { logout, useStore } from "../Session";
+import { logout, useStore } from "../Session";
 import "./planning.css";
 import Tasks from "./Tasks";
 import "./dashboard.css";
@@ -60,14 +60,15 @@ const links = [
   ["/cambio", "Câmbio", ArrowLeftRight],
 ] as const;
 type PanelProps = { objetivos?: boolean; relatorios?: boolean; cards?: boolean; bills?: boolean; exchange?: boolean; board?: boolean; finance?: boolean };
-export default function Dashboard(props: PanelProps) {
-  return (
-    <Session>
-      <Panel {...props} />
-    </Session>
-  );
-}
-function Panel({ objetivos = false, relatorios = false, cards = false, bills = false, exchange = false, board = false, finance = false }: PanelProps) {
+export default function Dashboard({
+  objetivos = false,
+  relatorios = false,
+  cards = false,
+  bills = false,
+  exchange = false,
+  board = false,
+  finance = false,
+}: PanelProps) {
   const { t: tr, language: locale } = useLanguage();
 
   const store = useStore();
@@ -86,7 +87,7 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
   const [editing, edit] = useState<Entry | null>(null);
   const [error, warn] = useState("");
   const [locked, lock] = useState(true);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const now = new Date();
     init(now);
 
@@ -94,7 +95,7 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
     showAll(!(Number.isInteger(q) && q >= 22800 && q < 36000));
     setMonth(Number.isInteger(q) && q >= 22800 && q < 36000 ? q : now.getFullYear() * 12 + now.getMonth());
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     function read() {
       try {
         const raw = store.getItem(storage) || "[]";
@@ -125,7 +126,7 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
       window.removeEventListener("pageshow", read);
     };
   }, [store]);
-  if (!today) return <main>Carregando…</main>;
+  if (!today) return null;
   const { entries, offsets } = accountLedger(all, catalog.openings ?? [], finance ? account : "");
   function write(next: Entry[], lists: Catalog) {
     if (locked || snapshot !== (store.getItem(storage) || "[]")) throw Error("Dados alterados. Recarregue a página.");
@@ -231,7 +232,7 @@ function Panel({ objetivos = false, relatorios = false, cards = false, bills = f
         </Link>
         <nav>
           {links.map(([href, label, Icon], i) => (
-            <Link key={href} href={href} aria-current={current === i ? "page" : undefined} onClick={() => toggle(false)}>
+            <Link key={href} href={href} prefetch={true} aria-current={current === i ? "page" : undefined} onClick={() => toggle(false)}>
               <Icon />
               <span>{tr(label)}</span>
             </Link>
