@@ -116,9 +116,9 @@ const labels: Record<string, [string, string]> = {
   "Revisar registros": ["Review entries", "Revisar registros"],
   "Mensagem ou extrato…": ["Message or statement…", "Mensaje o extracto…"],
   "Respondendo…": ["Replying…", "Respondiendo…"],
-  "Ao enviar, o texto vai à Groq. Remova CPF, números de conta e outros dados sensíveis.": [
-    "Messages go to Groq. Remove personal IDs, account numbers and sensitive data.",
-    "Los mensajes se envían a Groq. Elimina documentos, números de cuenta y datos sensibles.",
+  "Dúvidas simples são respondidas aqui. Outras mensagens podem ir à Groq. Remova dados sensíveis.": [
+    "Simple questions are answered locally. Other messages may go to Groq. Remove sensitive data.",
+    "Las dudas simples se resuelven aquí. Otros mensajes pueden ir a Groq. Elimina los datos sensibles.",
   ],
   "Cole até 15 linhas do extrato ou peça “Crie uma conta de internet de R$ 99 para 10/01/2027”. Você revisa antes de salvar.": [
     "Paste up to 15 statement lines or ask me to create a bill. Review before saving.",

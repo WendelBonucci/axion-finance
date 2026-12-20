@@ -235,7 +235,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                   <Send size={17} />
                 </button>
               </form>
-              <small>{tr("Ao enviar, o texto vai à Groq. Remova CPF, números de conta e outros dados sensíveis.")}</small>
+              <small>{tr("Dúvidas simples são respondidas aqui. Outras mensagens podem ir à Groq. Remova dados sensíveis.")}</small>
             </>
           )}
         </section>
