@@ -252,6 +252,11 @@ export function Statement({
     </>
   );
 }
+const expensePalette = ["#4ed49c", "#879cff", "#ffb563", "#ec82aa", "#57ccea", "#bc91f5", "#dcda69", "#ff8068", "#57bdb5", "#e99bdb", "#a4d875", "#789bd0"];
+function expenseColor(index: number) {
+  return expensePalette[index] ?? `hsl(${Math.round(index * 137.508) % 360} 68% ${index % 2 ? 72 : 59}%)`;
+}
+
 export function Categories({ rows, format }: { rows: Entry[]; format: Props["format"] }) {
   const { t: tr } = useLanguage();
 
@@ -265,7 +270,7 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
   const values = [...map]
     .sort((a, b) => b[1] - a[1])
     .map(([label, n], i) => {
-      return { label, n, color: ["#50cf89", "#86a9db", "#dcb875", "#30ada4", "#d68899"][i % 5] };
+      return { label, n, color: expenseColor(i) };
     });
   return (
     <section>
@@ -274,7 +279,7 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
         {tr("Despesas por categoria")}
       </h2>
       {total ? (
-        <div className="activity">
+        <div className="activity expense-chart">
           <TaskPie
             counts={values.map((v) => v.n)}
             colors={values.map((v) => v.color)}
@@ -284,8 +289,11 @@ export function Categories({ rows, format }: { rows: Entry[]; format: Props["for
           <div>
             {values.map((v) => (
               <div className="vd-between" key={v.label}>
-                <b style={{ color: v.color }}>{v.label}</b>
-                {format(v.n)}
+                <b>
+                  <i aria-hidden="true" style={{ backgroundColor: v.color }} />
+                  {v.label}
+                </b>
+                <div>{format(v.n)}</div>
               </div>
             ))}
           </div>

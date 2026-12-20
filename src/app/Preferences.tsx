@@ -5,6 +5,7 @@ import Backup from "./Backup";
 import { DestinationForm } from "./Email";
 
 import { useLanguage } from "./language";
+import { mascots, useAssistant } from "./Steve";
 import "./preferences.css";
 
 function wallpaper(value: string) {
@@ -16,6 +17,7 @@ function wallpaper(value: string) {
 }
 export default function Preferences() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { profile, update, temporary } = useAssistant();
   const [font, setFont] = useState("0");
   const [dark, theme] = useState(true);
   const [imageError, fail] = useState(false);
@@ -140,6 +142,34 @@ export default function Preferences() {
             {t("Remover imagem")}
           </button>
           {imageError && <small>{t("Use JPG, PNG ou WebP de até 12 MB.")}</small>}
+        </section>
+        <section className="ax-assistant">
+          <h3>
+            <span aria-hidden="true">{profile.mascot}</span>
+            {t("Assistente de IA")}
+          </h3>
+          <label>
+            {t("Nome do chat")}
+            <input
+              maxLength={24}
+              value={profile.name}
+              placeholder="Steve"
+              autoComplete="off"
+              onChange={(e) => update({ ...profile, name: e.target.value })}
+              onBlur={() => update({ ...profile, name: profile.name.trim() || "Steve" })}
+            />
+          </label>
+          <fieldset>
+            <legend>{t("Mascote")}</legend>
+            <div>
+              {mascots.map((m) => (
+                <button key={m} type="button" aria-pressed={m === profile.mascot} onClick={() => update({ ...profile, mascot: m })}>
+                  {m}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          {temporary && <small role="alert">{t("Preferência temporária. O armazenamento está bloqueado.")}</small>}
         </section>
         <section>
           <h3>

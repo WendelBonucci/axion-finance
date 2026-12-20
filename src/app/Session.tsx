@@ -4,6 +4,7 @@ import { collection, doc, onSnapshot, runTransaction } from "firebase/firestore"
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { firebaseClient, preview } from "@/lib/firebase";
 import Chat from "./Chat";
+import { AssistantProvider } from "./Steve";
 
 const local = {
   keys: () => Object.keys(localStorage),
@@ -64,12 +65,12 @@ export default function Session({ children }: { children: ReactNode }) {
       fail(true);
     }
   }, []);
-  if (preview) return children;
+  if (preview) return <AssistantProvider uid="preview">{children}</AssistantProvider>;
   if (error) return <p role="alert">Verifique a configuração do Firebase e recarregue a página.</p>;
   return user ? (
-    <Workspace key={user.uid} user={user}>
-      {children}
-    </Workspace>
+    <AssistantProvider key={user.uid} uid={user.uid}>
+      <Workspace user={user}>{children}</Workspace>
+    </AssistantProvider>
   ) : (
     <p>Verificando acesso…</p>
   );

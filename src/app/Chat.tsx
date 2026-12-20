@@ -8,7 +8,7 @@ import ChatReview from "./ChatReview";
 import { insights } from "./financeiro/insights";
 import type { Draft, Proposal } from "./financeiro/proposals";
 import { useLanguage } from "./language";
-import { Owl, SteveReply } from "./Steve";
+import { SteveReply, useAssistant } from "./Steve";
 import { guide } from "./steveGuide";
 
 type Message = { local?: boolean; id: string; role: "user" | "assistant"; content: string };
@@ -16,6 +16,9 @@ type Message = { local?: boolean; id: string; role: "user" | "assistant"; conten
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
   const { t: tr, language } = useLanguage();
 
+  const { profile } = useAssistant();
+  const name = profile.name.trim() || "Steve";
+  const mascot = profile.mascot;
   const retryAfter = useRef(0);
   const [animated, animate] = useState("");
   const [drafts, review] = useState<Draft[]>([]);
@@ -53,7 +56,10 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
     event.preventDefault();
     if (busy || !draft.trim()) return;
     setError("");
-    const question = draft
+    const text = draft.trim();
+    const addressed = text.toLowerCase().startsWith(name.toLowerCase()) && /^[,!:]/.test(text.slice(name.length));
+    const request = addressed ? text.slice(name.length + 1).trim() || "oi" : text;
+    const question = request
       .trim()
       .toLowerCase()
       .replace(/[?!]+$/, "");
@@ -85,11 +91,11 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       animate(id);
       setMessages([...next.slice(0, -1), { ...message, local: true }, { id, role: "assistant", content, local: true }]);
     }
-    const local = guide(message.content, language);
+    const local = guide(request, language, false, name, mascot);
     setDraft("");
     if (local) return localReply(local);
     if (retryAfter.current > Date.now() || !navigator.onLine) {
-      localReply(guide(message.content, language, true) || "");
+      localReply(guide(request, language, true, name, mascot) || "");
       setDraft(draft);
       return;
     }
@@ -116,11 +122,20 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       review(proposals.map((d) => ({ ...d, id: crypto.randomUUID() })));
       const id = crypto.randomUUID();
       animate(proposals.length ? "" : id);
-      setMessages([...next, { id, role: "assistant", content: proposals.length ? "Proposta gerada. Apenas registros confirmados são gravados." : reply }]);
+      setMessages([
+        ...next,
+        {
+          id,
+          role: "assistant",
+          content: proposals.length
+            ? "Proposta gerada. Apenas registros confirmados são gravados."
+            : reply.replaceAll("[NOME]", () => name).replaceAll("[MASCOTE]", () => mascot),
+        },
+      ]);
     } catch (e) {
       const code = e instanceof Error ? e.message : "";
       if (code === "503" || code === "429" || code === "502" || code === "504") retryAfter.current = Date.now() + (code === "429" ? 3500 : 60000);
-      localReply(guide(message.content, language, true) || "");
+      localReply(guide(request, language, true, name, mascot) || "");
       setDraft(draft);
       if (code === "401") setError("Entre novamente para continuar.");
     } finally {
@@ -130,14 +145,24 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   }
   return (
     <div className={s.root}>
-      <button ref={button} className={s.launch} type="button" aria-label="Steve · Axion" aria-expanded={open} onClick={() => (open ? close() : toggle(true))}>
-        {open ? <X /> : <Owl />}
+      <button
+        ref={button}
+        className={s.launch}
+        type="button"
+        aria-label={`${name} · Axion`}
+        aria-expanded={open}
+        onClick={() => (open ? close() : toggle(true))}
+      >
+        {open ? <X /> : <span aria-hidden="true">{mascot}</span>}
       </button>
       {open && (
-        <section aria-label="Steve · Axion" className={s.panel}>
+        <section aria-label={`${name} · Axion`} className={s.panel}>
           <header>
-            <Owl size={27} />
-            Steve <small>{tr("Assistente de IA")}</small>
+            <span aria-hidden="true">{mascot}</span>
+            <div className={s.identity}>
+              <strong>{name}</strong>
+              <small>{tr("Assistente de IA")}</small>
+            </div>
             <button type="button" aria-label="Fechar conversa" onClick={close}>
               <X size={18} />
             </button>
@@ -157,7 +182,9 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
           ) : (
             <>
               <div ref={list} role="log" className={s.list}>
-                <p>{tr("Cole até 15 linhas do extrato ou peça “Crie uma conta de internet de R$ 99 para 10/01/2027”. Você revisa antes de salvar.")}</p>
+                <p>
+                  {tr("Quer conferir suas contas ou registrar um gasto? Se já pagou, diga quanto, quando e com o que gastou. Você revisa antes de salvar.")}
+                </p>
                 {messages.map((m) => (
                   <p key={m.id} data-role={m.role}>
                     {m.id === animated && m.id === last ? <SteveReply text={m.content} /> : m.content}

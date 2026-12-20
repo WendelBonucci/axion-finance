@@ -2,6 +2,16 @@
 import { useSyncExternalStore } from "react";
 
 const labels: Record<string, [string, string]> = {
+  "Nome do chat": ["Chat name", "Nombre del chat"],
+  Mascote: ["Mascot", "Mascota"],
+  "Preferência temporária. O armazenamento está bloqueado.": [
+    "Temporary preference. Storage is blocked.",
+    "Preferencia temporal. El almacenamiento está bloqueado.",
+  ],
+  "Quer conferir suas contas ou registrar um gasto? Se já pagou, diga quanto, quando e com o que gastou. Você revisa antes de salvar.": [
+    "Want to check your bills or log an expense? Tell me what you paid for, how much and when. You review it before saving.",
+    "¿Quieres consultar tus cuentas o registrar un gasto? Dime qué pagaste, cuánto y cuándo. Puedes revisarlo antes de guardar.",
+  ],
   "Aparência e idioma": ["Appearance and language", "Apariencia e idioma"],
   Variação: ["Change", "Variación"],
   "Fonte do sistema": ["System font", "Fuente del sistema"],

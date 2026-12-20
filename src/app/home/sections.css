@@ -232,3 +232,8 @@
   .vd .entry-form :is(input:not([type="checkbox"]),select) { font-size: 16px; }
   .vd .entry-types button { font-size: 12px; padding-inline: 2px; }
 }
+
+.finance-view .expense-chart .vd-between b { display:flex; align-items:center; gap:9px; min-width:0; font-weight:500; }
+.expense-chart i { width:10px; height:10px; flex:none; border-radius:3px; }
+.expense-chart .vd-between > div { margin-left:auto; font-variant-numeric:tabular-nums; }
+.finance-view .expense-chart .vd-between + .vd-between { border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent); }

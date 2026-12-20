@@ -122,20 +122,19 @@ const topics: Topic[] = [
   ],
   [
     /\b(financeiro|lancamentos?|despesas?|receitas?|entradas?|saidas?|movimentac\w*|gastos?|transactions?|ingresos)\b/,
-    "Financeiro → Histórico de movimentações → Novo lançamento. Escolha entrada ou saída, descrição, categoria, conta, data e valor. Use o lápis para editar ou a lixeira para excluir. Confira antes de confirmar.",
+    "Abra Financeiro e clique em Novo lançamento no histórico. Se o dinheiro saiu, escolha Despesas. Se entrou, escolha Receitas. Preencha descrição, valor, data, banco e categoria. Falta uma categoria? Escolha + Nova categoria ali mesmo.",
     "Finance → Transaction history → New entry. Set type, amount, date, category and account. Use the pencil to edit or trash to delete.",
     "Finanzas → Historial → Nuevo movimiento. Indica tipo, importe, fecha, categoría y cuenta. Usa el lápiz para editar o la papelera para eliminar.",
   ],
   [
-    /^(oi+|ola|opa|bom dia|boa tarde|boa noite|hey|hello|hi|hola|steve|quem e voce|ajuda|help|ayuda|o que voce faz|como usar o axion)$/,
-    "Sou o Steve 🦉 Posso explicar as páginas do Axion e preparar lançamentos para sua revisão. Experimente “Como importar um extrato?” ou use os atalhos de saldo, contas e cartões.",
-    "I'm Steve 🦉 Ask about Axion or use the balance, bills and cards shortcuts.",
-    "Soy Steve 🦉 Pregunta por Axion o usa los accesos de saldo, cuentas y tarjetas.",
+    /\b(mascote|mascot|mascota|nome do chat|nome do assistente|chat name|nombre del chat)\b/,
+    "Abra Configurações, logo acima de Sair. Em Assistente de IA, digite o nome e toque no mascote. A mudança aparece na hora e fica salva neste navegador.",
+    "Open Settings → AI assistant. Type a name and pick a mascot. This browser remembers both.",
+    "Abre Ajustes → Asistente de IA. Escribe un nombre y elige una mascota. Se guardan en este navegador.",
   ],
-  [/^(obrigad[oa]|valeu|muito obrigad[oa]|thanks|gracias)$/, "Por nada! 🦉", "You're welcome! 🦉", "¡De nada! 🦉"],
 ];
 
-export function guide(message: string, language: string, fallback = false) {
+export function guide(message: string, language: string, fallback = false, name = "Steve", mascot = "🦉") {
   const lang = language === "en" ? 2 : language === "es" ? 3 : 1;
   const q = message
     .normalize("NFD")
@@ -145,6 +144,26 @@ export function guide(message: string, language: string, fallback = false) {
     .trim()
     .replace(/^(?:steve |por favor )/, "")
     .replace(/ (?:steve|por favor)$/, "");
+  if (
+    /^(oi+|ola|opa|bom dia|boa tarde|boa noite|hey|hello|hi|hola|steve|quem e voce|qual (e )?(o )?seu nome|como voce se chama|who are you|what s your name|quien eres|como te llamas|ajuda|help|ayuda|o que voce faz|como usar o axion)$/.test(
+      q,
+    ) ||
+    message.trim().toLowerCase() === name.toLowerCase()
+  )
+    return [
+      "",
+      `Aqui é ${name} ${mascot} Quer conferir o saldo, ver o que falta pagar ou registrar um gasto?`,
+      `I'm ${name} ${mascot} Want to check your balance, review bills or log an expense?`,
+      `Soy ${name} ${mascot} ¿Quieres consultar tu saldo, revisar facturas o registrar un gasto?`,
+    ][lang];
+  if (/^(obrigad[oa]|valeu|muito obrigad[oa]|thanks|gracias)$/.test(q))
+    return ["", `Por nada! ${mascot}`, `You're welcome! ${mascot}`, `¡De nada! ${mascot}`][lang];
+  if (/^(qual (e )?(o )?seu mascote|what is your mascot|cual es tu mascota)$/.test(q))
+    return ["", `Meu mascote é ${mascot}. Pode trocar em Configurações → Assistente de IA.`, `My mascot is ${mascot}.`, `Mi mascota es ${mascot}.`][lang];
+  if (lang === 1 && /^(como |onde )?(trocar|mudar|alterar|personalizar) (o )?(seu nome|seu mascote|nome do bot|chatbot|chat)$/.test(q))
+    return "Abra Configurações acima de Sair e procure Assistente de IA. Ali você pode mudar meu nome e escolher um mascote. A mudança fica salva neste navegador.";
+  if (lang === 1 && /^(como |onde )?(registro|registrar|lanco|lancar|adiciono|adicionar) (um |uma )?(gasto|despesa)$/.test(q))
+    return "Já pagou? Abra Financeiro → Novo lançamento → Despesas e informe o que comprou, valor, data, banco e categoria. Se ainda vai pagar, use Contas a pagar para não descontar do saldo antes da hora.";
   const query = /\b(backup|copia de seguranca|respaldo)\b/.test(q)
     ? "backup"
     : /\b(saldo inicial|saldo anterior|saldo diario|extrato diario)\b/.test(q)
@@ -162,12 +181,15 @@ export function guide(message: string, language: string, fallback = false) {
               : q;
   const topic = topics.find(([pattern]) => pattern.test(query));
   if (fallback) {
-    const intro = ["", "Estou no modo local. Não executei nenhuma ação.", "Local mode. No action was performed.", "Modo local. No se realizó ninguna acción."][
-      lang
-    ];
+    const intro = [
+      "",
+      "Não consegui conectar agora. Nada foi registrado.",
+      "Local mode. No action was performed.",
+      "Modo local. No se realizó ninguna acción.",
+    ][lang];
     const help = [
       "",
-      "Posso orientar sobre Financeiro, Contas, Cartões, Atividades, Objetivos, Relatórios, Câmbio e Configurações. Para registrar, use Novo lançamento em Financeiro.",
+      "Deixei sua mensagem pronta para tentar de novo. Enquanto isso, os atalhos de saldo, contas e cartões continuam funcionando.",
       "Ask about any Axion page or use Finance to add an entry.",
       "Pregunta por una página de Axion o registra el movimiento en Finanzas.",
     ][lang];

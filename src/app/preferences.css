@@ -65,3 +65,12 @@
  .vd .workspace .ax-report-row span {overflow-wrap:anywhere}
 }
 @media(max-width:400px){.vd .ax-prefs-grid .ax-choices,.vd .workspace .period-filter {grid-template-columns:minmax(0,1fr)}}
+.vd .ax-prefs-grid .ax-assistant {grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(380px,1.5fr);align-items:end}
+.ax-assistant h3,.ax-assistant small {grid-column:1/-1}
+.ax-assistant fieldset {margin:0;padding:0;border:0;min-width:0}
+.ax-assistant legend {font-size:13px;margin-bottom:9px}
+.ax-assistant fieldset div {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.vd .ax-assistant button {min-width:0;padding:0;font-size:22px;border-radius:11px;background:var(--card);border:1px solid var(--border)}
+.vd .ax-assistant button:is(:hover,[aria-pressed=true]) {border-color:var(--mint);background:color-mix(in srgb,var(--mint) 15%,var(--card))}
+@media(max-width:760px){.vd .ax-prefs-grid .ax-assistant{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.ax-assistant fieldset div{grid-template-columns:repeat(4,minmax(0,1fr))}}
