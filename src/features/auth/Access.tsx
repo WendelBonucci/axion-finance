@@ -3,6 +3,7 @@
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
+  getAdditionalUserInfo,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -14,6 +15,7 @@ import { useState } from "react";
 import Landscape from "@/components/layout/Landscape";
 import { useLanguage } from "@/i18n/language";
 import { firebaseClient, preview } from "@/lib/firebase/client";
+import { registerAccess } from "./firstAccess";
 import "./access.css";
 
 export default function Access() {
@@ -33,15 +35,21 @@ export default function Access() {
       const { auth } = firebaseClient();
       const email = String(data?.get("email") ?? "").trim();
       const password = String(data?.get("password") ?? "");
-      if (!data) await signInWithPopup(auth, new GoogleAuthProvider());
-      else if (reset) {
+      if (!data) {
+        const result = await signInWithPopup(auth, new GoogleAuthProvider());
+        registerAccess(result.user.uid, getAdditionalUserInfo(result)?.isNewUser === true);
+      } else if (reset) {
         await sendPasswordResetEmail(auth, email);
         setNotice("Se houver uma conta, confira sua caixa de entrada e o spam.");
         return;
       } else if (signup) {
         const { user } = await createUserWithEmailAndPassword(auth, email, password);
         await updateProfile(user, { displayName: String(data.get("name") ?? "").trim() });
-      } else await signInWithEmailAndPassword(auth, email, password);
+        registerAccess(user.uid, true);
+      } else {
+        const { user } = await signInWithEmailAndPassword(auth, email, password);
+        registerAccess(user.uid, false);
+      }
       window.location.replace("/home");
     } catch (err) {
       const code = err instanceof Error && "code" in err ? String(err.code) : "";

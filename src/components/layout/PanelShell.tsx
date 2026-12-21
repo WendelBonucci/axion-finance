@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import Preferences from "@/features/configuracoes/Preferences";
+import Welcome from "@/features/configuracoes/Welcome";
 import { useLanguage } from "@/i18n/language";
 import { preview } from "@/lib/firebase/client";
 import { logout } from "@/providers/Session";
@@ -63,6 +64,7 @@ export default function PanelShell({ children }: { children: ReactNode }) {
         </button>
       </aside>
       <Preferences />
+      {!preview && <Welcome />}
       <div className="workspace">
         <header>
           <button type="button" aria-label="Alternar menu" onClick={() => toggle(!menu)}>

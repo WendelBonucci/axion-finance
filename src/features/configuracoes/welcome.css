@@ -1,0 +1,8 @@
+.vd dialog.ax-welcome {width:min(496px,calc(100vw - 28px));padding:clamp(16px,4vw,26px);gap:18px;scrollbar-gutter:auto}
+.ax-welcome-card {display:grid;gap:10px;background:color-mix(in srgb,var(--background) 68%,var(--card));border:1px solid var(--border);border-radius:15px;padding:18px;line-height:1.6}
+.ax-welcome-card svg {color:var(--mint)}
+.ax-welcome-card strong {font-size:15px;font-weight:600}
+.ax-welcome-card p {font-size:13px}
+.ax-welcome-actions {display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.vd .ax-welcome-actions button {min-height:44px;font-size:13px;white-space:normal}
+@media(max-width:480px){.ax-welcome-actions {display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}}

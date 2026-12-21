@@ -227,6 +227,17 @@ const labels: Record<string, [string, string]> = {
   Editar: ["Edit", "Editar"],
   Novo: ["New", "Nuevo"],
   lançamento: ["transaction", "movimiento"],
+  "Boas-vindas ao Axion!": ["Welcome to Axion!", "¡Te damos la bienvenida a Axion!"],
+  "Antes de começar, que tal deixar o Axion do seu jeito?": [
+    "Before you start, want to make Axion your own?",
+    "Antes de empezar, ¿quieres personalizar Axion?",
+  ],
+  "Nas Configurações, escolha seu nome e avatar, ajuste a moeda e personalize o assistente. Você pode mudar tudo depois.": [
+    "In Settings, choose your name and avatar, set your currency and personalize your assistant. You can change these later.",
+    "En Configuración, elige tu nombre y avatar, ajusta la moneda y personaliza el asistente. Puedes cambiarlo todo más tarde.",
+  ],
+  "Ir para Configurações": ["Go to Settings", "Ir a Configuración"],
+  "Continuar agora": ["Continue for now", "Continuar ahora"],
   Fechar: ["Close", "Cerrar"],
   Tipo: ["Type", "Tipo"],
   Entrada: ["Income", "Ingreso"],
