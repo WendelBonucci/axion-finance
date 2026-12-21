@@ -12,7 +12,7 @@ import { useStore } from "@/providers/store";
 import { answer } from "./answers";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
-import { contextual, type Question } from "./context";
+import { contextual, type Question, replyStyle } from "./context";
 import { SteveReply, useAssistant } from "./Steve";
 import { guide } from "./steveGuide";
 
@@ -135,7 +135,11 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
     function localReply(content: string, query?: Question) {
       const id = crypto.randomUUID();
       animate(id);
-      setMessages([...next.slice(0, -1), { ...message, local: true }, { id, role: "assistant", content, query, local: true }]);
+      setMessages([
+        ...next.slice(0, -1),
+        { ...message, local: true },
+        { id, role: "assistant", content, query: query ? replyStyle(request, query, report) : undefined, local: true },
+      ]);
     }
     let direct: Question | null = simpleLookup(request);
     try {

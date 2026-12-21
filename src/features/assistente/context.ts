@@ -9,6 +9,16 @@ export type Question = Omit<Lookup, "kind"> & {
   status?: "open" | "done" | "all";
 };
 const months = "janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro".split(" ");
+const detailWords =
+  /\b(detalhes?|detalhad[ao]s?|detalhe|detalhar|liste|listar|lista|extrato|discrimine|quais|uma por uma|um por um|details?|list|detalles|desglose)\b/;
+export function replyStyle(text: string, query: Question, previous?: Question): Question {
+  const q = normalize(text);
+  const amount = /\b(quanto|total|soma|valor total|how much|cuanto)\b/.test(q);
+  const continuation = query.totalOnly !== false && /^e\s/.test(q) && previous?.kind === query.kind && previous.totalOnly;
+  const totalOnly = !query.largest && !detailWords.test(q) && (amount || !!continuation);
+  return { ...query, totalOnly };
+}
+
 const blank = { from: "", to: "", account: "", category: "", search: "", largest: false };
 export function fullMonth(month: number) {
   return { from: `${period(month)}-01`, to: new Date(Date.UTC(Math.floor(month / 12), (month % 12) + 1, 0)).toISOString().slice(0, 10) };
@@ -40,6 +50,13 @@ export function contextual(text: string, raw: string, previous?: Question, today
     )
   )
     return null;
+  if (
+    previous &&
+    /^(?:e )?(?:por favor,? )?(?:me )?(?:(?:mostr[ae]|liste|ver|quero ver|quero|exiba) )?(?:(?:os|as) )?(?:detalhes|detalhe|detalhar|lista|extrato|quais foram|lancamentos|movimentacoes|corridas|transacoes)(?:,? por favor)?$/.test(
+      q,
+    )
+  )
+    return { ...previous, totalOnly: false };
   const follow = previous && /^e (?:em |n[oa] |d[oea] |para |com |as |os |por categoria|quanto |qual |a maior|o maior|mes |hoje|ontem|amanha|\d)/.test(q);
   let range = when(q, today);
   if (follow && previous.from && q.includes("mes anterior")) range = fullMonth(indexOfMonth(previous.from) - 1);
@@ -129,7 +146,7 @@ export function contextual(text: string, raw: string, previous?: Question, today
     if (kind === "agenda" && !query.from && !query.to && query.status === "open") query.from = today;
     return query;
   }
-  const term = q.match(/\bcom (.+?)(?= (?:em |n[ao] |hoje|ontem|este |esse |mes |neste |nesse |de janeiro|de fevereiro)|$)/)?.[1];
+  const term = q.match(/\b(?:com|gastei de) (.+?)(?= (?:em |n[ao] |hoje|ontem|este |esse |mes |neste |nesse |de janeiro|de fevereiro)|$)/)?.[1];
   if (!category && term && kind === "expense" && term.length < 60) {
     query.search = term;
     query.category = "";
@@ -145,7 +162,7 @@ export function contextual(text: string, raw: string, previous?: Question, today
     rest = rest
       .replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d\d-\d\d|\b\d{4}\b/g, "")
       .replace(
-        /\b(e|o|a|os|as|no|na|em|de|do|da|com|quanto|eu|gastei|gastos?|despesas?|receitas?|entradas?|saidas?|saldo|qual|quais|foi|foram|meu|minha|minhas|meus|mes|ano|passado|anterior|atual|este|esse|neste|nesse|hoje|ontem|anteontem|amanha|dia|total|por|favor|mostre|me|liste|maior|maiores|extrato|lancamentos?|movimentacoes|contas?|banco|pagar|receber|aberto|pendentes?|categoria|proximo|tenho|para)\b/g,
+        /\b(e|o|a|os|as|no|na|em|de|do|da|com|gostaria|quero|saber|quanto|eu|gastei|gastos?|despesas?|receitas?|entradas?|saidas?|saldo|qual|quais|foi|foram|meu|minha|minhas|meus|mes|ano|passado|anterior|atual|este|esse|neste|nesse|hoje|ontem|anteontem|amanha|dia|total|por|favor|mostre|me|detalhe|detalhes|liste|maior|maiores|extrato|lancamentos?|movimentacoes|contas?|banco|pagar|receber|aberto|pendentes?|categoria|proximo|tenho|para)\b/g,
         "",
       )
       .trim();

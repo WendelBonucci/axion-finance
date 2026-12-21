@@ -9,6 +9,7 @@ export type Lookup = {
   search: string;
   kind: "all" | "income" | "expense" | "payable" | "receivable" | "balance" | "transfer";
   largest: boolean;
+  totalOnly?: boolean;
 };
 export const normalize = (s: string) =>
   s
@@ -97,6 +98,10 @@ export function lookup(raw: string, query: Lookup, language: string) {
     const balance = dailyBalances(ledger.entries, ledger.offsets, [end]).get(end)?.[4] ?? 0;
     return `${t("Saldo em", "Balance on", "Saldo al")} ${display(end)} · ${money(balance)}`;
   }
+  if (kind === "balance" && query.totalOnly) {
+    const value = dailyBalances(ledger.entries, ledger.offsets, [end]).get(end)?.[4] ?? 0;
+    return { summary: t("Seu saldo é ", "Your balance is ", "Tu saldo es ") + money(value), lines: [] };
+  }
   if (kind === "balance") return { summary: [bank, closing()].filter(Boolean).join("\n"), lines: [] };
   const pending = kind === "payable" || kind === "receivable";
   const source = pending ? entries.filter((e) => e.due && !e.settled && (!bank || (e.account || "Sem conta") === bank)) : ledger.entries;
@@ -111,6 +116,18 @@ export function lookup(raw: string, query: Lookup, language: string) {
       return !e.transfer && (kind === "income" || kind === "receivable" ? e.cents > 0 : e.cents < 0);
     })
     .sort((a, b) => (largest ? Math.abs(b.cents) - Math.abs(a.cents) : date(b).localeCompare(date(a))));
+  if (query.totalOnly && !largest && kind !== "all" && kind !== "transfer") {
+    if (!rows.length)
+      return error(t("Não encontrei lançamentos para essa consulta.", "No matching transactions.", "No encontré movimientos para esa consulta."));
+    const amount = money(Math.abs(rows.reduce((sum, e) => sum + e.cents, 0)));
+    const verb = {
+      expense: t("Você gastou", "You spent", "Gastaste"),
+      income: t("Você recebeu", "You received", "Recibiste"),
+      payable: t("Você tem a pagar", "You owe", "Tienes por pagar"),
+      receivable: t("Você tem a receber", "You are due", "Tienes por cobrar"),
+    }[kind];
+    return { summary: `${verb} ${amount}`, lines: [] };
+  }
   const labels = {
     all: t("Movimentações", "Transactions", "Movimientos"),
     expense: t("Despesas", "Expenses", "Gastos"),

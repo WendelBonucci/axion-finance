@@ -9,7 +9,7 @@ const hooks = registerHooks({
 });
 const { extract, duplicates, decodeStatement } = await import("../src/features/financeiro/domain/import.ts");
 const { budgetRows } = await import("../src/features/financeiro/domain/budget.ts");
-const { contextual } = await import("../src/features/assistente/context.ts");
+const { contextual, replyStyle } = await import("../src/features/assistente/context.ts");
 const { answer } = await import("../src/features/assistente/answers.ts");
 hooks.deregister();
 const today = "2026-12-20";
@@ -89,4 +89,28 @@ test("Mantém a referência do mês anterior e ordena a maior despesa", () => {
   assert.equal(prev.to, "2026-10-31");
   assert.match(output(ask("E qual foi a maior?", base)).summary, /maior valor/);
   assert.equal(ask("Como defino meu orçamento?"), null);
+});
+
+test("Perguntas de valor mostram só o total e preservam os filtros para os detalhes", () => {
+  const items = Array.from({ length: 17 }, (_, i) => ({ ...rows[0], id: String(i), cents: i === 16 ? -5278 : -2000 }));
+  const ledger = JSON.stringify({ ...JSON.parse(raw), entries: [...items, rows[2]] });
+  const render = (query) => answer(ledger, query, {}, "pt-BR", today);
+  for (const text of ["Quanto gastei de uber em novembro?", "Gostaria de saber quanto gastei no mês de novembro com uber"]) {
+    const query = replyStyle(text, contextual(text, ledger, undefined, today));
+    const reply = render(query);
+    assert.equal(reply.summary.replaceAll("\u00a0", " "), "Você gastou R$ 372,78");
+    assert.deepEqual(reply.lines, []);
+    const details = "Mostre os detalhes";
+    assert.equal(render(replyStyle(details, contextual(details, ledger, query, today), query)).lines.length, 17);
+    const next = "E em outubro?";
+    const other = render(replyStyle(next, contextual(next, ledger, query, today), query));
+    assert.equal(other.summary.replaceAll("\u00a0", " "), "Você gastou R$ 10,00");
+    assert.deepEqual(other.lines, []);
+  }
+});
+test("Pedidos explícitos de lista mantêm os itens, inclusive com consulta interpretada pelo Groq", () => {
+  const query = { ...ask("Quanto gastei com Uber em novembro?"), category: "", search: "Uber" };
+  assert.equal(output(replyStyle("Quanto gastei? Liste as corridas", query)).lines.length, 1);
+  assert.deepEqual(output(replyStyle("Quanto gastei?", query)).lines, []);
+  assert.equal(output(replyStyle("Quais foram minhas despesas?", query)).lines.length, 1);
 });
