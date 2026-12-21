@@ -1,0 +1,14 @@
+.ax-review {max-height:355px;overflow:auto;overscroll-behavior:contain}
+.ax-review > div {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(130px,24%);gap:12px;align-items:center;padding:10px 6px;border-block-end:1px solid var(--border);font-size:13px}
+.ax-review label {display:flex;gap:10px;align-items:center;overflow-wrap:anywhere}
+.ax-review input {accent-color:var(--mint)}
+.ax-budget-row {padding-block:12px;border-top:1px solid var(--border)}
+.ax-budget-row > div {min-width:min(100%,210px)}
+.ax-budget-row progress {flex:1;min-width:95px}
+.ax-budget-row:has(.neg) progress {accent-color:#df707d}
+@media(max-width:650px){
+ .ax-review > div {grid-template-columns:minmax(0,1fr) auto}
+ .ax-review select {grid-column:1/-1;width:100%}
+ .ax-budget-row > div {width:100%}
+ .ax-budget-row progress {min-width:100%}
+}

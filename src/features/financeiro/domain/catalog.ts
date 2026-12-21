@@ -6,7 +6,12 @@ export const defaults = {
   expense: ["Moradia", "Transporte", "Alimentação", "Saúde", "Lazer", "Outros"],
 };
 export type Group = keyof typeof defaults;
-export type Catalog = typeof defaults & { openings?: Opening[]; cards?: Card[]; purchases?: Purchase[]; budgets?: { category: string; cents: number }[] };
+export type Catalog = typeof defaults & {
+  openings?: Opening[];
+  cards?: Card[];
+  purchases?: Purchase[];
+  budgets?: { category: string; cents: number; month?: string }[];
+};
 export function field(e: Entry, g: Group) {
   return g === "account" ? e.account : (e.cents > 0 ? "income" : "expense") === g ? e.category : undefined;
 }

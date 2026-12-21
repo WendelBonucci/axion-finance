@@ -30,6 +30,7 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
           if (!cents || !get("title") || !(category ?? get("category"))) return setError("Preencha os campos e informe um valor entre 0,01 e 999.999.999,99.");
           save({
             id: entry.id || crypto.randomUUID(),
+            ...(entry.bankRef ? { bankRef: entry.bankRef } : {}),
             title: get("title"),
             category: category ?? get("category"),
             account: get("account") || undefined,

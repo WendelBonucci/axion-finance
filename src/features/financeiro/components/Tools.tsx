@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { Catalog } from "@/features/financeiro/domain/catalog";
-import { extract } from "@/features/financeiro/domain/import";
 import { type Entry, parseMoney, period, totals } from "@/features/financeiro/domain/ledger";
+import Budget from "./Budget";
+import StatementImport from "./StatementImport";
 
 export type Plan = { all: Entry[]; catalog: Catalog; write: (next: Entry[], catalog: Catalog) => void; format: (cents: number) => string };
 export function Outlook({ all, catalog, format, month }: Omit<Plan, "write"> & { month: number }) {
@@ -30,9 +31,6 @@ export function Outlook({ all, catalog, format, month }: Omit<Plan, "write"> & {
 
 export function Tools({ all, catalog, write, format, month }: Plan & { month: number }) {
   const [message, tell] = useState("");
-  const [batch, set] = useState<Entry[]>([]);
-  const [skip, exclude] = useState<string[]>([]);
-  const budgets = catalog.budgets ?? [];
   const today = new Date().toLocaleDateString("sv-SE");
   function record(entries: Entry[], lists = catalog) {
     try {
@@ -93,134 +91,8 @@ export function Tools({ all, catalog, write, format, month }: Plan & { month: nu
           </button>
         </form>
       </details>
-      <details>
-        <summary>Limites mensais por categoria · todas as contas</summary>
-        <form
-          className="ax-fields"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            const category = String(data.get("category"));
-            const cents = parseMoney(String(data.get("amount")));
-            if (!cents) return tell("Informe um limite positivo.");
-            record(all, { ...catalog, budgets: [...budgets.filter((b) => b.category !== category), { category, cents }] });
-          }}
-        >
-          <label>
-            Categoria
-            <select name="category" required>
-              {catalog.expense
-                .filter((a) => a !== "Transferência")
-                .map((a) => (
-                  <option key={a}>{a}</option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Limite (R$)
-            <input required name="amount" inputMode="decimal" />
-          </label>
-          <button className="new" type="submit">
-            Definir limite
-          </button>
-        </form>
-        {budgets.map((b) => {
-          const spent =
-            0 -
-            all
-              .filter((e) => !e.transfer && (!e.due || e.settled) && e.cents < 0 && e.category === b.category && e.date.startsWith(period(month)))
-              .reduce((n, e) => n + e.cents, 0);
-          return (
-            <div key={b.category} className="ax-line">
-              <span className={spent > b.cents ? "neg" : ""}>
-                {period(month)} · {b.category} · {format(spent)} / {format(b.cents)}
-              </span>
-              <progress max={b.cents} value={spent} />
-              <button type="button" onClick={() => record(all, { ...catalog, budgets: budgets.filter((v) => v !== b) })}>
-                Remover
-              </button>
-            </div>
-          );
-        })}
-      </details>
-      <details>
-        <summary>Importar extrato OFX ou CSV</summary>
-        <small>CSV em UTF-8 com colunas Data;Descrição;Valor. Use valores negativos para saídas. Possíveis duplicatas começam desmarcadas.</small>
-        <form
-          className="ax-fields"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            set([]);
-            tell("");
-            const data = new FormData(e.currentTarget);
-            const file = data.get("file") as File;
-            try {
-              if (file.size > 2000000) throw Error("Limite de 2 MB.");
-              const rows = extract(await file.text(), String(data.get("bank")));
-              const signature = (r: Entry) => JSON.stringify([r.date, r.title, r.account, r.cents]);
-              const seen = new Set(all.map(signature));
-              exclude(
-                rows
-                  .filter((r) => {
-                    const key = signature(r);
-                    if (seen.has(key)) return true;
-                    seen.add(key);
-                    return false;
-                  })
-                  .map((r) => r.id),
-              );
-              set(rows);
-            } catch (err) {
-              tell(err instanceof Error ? err.message : "Arquivo inválido.");
-            }
-          }}
-        >
-          <label>
-            Conta
-            <select required name="bank">
-              {catalog.account.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Arquivo
-            <input type="file" required name="file" accept=".csv,.ofx" />
-          </label>
-          <button type="submit">Conferir extrato</button>
-        </form>
-        {!!batch.length && (
-          <>
-            <div className="ax-scroll">
-              {batch.map((r) => (
-                <label key={r.id} className="ax-line">
-                  <input
-                    type="checkbox"
-                    checked={!skip.includes(r.id)}
-                    onChange={(e) => exclude(e.target.checked ? skip.filter((id) => id !== r.id) : [...skip, r.id])}
-                  />
-                  {r.account} · {r.date} · {r.title} · {format(r.cents)}
-                </label>
-              ))}
-            </div>
-            <div className="ax-line">
-              <button
-                className="new"
-                type="button"
-                disabled={skip.length === batch.length}
-                onClick={() => {
-                  if (record([...batch.filter((r) => !skip.includes(r.id)), ...all])) set([]);
-                }}
-              >
-                Importar {batch.length - skip.length}
-              </button>
-              <button type="button" onClick={() => set([])}>
-                Cancelar
-              </button>
-            </div>
-          </>
-        )}
-      </details>
+      <Budget key={month} all={all} catalog={catalog} format={format} month={month} save={(budgets) => record(all, { ...catalog, budgets })} />
+      <StatementImport all={all} catalog={catalog} format={format} save={(items) => record([...items, ...all])} />
       <output>{message}</output>
     </section>
   );

@@ -62,7 +62,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(ofx|csv|importar|importacao|import|extratos? bancarios?|importacao de extrato|importar extrato)\b/,
-    "Financeiro → Importar extrato. Escolha a conta e confira o OFX ou CSV com Data, Descrição e Valor. Saídas são negativas e possíveis duplicatas vêm desmarcadas. Confirme só as linhas desejadas.",
+    "Financeiro → Importar extrato. Escolha a conta e confira o OFX ou CSV com Data, Descrição e Valor. Saídas são negativas e possíveis duplicatas vêm desmarcadas. Ajuste as categorias e confirme só as linhas desejadas.",
     "Finance → Import statement. Choose the account and review OFX or CSV rows. Expenses are negative and potential duplicates start unchecked.",
     "Finanzas → Importar extracto. Revisa el OFX o CSV. Los gastos son negativos y los duplicados posibles se desmarcan.",
   ],
@@ -74,7 +74,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(orcamento\w*|limite\w* (de gastos|por categoria)|budget\w*|presupuesto)\b/,
-    "Em Financeiro → Limites mensais por categoria, selecione a categoria e o limite. O acompanhamento usa despesas realizadas de todas as contas. Se necessário, revele os valores pelo ícone de olho.",
+    "Em Financeiro → Orçamento mensal por categoria, escolha o mês, a categoria, o limite e se vale só para o mês ou se é recorrente. O acompanhamento usa despesas realizadas de todas as contas. Se necessário, revele os valores pelo ícone de olho.",
     "In Finance, open monthly category limits and set an amount. Posted expenses across accounts count toward it.",
     "En Finanzas define límites mensuales por categoría. Se suman los gastos realizados de todas las cuentas.",
   ],

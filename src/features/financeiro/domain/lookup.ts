@@ -10,7 +10,7 @@ export type Lookup = {
   kind: "all" | "income" | "expense" | "payable" | "receivable" | "balance" | "transfer";
   largest: boolean;
 };
-const normalize = (s: string) =>
+export const normalize = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -136,8 +136,18 @@ export function lookup(raw: string, query: Lookup, language: string) {
         " " +
         money(kind === "all" || kind === "transfer" ? net : Math.abs(net)),
     );
+    if (language === "pt-BR" && kind !== "all" && kind !== "transfer") {
+      const verb = { expense: "Você gastou", income: "Você recebeu", payable: "Você tem a pagar", receivable: "Você tem a receber" }[kind];
+      const noun = pending ? "conta" : "movimentação";
+      const plural = pending ? "contas" : "movimentações";
+      summary.splice(0, summary.length, `${verb} ${money(Math.abs(net))} em ${rows.length} ${rows.length === 1 ? noun : plural}.`, header);
+    }
   } else summary.push(t("Não encontrei registros com esses filtros.", "No matching records.", "No encontré registros con esos filtros."));
   if (kind === "all" && to && !search && !category) summary.push(closing());
+  if (language === "pt-BR" && largest && rows.length) {
+    const first = rows[0];
+    summary.unshift(`O maior valor foi ${money(Math.abs(first.cents))} em “${first.title}”, no dia ${display(date(first))}.`);
+  }
   const lines = rows.map((e) =>
     [from === to && from ? "" : display(date(e)), e.title, (e.cents > 0 ? "+" : "") + money(e.cents), e.category, e.account].filter(Boolean).join(" · "),
   );

@@ -1,4 +1,5 @@
 export type Entry = {
+  bankRef?: string;
   transfer?: string;
   card?: string;
   due?: string;

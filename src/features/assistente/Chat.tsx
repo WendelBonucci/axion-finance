@@ -4,24 +4,28 @@ import type { User } from "firebase/auth";
 import { Paperclip, Send, X } from "lucide-react";
 import { type FormEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 import { insights } from "@/features/financeiro/domain/insights";
-import { type Lookup, lookup, simpleLookup } from "@/features/financeiro/domain/lookup";
+import { simpleLookup } from "@/features/financeiro/domain/lookup";
 import type { Draft, Proposal } from "@/features/financeiro/domain/proposals";
 import { useLanguage } from "@/i18n/language";
 import { apiFetch } from "@/lib/firebase/client";
+import { useStore } from "@/providers/store";
+import { answer } from "./answers";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
+import { contextual, type Question } from "./context";
 import { SteveReply, useAssistant } from "./Steve";
 import { guide } from "./steveGuide";
 
-const LedgerReply = memo(function LedgerReply({ raw, query, language }: { raw: string; query: Lookup; language: string }) {
+const LedgerReply = memo(function LedgerReply({ raw, query, language }: { raw: string; query: Question; language: string }) {
+  const store = useStore();
   const [limit, expand] = useState(5);
   const result = useMemo(() => {
     try {
-      return lookup(raw, query, language);
+      return answer(raw, query, store, language);
     } catch {
       return null;
     }
-  }, [raw, query, language]);
+  }, [raw, query, store, language]);
   if (!result)
     return (
       <span>
@@ -49,7 +53,7 @@ const LedgerReply = memo(function LedgerReply({ raw, query, language }: { raw: s
   );
 });
 
-type Message = { query?: Lookup; local?: boolean; id: string; role: "user" | "assistant"; content: string };
+type Message = { query?: Question; local?: boolean; id: string; role: "user" | "assistant"; content: string };
 
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
   const { t: tr, language } = useLanguage();
@@ -128,14 +132,18 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
     show(null);
     const message: Message = { id: crypto.randomUUID(), role: "user", content: draft.trim() };
     const next = [...messages.slice(-38), message];
-    function localReply(content: string, query?: Lookup) {
+    function localReply(content: string, query?: Question) {
       const id = crypto.randomUUID();
       animate(id);
       setMessages([...next.slice(0, -1), { ...message, local: true }, { id, role: "assistant", content, query, local: true }]);
     }
-    const followUp = report && /^e (?:no dia |em |dia )?(.+)$/i.exec(question);
-    const period = followUp ? simpleLookup(`extrato ${followUp[1]}`) : null;
-    const direct = period && report ? { ...report, from: period.from, to: period.to } : simpleLookup(request);
+    let direct: Question | null = simpleLookup(request);
+    try {
+      if (language === "pt-BR" && !direct) direct = contextual(request, raw, report);
+    } catch {
+      setDraft("");
+      return localReply(tr("Tente novamente mais tarde."));
+    }
     if (direct) {
       setDraft("");
       return localReply("", direct);
@@ -144,7 +152,11 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       /\d|\b(ontem|hoje|anteontem|maiores|menores|semana|passado|gastos com|minhas?|meus?|gastei|recebi|paguei|quanto|yesterday|today|ayer|hoy|spent|gasté)\b/i.test(
         request,
       ) && !/^(como (usar|configurar)|onde (fica|encontro))/i.test(request);
-    const local = personal && !/^(como |onde |qual (é )?(o )?seu nome)/i.test(request) ? null : guide(request, language, false, name, mascot);
+    const local =
+      (personal || /^(e |como (anda|est[aá])|quanto|qual|quando|compare|quais|tem |tenho )/.test(question)) &&
+      !/^(como |onde |qual (é )?(o )?seu nome)/i.test(request)
+        ? null
+        : guide(request, language, false, name, mascot);
     setDraft("");
     if (local) return localReply(local);
     if (retryAfter.current > Date.now() || !navigator.onLine) {
@@ -170,7 +182,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
         signal: AbortSignal.timeout(24000),
       });
       if (!response.ok) throw new Error(String(response.status));
-      const { reply, proposals, query }: { reply: string; proposals: Proposal[]; query?: Lookup | null } = await response.json();
+      const { reply, proposals, query }: { reply: string; proposals: Proposal[]; query?: Question | null } = await response.json();
       if (query) return localReply("", query);
       if (!reply.trim() && !proposals.length) throw Error();
       review(proposals.map((d) => ({ ...d, id: crypto.randomUUID() })));
