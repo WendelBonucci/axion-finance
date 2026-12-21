@@ -3,6 +3,7 @@ import { CalendarDays, ChartLine, ChartNoAxesColumn, Eye, EyeOff, Scale, Trendin
 import { useState } from "react";
 import Landscape from "@/components/layout/Landscape";
 import PeriodFilter from "@/components/ui/PeriodFilter";
+import { Greeting } from "@/features/configuracoes/useProfile";
 import { AccountSelect } from "@/features/financeiro/components/Bank";
 import { Editor, Entries } from "@/features/financeiro/components/Entries";
 import Manager from "@/features/financeiro/components/Manager";
@@ -51,6 +52,7 @@ export default function FinancialOverview({ finance = false }: { finance?: boole
           <CalendarDays />
           {today.toLocaleDateString(locale, { dateStyle: "full" })}
         </small>
+        {!finance && <Greeting />}
         <h1>{finance ? tr("Gestão financeira") : tr("Visão geral")}</h1>
         <p>
           {finance

@@ -1,11 +1,12 @@
 "use client";
 import { Database, ImageIcon, Mail, Palette, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { mascots, useAssistant } from "@/features/assistente/Steve";
 import { DestinationForm } from "@/features/notificacoes/Email";
-
 import { useLanguage } from "@/i18n/language";
 import Backup from "./Backup";
+import { Alerts, BotCard, IdentityCards } from "./ProfileCards";
+import { type Profile, schema } from "./profile";
+import { useProfile } from "./useProfile";
 import "./preferences.css";
 
 function wallpaper(value: string) {
@@ -17,8 +18,36 @@ function wallpaper(value: string) {
 }
 export default function Preferences() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { profile, update, temporary } = useAssistant();
-  const [font, setFont] = useState("0");
+  const { profile, save } = useProfile();
+  const [draft, setDraft] = useState<Profile | null>(null);
+  const [page, show] = useState(0);
+  const [message, report] = useState("");
+  const [busy, lock] = useState(false);
+  const p = draft ?? profile;
+  function edit(change: Partial<Profile>) {
+    setDraft((old) => ({ ...(old ?? profile), ...change }));
+    report("");
+  }
+  async function commit() {
+    if (!draft || busy) return;
+    const check = schema.safeParse(draft);
+    if (!check.success) {
+      show(0);
+      report("Confira o perfil e preencha o foco personalizado.");
+      return;
+    }
+    lock(true);
+    try {
+      if (!(await save(check.data))) throw Error();
+      setDraft(null);
+      report("Preferências salvas.");
+    } catch {
+      report("Não foi possível salvar. Tente novamente.");
+    } finally {
+      lock(false);
+    }
+  }
+  const [font, setFont] = useState("4");
   const [dark, theme] = useState(true);
   const [imageError, fail] = useState(false);
   const { language, select, t } = useLanguage();
@@ -29,9 +58,13 @@ export default function Preferences() {
       fail(true);
     }
     function open() {
-      setFont(document.documentElement.dataset.font || "0");
+      setFont(document.documentElement.dataset.font || "4");
       theme(document.documentElement.classList.contains("dark"));
+      setDraft(null);
+      report("");
+      show(0);
       dialog.current?.showModal();
+      dialog.current?.scrollTo(0, 0);
     }
     window.addEventListener("ax-settings", open);
     return () => window.removeEventListener("ax-settings", open);
@@ -68,7 +101,18 @@ export default function Preferences() {
         </button>
       </div>
       <p>{t("O Axion-finance é um sistema de gestão financeira e tarefas pessoais para ajudar você a controlar seus gastos e organizar a rotina.")}</p>
-      <div className="ax-prefs-grid">
+      <div className="ax-tabs">
+        {["Perfil e IA", "Aparência", "E-mails", "Dados"].map((label, index) => (
+          <button key={label} type="button" aria-pressed={page === index} onClick={() => show(index)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="ax-prefs-grid" hidden={page !== 0}>
+        <IdentityCards p={p} edit={edit} />
+        <BotCard p={p} edit={edit} />
+      </div>
+      <div className="ax-prefs-grid" hidden={page !== 1}>
         <section>
           <h3>
             <Palette />
@@ -143,33 +187,13 @@ export default function Preferences() {
           </button>
           {imageError && <small>{t("Use JPG, PNG ou WebP de até 12 MB.")}</small>}
         </section>
-        <section className="ax-assistant">
+      </div>
+      <div className="ax-prefs-grid" hidden={page !== 2}>
+        <section>
           <h3>
-            <span aria-hidden="true">{profile.mascot}</span>
-            {t("Assistente de IA")}
+            <Mail /> Eventos por e-mail
           </h3>
-          <label>
-            {t("Nome do chat")}
-            <input
-              maxLength={24}
-              value={profile.name}
-              placeholder="Steve"
-              autoComplete="off"
-              onChange={(e) => update({ ...profile, name: e.target.value })}
-              onBlur={() => update({ ...profile, name: profile.name.trim() || "Steve" })}
-            />
-          </label>
-          <fieldset>
-            <legend>{t("Mascote")}</legend>
-            <div>
-              {mascots.map((m) => (
-                <button key={m} type="button" aria-pressed={m === profile.mascot} onClick={() => update({ ...profile, mascot: m })}>
-                  {m}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          {temporary && <small role="alert">{t("Preferência temporária. O armazenamento está bloqueado.")}</small>}
+          <Alerts p={p} edit={edit} />
         </section>
         <section>
           <h3>
@@ -178,14 +202,38 @@ export default function Preferences() {
           </h3>
           <DestinationForm />
         </section>
-        <section>
+      </div>
+      <div className="ax-prefs-grid" hidden={page !== 3}>
+        <section style={{ gridColumn: "1/-1" }}>
           <h3>
             <Database />
             {t("Dados pessoais")}
           </h3>
-          <Backup />
+          {page === 3 && (draft ? <p>Salve ou descarte as alterações antes de usar o backup.</p> : <Backup />)}
         </section>
       </div>
+      {(draft || message) && (
+        <div className="ax-save">
+          <output>{message}</output>
+          {draft && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setDraft(null);
+                  report("");
+                }}
+              >
+                Descartar
+              </button>
+              <button className="new" type="button" disabled={busy} onClick={commit}>
+                {busy ? "Salvando…" : "Salvar preferências"}
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </dialog>
   );
 }

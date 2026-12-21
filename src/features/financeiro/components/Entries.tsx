@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import CalendarField from "@/components/ui/CalendarField";
 import ConfirmAction from "@/components/ui/ConfirmAction";
+import { convert, currencies, dateLabel } from "@/features/configuracoes/profile";
+import { useProfile } from "@/features/configuracoes/useProfile";
 import type { Catalog } from "@/features/financeiro/domain/catalog";
 import { type Entry, parseMoney } from "@/features/financeiro/domain/ledger";
 import { useLanguage } from "@/i18n/language";
@@ -10,6 +12,8 @@ import { AccountSelect, Bank } from "./Bank";
 export function Editor({ entry, save, close, options }: { entry: Entry; save: (e: Entry, remove?: boolean) => void; close: () => void; options: Catalog }) {
   const { t: tr } = useLanguage();
 
+  const { profile } = useProfile();
+  const [currency, selectCurrency] = useState(entry.foreign?.currency ?? (entry.id ? "BRL" : profile.currency));
   const [income, chooseType] = useState(entry.cents >= 0);
   const categories = income ? options.income : options.expense;
   const [category, selectCategory] = useState<string | null>(entry.category);
@@ -26,9 +30,13 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           const get = (key: string) => String(data.get(key)).trim();
-          const cents = parseMoney(get("amount"));
+          const original = parseMoney(get("amount"));
+          const foreign = currency === "BRL" ? null : { currency, cents: original, rate: get("rate") };
+          const cents = foreign ? convert(original, foreign.rate) : original;
+          if (foreign && !cents) return setError("Confira o valor e a cotação em reais. Use até seis casas decimais.");
           if (!cents || !get("title") || !(category ?? get("category"))) return setError("Preencha os campos e informe um valor entre 0,01 e 999.999.999,99.");
           save({
+            ...(foreign ? { foreign } : {}),
             id: entry.id || crypto.randomUUID(),
             ...(entry.bankRef ? { bankRef: entry.bankRef } : {}),
             title: get("title"),
@@ -72,16 +80,38 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
         </label>
         <div className="entry-grid">
           <label>
-            {tr("Valor (R$)")}
+            {tr("Valor")} ({currency})
             <input
               name="amount"
               inputMode="decimal"
               required
               placeholder="0,00"
-              defaultValue={entry.cents ? (Math.abs(entry.cents) / 100).toFixed(2).replace(".", ",") : ""}
+              defaultValue={entry.cents ? ((entry.foreign?.cents ?? Math.abs(entry.cents)) / 100).toFixed(2).replace(".", ",") : ""}
             />
           </label>
           <CalendarField initial={entry.date} />
+          <label>
+            Moeda
+            <select value={currency} onChange={(e) => selectCurrency(e.target.value)}>
+              {currencies.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          {currency !== "BRL" && (
+            <label>
+              Cotação em R$ por 1 {currency}
+              <input
+                key={currency}
+                required
+                inputMode="decimal"
+                name="rate"
+                maxLength={13}
+                placeholder="Ex.: 5,12"
+                defaultValue={entry.foreign?.currency === currency ? entry.foreign.rate : ""}
+              />
+            </label>
+          )}
           <label htmlFor="entry-bank">
             {tr("Banco ou carteira")}
             <AccountSelect id="entry-bank" value={entry.account} accounts={options.account} />
@@ -137,6 +167,7 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
   );
 }
 export function Entries({ rows, month, format }: { rows: Entry[]; month: number | "todos"; format: (v: number) => string }) {
+  const { profile } = useProfile();
   const { t: tr } = useLanguage();
 
   return (
@@ -158,7 +189,7 @@ export function Entries({ rows, month, format }: { rows: Entry[]; month: number 
             <span>
               {e.title}
               <small>
-                <Bank name={e.account} /> · {e.category} · {e.date.split("-").reverse().join("/")}
+                <Bank name={e.account} /> · {e.category} · {dateLabel(e.date, profile.date)}
               </small>
             </span>
             <b className={e.cents > 0 ? "pos" : "neg"}>{format(e.cents)}</b>

@@ -4,6 +4,7 @@ import { doc, runTransaction } from "firebase/firestore";
 import { type ReactNode, useEffect, useState } from "react";
 import Chat from "@/features/assistente/Chat";
 import { AssistantProvider } from "@/features/assistente/Steve";
+import WeeklyAlerts from "@/features/notificacoes/WeeklyAlerts";
 import { firebaseClient, preview } from "@/lib/firebase/client";
 import { ledgerKey as ledger } from "@/lib/firebase/records";
 import { migrate, type State, saveRecords, watchWorkspace } from "@/lib/firebase/workspace";
@@ -233,6 +234,7 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
         )}
         {children}
       </div>
+      <WeeklyAlerts key={`digest-${user.uid}`} locked={busy || conflict || copying} />
       <Chat key={user.uid} user={user} raw={data.get(ledger) || "[]"} locked={busy || conflict} commit={(value) => persist(new Map([[ledger, value]]))} />
     </Store.Provider>
   );

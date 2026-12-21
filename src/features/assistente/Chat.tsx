@@ -3,6 +3,8 @@
 import type { User } from "firebase/auth";
 import { Paperclip, Send, X } from "lucide-react";
 import { type FormEvent, memo, useEffect, useMemo, useRef, useState } from "react";
+import { focuses } from "@/features/configuracoes/profile";
+import { useProfile } from "@/features/configuracoes/useProfile";
 import { insights } from "@/features/financeiro/domain/insights";
 import { simpleLookup } from "@/features/financeiro/domain/lookup";
 import type { Draft, Proposal } from "@/features/financeiro/domain/proposals";
@@ -13,7 +15,7 @@ import { answer } from "./answers";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
 import { contextual, type Question, replyStyle } from "./context";
-import { SteveReply, useAssistant } from "./Steve";
+import { SteveReply } from "./Steve";
 import { guide } from "./steveGuide";
 
 const LedgerReply = memo(function LedgerReply({ raw, query, language }: { raw: string; query: Question; language: string }) {
@@ -58,7 +60,8 @@ type Message = { query?: Question; local?: boolean; id: string; role: "user" | "
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
   const { t: tr, language } = useLanguage();
 
-  const { profile } = useAssistant();
+  const { profile } = useProfile();
+  const focus = profile.focus === "custom" ? profile.custom : focuses[profile.focus];
   const name = profile.name.trim() || "Steve";
   const mascot = profile.mascot;
   const retryAfter = useRef(0);
@@ -138,7 +141,17 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       setMessages([
         ...next.slice(0, -1),
         { ...message, local: true },
-        { id, role: "assistant", content, query: query ? replyStyle(request, query, report) : undefined, local: true },
+        {
+          id,
+          role: "assistant",
+          content,
+          query: query
+            ? profile.tone === "analytical" && !/s[oó] (o )?(total|valor)|apenas (o )?(total|valor)/i.test(request)
+              ? { ...query, totalOnly: false }
+              : replyStyle(request, query, report)
+            : undefined,
+          local: true,
+        },
       ]);
     }
     let direct: Question | null = simpleLookup(request);
@@ -177,6 +190,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           language,
+          behavior: { tone: profile.tone, focus: profile.focus },
           messages: next
             .filter((m) => !m.local)
             .slice(-3)
@@ -253,12 +267,25 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
             <>
               <div ref={list} role="log" className={s.list}>
                 <p>
-                  {tr("Quer conferir suas contas ou registrar um gasto? Se já pagou, diga quanto, quando e com o que gastou. Você revisa antes de salvar.")}
+                  {profile.focus !== "general" && language === "pt-BR" ? (
+                    <>Foco de hoje · {focus}. Qual o próximo passo?</>
+                  ) : (
+                    tr("Quer conferir suas contas ou registrar um gasto? Se já pagou, diga quanto, quando e com o que gastou. Você revisa antes de salvar.")
+                  )}
                 </p>
                 {messages.map((m) => (
                   <p key={m.id} data-role={m.role}>
                     {m.query ? (
-                      <LedgerReply query={m.query} raw={raw} language={language} />
+                      <>
+                        <LedgerReply query={m.query} raw={raw} language={language} />
+                        {profile.tone === "coach" && language === "pt-BR" && (
+                          <small style={{ display: "block" }}>
+                            {profile.focus === "general"
+                              ? "Que tal definir um próximo passo para hoje?"
+                              : `Qual ação de hoje te aproxima do seu objetivo de ${focus}?`}
+                          </small>
+                        )}
+                      </>
                     ) : m.id === animated && m.id === last ? (
                       <SteveReply text={m.content} />
                     ) : (

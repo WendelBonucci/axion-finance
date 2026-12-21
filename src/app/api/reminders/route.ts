@@ -3,7 +3,7 @@ import { z } from "zod";
 import { canSchedule } from "@/features/agenda/model";
 import type { Entry } from "@/features/financeiro/domain/ledger";
 import { marker, recordId } from "@/lib/firebase/records";
-import { agendaEmail, type EmailContent, reminderEmail, verificationEmail } from "@/server/email/template";
+import { agendaEmail, digestEmail, type EmailContent, reminderEmail, verificationEmail } from "@/server/email/template";
 import { checkApp } from "@/server/security/appCheck";
 
 const attempts = new Map<string, number>();
@@ -68,13 +68,27 @@ export async function POST(request: Request) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${key}`,
           "Idempotency-Key": createHash("sha256")
-            .update(JSON.stringify([uid, requestId, payload]))
+            .update(JSON.stringify(requestId.startsWith("digest:") ? [uid, requestId] : [uid, requestId, payload]))
             .digest("hex"),
         },
         body: payload,
         signal: AbortSignal.timeout(12000),
       });
       return res.ok ? z.uuid().safeParse((await res.json()).id).data : undefined;
+    }
+    if (data.action === "digest") {
+      if (!own && !same(data.proof, proof)) return fail(403);
+      const count = z.number().int().min(0).max(10000000);
+      const parsed = z.object({ week: z.iso.date(), tasks: count, goals: count, movements: count.optional() }).safeParse(data);
+      if (!parsed.success) return fail(400);
+      const { week, tasks, goals, movements } = parsed.data;
+      const monday = new Date(week);
+      if (monday.getUTCDay() !== 1 || +monday > now + 14 * 3600000 || +monday < now - 8 * 86400000 || (!tasks && !goals && movements === undefined))
+        return fail(400);
+      if (attempts.has(uid)) return fail(429);
+      attempts.set(uid, now + 5000);
+      const id = await deliver(digestEmail(lang, tasks, goals, movements), undefined, `digest:${week}`);
+      return id ? success() : fail(502);
     }
     if (data.action === "cancelAgenda") {
       const parts = typeof data.receipt === "string" ? data.receipt.split(".") : [];

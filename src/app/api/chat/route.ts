@@ -1,3 +1,4 @@
+import { behavior, focuses, tones } from "@/features/configuracoes/profile";
 import { askGroq } from "@/server/ai/groq";
 import { checkApp } from "@/server/security/appCheck";
 
@@ -14,10 +15,18 @@ export async function POST(request: Request) {
   const body = await request.text();
   if (body.length > 32000) return fail(413);
   let messages: unknown;
+  let style = "";
   let language = "pt-BR";
   try {
     const input = JSON.parse(body);
     messages = input?.messages;
+    const pref = behavior.parse(input?.behavior ?? {});
+    style =
+      "Estilo de resposta: " +
+      tones[pref.tone] +
+      ". " +
+      (pref.focus === "custom" ? "" : `Foco quando pertinente: ${focuses[pref.focus]}. `) +
+      "Priorize a pergunta explícita. Não faça suposições sobre valores.";
     if (input?.language === "en" || input?.language === "es") language = input.language;
   } catch {
     return fail(400);
@@ -53,6 +62,7 @@ export async function POST(request: Request) {
       await askGroq(
         messages.map(({ role, content }) => ({ role, content })),
         language,
+        style,
       ),
       { headers: { "Cache-Control": "no-store" } },
     );

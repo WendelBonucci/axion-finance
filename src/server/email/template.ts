@@ -80,3 +80,18 @@ export function agendaEmail(lang: Language, title: string, starts: string, zone:
     html: layout(lang, "Axion Finance", subject, body, footer),
   };
 }
+
+export function digestEmail(lang: Language, tasks: number, goals: number, movements?: number): EmailContent {
+  const title = ["Seu resumo semanal", "Your weekly update", "Tu resumen semanal"][lang];
+  const lines = [
+    tasks && `${["Tarefas atrasadas", "Overdue tasks", "Tareas atrasadas"][lang]}: ${tasks}`,
+    goals && `${["Metas entre 90% e 99%", "Goals at 90–99%", "Metas entre 90 % y 99 %"][lang]}: ${goals}`,
+    movements !== undefined && `${["Movimentações da semana anterior", "Transactions last week", "Movimientos de la semana anterior"][lang]}: ${movements}`,
+  ].filter(Boolean);
+  const footer = ["Gerencie os avisos em Configurações → E-mails.", "Manage alerts in Settings → Emails.", "Gestiona avisos en Configuración → Correos."][lang];
+  return {
+    subject: `Axion · ${title}`,
+    text: [title, ...lines, footer].join("\n\n"),
+    html: layout(lang, "Axion Finance", title, lines.map((line) => `<p>${line}</p>`).join(""), footer),
+  };
+}

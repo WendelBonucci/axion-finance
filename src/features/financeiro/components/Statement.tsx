@@ -2,6 +2,8 @@ import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Pencil, Plus
 import { useState } from "react";
 import Pie3D from "@/components/charts/Pie3D";
 import ConfirmAction from "@/components/ui/ConfirmAction";
+import { dateLabel } from "@/features/configuracoes/profile";
+import { useProfile } from "@/features/configuracoes/useProfile";
 import { type Adjustment, dailyBalances, type Entry, type Opening, period } from "@/features/financeiro/domain/ledger";
 import { useLanguage } from "@/i18n/language";
 import { Bank } from "./Bank";
@@ -15,7 +17,7 @@ type Props = {
   save: (e: Entry, remove: boolean) => void;
 };
 const figureLabels = ["Saldo anterior", "Entradas", "Saídas", "Resultado do dia", "Saldo de fechamento"];
-const br = (date: string) => date.split("-").reverse().join("/");
+
 export function Statement({
   entries,
   offsets,
@@ -28,6 +30,8 @@ export function Statement({
   openings,
   restore,
 }: Props & { openings: Opening[]; restore?: (o: Opening) => void; allDates: boolean; locked: boolean }) {
+  const { profile } = useProfile();
+  const br = (date: string) => dateLabel(date, profile.date);
   const { t: tr, language: locale } = useLanguage();
 
   const [from, start] = useState(""),
@@ -218,6 +222,11 @@ export function Statement({
                 <b className={e.cents > 0 ? "pos" : "neg"}>
                   {e.cents > 0 ? "+ " : ""}
                   {format(e.cents)}
+                  {e.foreign && !format(e.cents).includes("•") && (
+                    <small style={{ display: "block" }}>
+                      {e.foreign.currency} {(e.foreign.cents / 100).toFixed(2).replace(".", ",")} × {e.foreign.rate}
+                    </small>
+                  )}
                 </b>
                 <div>
                   <button type="button" aria-label={`Editar ${e.title}`} disabled={!!e.transfer || !!e.card} onClick={() => edit(e)}>

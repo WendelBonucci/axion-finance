@@ -3,6 +3,8 @@ import { Bell, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Circle, Ma
 import { useEffect, useState } from "react";
 import Landscape from "@/components/layout/Landscape";
 import ConfirmAction from "@/components/ui/ConfirmAction";
+import { dateLabel } from "@/features/configuracoes/profile";
+import { Greeting, useProfile } from "@/features/configuracoes/useProfile";
 import { useEmail } from "@/features/notificacoes/Email";
 import { useLanguage } from "@/i18n/language";
 import { preview } from "@/lib/firebase/client";
@@ -10,13 +12,20 @@ import Editor from "./Editor";
 import { alertTime, dayKey, type EventItem, key, monthDays } from "./model";
 import "./agenda.css";
 
-const time = (d: Date) => d.toTimeString().slice(0, 5);
 export default function AgendaScreen() {
   const [ready, mount] = useState(false);
   useEffect(() => mount(true), []);
   return ready ? <Calendar /> : null;
 }
 function Calendar() {
+  const { profile } = useProfile();
+  const time = (d: Date) =>
+    d.toLocaleTimeString(profile.clock === "12h" ? "en-US" : "pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: profile.clock === "12h" ? "h12" : "h23",
+    });
+  const stamp = (d: Date) => `${dateLabel(dayKey(d), profile.date)} · ${time(d)}`;
   const { language, t } = useLanguage();
   const { store, request, saved, busy, feedback, report } = useEmail();
   const [now, tick] = useState(() => new Date());
@@ -40,7 +49,7 @@ function Calendar() {
     return <p role="alert">{t("Erro ao ler a agenda.")}</p>;
   }
   const today = dayKey(now);
-  const days = monthDays(month);
+  const days = monthDays(month, profile.week);
   const groups = new Map<string, EventItem[]>();
   for (const event of events.slice().sort((a, b) => a.starts.localeCompare(b.starts))) {
     const date = dayKey(new Date(event.starts));
@@ -140,6 +149,7 @@ function Calendar() {
           <CalendarDays />
           {fmt(now, { dateStyle: "full" })}
         </small>
+        <Greeting />
         <h1>{t("Agenda")}</h1>
         <p>{t("Organize seus compromissos e receba lembretes por e-mail.")}</p>
       </div>
@@ -242,7 +252,9 @@ function Calendar() {
               )}
               {visible.map(([date, list]) => (
                 <div key={date}>
-                  <h3>{fmt(new Date(`${date}T12:00`), { weekday: "long", day: "numeric", month: "short" })}</h3>
+                  <h3>
+                    {fmt(new Date(`${date}T12:00`), { weekday: "long" })} · {dateLabel(date, profile.date)}
+                  </h3>
                   {list.map((e) => (
                     <article key={e.id} data-done={e.done}>
                       <button
@@ -264,7 +276,7 @@ function Calendar() {
                         {e.alert && alertTime(e.starts, e.alert.minutes) > now.getTime() && (
                           <small>
                             <Mail />
-                            {new Date(alertTime(e.starts, e.alert.minutes)).toLocaleString(language, { dateStyle: "short", timeStyle: "short" })}
+                            {stamp(new Date(alertTime(e.starts, e.alert.minutes)))}
                           </small>
                         )}
                       </div>

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Landscape from "@/components/layout/Landscape";
 import ConfirmAction from "@/components/ui/ConfirmAction";
 import PeriodFilter from "@/components/ui/PeriodFilter";
+import { dateLabel } from "@/features/configuracoes/profile";
+import { useProfile } from "@/features/configuracoes/useProfile";
 import { AccountSelect, Bank } from "@/features/financeiro/components/Bank";
 import type { Catalog } from "@/features/financeiro/domain/catalog";
 import { billStatus, type Entry, parseMoney, period } from "@/features/financeiro/domain/ledger";
@@ -12,7 +14,7 @@ import { useLanguage } from "@/i18n/language";
 import Calendar from "./Calendar";
 import { downloadBills } from "./report";
 import "./bills.css";
-const br = (date: string) => date.split("-").reverse().join("/");
+
 function localDay() {
   const d = new Date();
   return `${period(d.getFullYear() * 12 + d.getMonth())}-${String(d.getDate()).padStart(2, "0")}`;
@@ -31,6 +33,8 @@ type Props = {
   locked: boolean;
 };
 export default function Bills({ batch, entries, allDates, month, change, save, catalog, format, hidden, hide, locked }: Props) {
+  const { profile } = useProfile();
+  const br = (date: string) => dateLabel(date, profile.date);
   const { t: tr, language: locale } = useLanguage();
 
   const [today, setToday] = useState(localDay);
@@ -69,7 +73,7 @@ export default function Bills({ batch, entries, allDates, month, change, save, c
       (!category || category === e.category) &&
       e.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
-  const pending = !income && rows.find((e) => e.id === reminder && !e.settled && e.cents < 0);
+  const pending = profile.alerts.bills && !income && rows.find((e) => e.id === reminder && !e.settled && e.cents < 0);
   function reset() {
     filter("");
     tag("");
@@ -238,7 +242,7 @@ export default function Bills({ batch, entries, allDates, month, change, save, c
               </div>
               <b>{format(Math.abs(e.cents))}</b>
               <div className="bill-actions">
-                {!income && !e.settled && e.cents < 0 && (
+                {profile.alerts.bills && !income && !e.settled && e.cents < 0 && (
                   <button type="button" title={tr("Agendar lembrete")} aria-label={`${tr("Agendar lembrete")} · ${e.title}`} onClick={() => remind(e.id)}>
                     <Bell />
                   </button>

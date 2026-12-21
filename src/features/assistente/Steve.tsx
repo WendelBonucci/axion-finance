@@ -1,20 +1,15 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { mascots } from "../configuracoes/profile";
 import s from "./Chat.module.css";
 
-export const mascots = ["🦉", "🐴", "🦄", "🦊", "🐼", "🐱", "🐶", "🐧"];
-const initial = { name: "Steve", mascot: mascots[0] };
-type Profile = typeof initial;
-const Identity = createContext<{ profile: Profile; update: (next: Profile) => void; temporary: boolean }>({
-  profile: initial,
-  update: () => {},
-  temporary: false,
-});
+const initial: { name: string; mascot: string } = { name: "Steve", mascot: mascots[0] };
+const Identity = createContext({ profile: initial });
 export const useAssistant = () => useContext(Identity);
 
 export function AssistantProvider({ uid, children }: { uid: string; children: ReactNode }) {
   const key = `ax-chat:${uid}`;
-  const [temporary, warn] = useState(false);
-  const [profile, set] = useState(() => {
+
+  const [profile] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || "null");
       return {
@@ -25,16 +20,7 @@ export function AssistantProvider({ uid, children }: { uid: string; children: Re
       return initial;
     }
   });
-  function update(next: Profile) {
-    set(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      warn(false);
-    } catch {
-      warn(true);
-    }
-  }
-  return <Identity.Provider value={{ profile, update, temporary }}>{children}</Identity.Provider>;
+  return <Identity.Provider value={{ profile }}>{children}</Identity.Provider>;
 }
 
 export function SteveReply({ text }: { text: string }) {

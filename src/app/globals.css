@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @custom-variant dark (&:is(.dark *));
-:root {--ax-font:var(--font-poppins)}
+:root {--ax-font:var(--face-4)}
+html[data-font="0"] {--ax-font:var(--font-poppins)}
 html[data-font="1"] {--ax-font:var(--face-1)}
 html[data-font="2"] {--ax-font:var(--face-2)}
 html[data-font="3"] {--ax-font:var(--face-3)}

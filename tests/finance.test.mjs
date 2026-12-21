@@ -114,3 +114,38 @@ test("Pedidos explícitos de lista mantêm os itens, inclusive com consulta inte
   assert.deepEqual(output(replyStyle("Quanto gastei?", query)).lines, []);
   assert.equal(output(replyStyle("Quais foram minhas despesas?", query)).lines.length, 1);
 });
+
+test("Avisos semanais agrupam apenas tipos escolhidos e não repetem a mesma semana", async () => {
+  const resolver = registerHooks({
+    resolve(path, ctx, next) {
+      return next(path.startsWith(".") && !path.endsWith(".ts") ? `${path}.ts` : path, ctx);
+    },
+  });
+  const { digest } = await import("../src/features/notificacoes/digest.ts");
+  resolver.deregister();
+  const now = new Date(2026, 11, 20, 12);
+  const rows = new Map([
+    [
+      "ax-goals",
+      [
+        { initial: 90, target: 100, moves: [] },
+        { initial: 100, target: 100, moves: [] },
+      ],
+    ],
+    [
+      `vt-board-${2026 * 12 + 11}`,
+      [
+        { day: 19, status: 0, items: [] },
+        { day: 19, status: 2, items: [] },
+        { day: 21, status: 0, items: [] },
+      ],
+    ],
+    ["valtrenza-ledger-v1", [{ date: "2026-12-07" }, { date: "2026-12-14" }, { date: "2026-12-09", transfer: "x" }, { date: "2026-12-10", due: "2026-12-10" }]],
+  ]);
+  const store = { keys: () => [...rows.keys()], getItem: (k) => JSON.stringify(rows.get(k)) ?? null };
+  const flags = { goals: true, tasks: true, weekly: true, bills: true };
+  assert.deepEqual(digest(store, flags, now), { week: "2026-12-14", goals: 1, tasks: 1, movements: 1 });
+  assert.equal(digest(store, { ...flags, weekly: false, goals: false, tasks: false }, now), null);
+  rows.set("ax-last-digest", "2026-12-14");
+  assert.equal(digest(store, flags, now), null);
+});
