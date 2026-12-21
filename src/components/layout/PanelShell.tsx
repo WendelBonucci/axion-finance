@@ -15,8 +15,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
-import Preferences from "@/features/configuracoes/Preferences";
+import { type ReactNode, useEffect, useState } from "react";
+import { loadWallpaper } from "@/features/configuracoes/wallpaper";
+import "@/features/configuracoes/preferences.css";
 import Welcome from "@/features/configuracoes/Welcome";
 import { useLanguage } from "@/i18n/language";
 import { preview } from "@/lib/firebase/client";
@@ -36,6 +37,7 @@ const links = [
 export default function PanelShell({ children }: { children: ReactNode }) {
   const { t: tr } = useLanguage();
   const [menu, toggle] = useState(false);
+  useEffect(loadWallpaper, []);
   const route = usePathname();
   const current = links.find(([href]) => href === route);
   return (
@@ -54,23 +56,22 @@ export default function PanelShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <button className="ax-settings" type="button" onClick={() => window.dispatchEvent(new CustomEvent("ax-settings"))}>
+        <Link className="ax-settings" href="/configuracoes" aria-current={route === "/configuracoes" ? "page" : undefined} onClick={() => toggle(false)}>
           <Settings />
-          {tr("Configurações")}
-        </button>
+          <span>{tr("Configurações")}</span>
+        </Link>
         <button type="button" className="exit" onClick={logout}>
           <LogOut />
           {preview ? tr("Sair da prévia") : tr("Sair da conta")}
         </button>
       </aside>
-      <Preferences />
       {!preview && <Welcome />}
       <div className="workspace">
         <header>
           <button type="button" aria-label="Alternar menu" onClick={() => toggle(!menu)}>
             <PanelLeft />
           </button>
-          {current ? tr(current[1]) : "Axion"}
+          {route === "/configuracoes" ? tr("Configurações") : current ? tr(current[1]) : "Axion"}
           {route === "/cambio" ? <small>USD · EUR · BRL</small> : preview ? <small>Dados locais · sem sincronização</small> : null}
         </header>
         <main key={route}>{children}</main>

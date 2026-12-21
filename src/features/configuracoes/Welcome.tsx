@@ -1,6 +1,7 @@
 "use client";
 
 import { SlidersHorizontal, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { takeWelcome } from "@/features/auth/firstAccess";
 import { useLanguage } from "@/i18n/language";
@@ -8,6 +9,7 @@ import { firebaseClient } from "@/lib/firebase/client";
 import "./welcome.css";
 
 export default function Welcome() {
+  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const { t } = useLanguage();
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function Welcome() {
   }
   function configure() {
     close();
-    window.dispatchEvent(new CustomEvent("ax-settings"));
+    router.push("/configuracoes");
   }
   return (
     <dialog className="vt-editor ax-dialog ax-welcome" ref={dialog} aria-labelledby="ax-welcome-title" aria-describedby="ax-welcome-text">

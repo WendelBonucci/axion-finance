@@ -1,23 +1,17 @@
 "use client";
-import { Database, ImageIcon, Mail, Palette, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Database, ImageIcon, Mail, Palette, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import Landscape from "@/components/layout/Landscape";
 import { DestinationForm } from "@/features/notificacoes/Email";
 import { useLanguage } from "@/i18n/language";
 import Backup from "./Backup";
 import { Alerts, BotCard, IdentityCards } from "./ProfileCards";
 import { type Profile, schema } from "./profile";
 import { useProfile } from "./useProfile";
-import "./preferences.css";
+import { wallpaper } from "./wallpaper";
 
-function wallpaper(value: string) {
-  const el = document.documentElement;
-  if (value && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value)) return;
-  if (value.startsWith("data:image/jpeg;base64,")) el.style.setProperty("--ax-wall", `url("${value}")`);
-  else el.style.removeProperty("--ax-wall");
-  el.classList.toggle("has-wall", !!value);
-}
 export default function Preferences() {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [ready, mount] = useState(false);
   const { profile, save } = useProfile();
   const [draft, setDraft] = useState<Profile | null>(null);
   const [page, show] = useState(0);
@@ -52,22 +46,9 @@ export default function Preferences() {
   const [imageError, fail] = useState(false);
   const { language, select, t } = useLanguage();
   useEffect(() => {
-    try {
-      wallpaper(localStorage.getItem("ax-wall") || "");
-    } catch {
-      fail(true);
-    }
-    function open() {
-      setFont(document.documentElement.dataset.font || "4");
-      theme(document.documentElement.classList.contains("dark"));
-      setDraft(null);
-      report("");
-      show(0);
-      dialog.current?.showModal();
-      dialog.current?.scrollTo(0, 0);
-    }
-    window.addEventListener("ax-settings", open);
-    return () => window.removeEventListener("ax-settings", open);
+    setFont(document.documentElement.dataset.font || "4");
+    theme(document.documentElement.classList.contains("dark"));
+    mount(true);
   }, []);
   async function image(file?: File) {
     try {
@@ -93,21 +74,27 @@ export default function Preferences() {
     }
   }
   return (
-    <dialog className="vt-editor ax-dialog ax-settings-panel" ref={dialog} aria-label={t("Configurações")}>
-      <div className="vd-between">
-        <h2>{t("Configurações")}</h2>
-        <button type="button" aria-label={t("Fechar")} onClick={() => dialog.current?.close()}>
-          <X />
-        </button>
+    <div className="ax-settings-page">
+      <div className="banner">
+        <Landscape />
+        <h1>{t("Configurações")}</h1>
+        <p>{t("O Axion-finance é um sistema de gestão financeira e tarefas pessoais para ajudar você a controlar seus gastos e organizar a rotina.")}</p>
       </div>
-      <p>{t("O Axion-finance é um sistema de gestão financeira e tarefas pessoais para ajudar você a controlar seus gastos e organizar a rotina.")}</p>
-      <div className="ax-tabs">
-        {["Perfil e IA", "Aparência", "E-mails", "Dados"].map((label, index) => (
+      <fieldset className="ax-tabs" aria-label={t("Configurações")}>
+        {(
+          [
+            ["Perfil e IA", UserRound],
+            ["Aparência", Palette],
+            ["E-mails", Mail],
+            ["Dados", Database],
+          ] as const
+        ).map(([label, Icon], index) => (
           <button key={label} type="button" aria-pressed={page === index} onClick={() => show(index)}>
-            {label}
+            <Icon aria-hidden="true" />
+            {t(label)}
           </button>
         ))}
-      </div>
+      </fieldset>
       <div className="ax-prefs-grid" hidden={page !== 0}>
         <IdentityCards p={p} edit={edit} />
         <BotCard p={p} edit={edit} />
@@ -200,7 +187,7 @@ export default function Preferences() {
             <Mail />
             {t("Notificações")}
           </h3>
-          <DestinationForm />
+          {ready && <DestinationForm />}
         </section>
       </div>
       <div className="ax-prefs-grid" hidden={page !== 3}>
@@ -234,6 +221,6 @@ export default function Preferences() {
           )}
         </div>
       )}
-    </dialog>
+    </div>
   );
 }

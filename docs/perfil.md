@@ -1,6 +1,6 @@
 # Personalização do Axion Finance
 
-## Modal
+## Página de Configurações (/configuracoes)
 
 | Área | Conteúdo | Como salvar |
 | --- | --- | --- |
@@ -9,7 +9,7 @@
 | E-mails | Tipos de alerta e endereço de destino verificado | Salvar preferências para alertas. Salvar e-mail para o endereço. |
 | Dados | Exportação, restauração seletiva e migração existente | Confirmação antes da restauração |
 
-No celular os cards ficam empilhados. As escolhas do perfil permanecem em rascunho ao trocar de aba. Fechar sem salvar descarta o rascunho. A aparência continua local. A fonte padrão é Montserrat e a seleção anterior é respeitada.
+No celular os cards ficam empilhados. As escolhas do perfil permanecem em rascunho ao trocar de aba. Sair da página sem salvar descarta o rascunho. A aparência continua local. A fonte padrão é Montserrat e a seleção anterior é respeitada.
 
 ## Modelo e backup
 
