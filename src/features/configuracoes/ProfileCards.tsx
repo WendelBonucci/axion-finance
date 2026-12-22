@@ -125,7 +125,7 @@ export function BotCard({ p, edit }: Props) {
       <h3>{p.mascot} Assistente de IA</h3>
       <label>
         Nome do chat
-        <input maxLength={24} value={p.name} placeholder="Steve" onChange={(e) => edit({ name: e.target.value })} />
+        <input maxLength={24} value={p.name} placeholder="Escolha um nome" onChange={(e) => edit({ name: e.target.value })} />
       </label>
       <fieldset>
         <legend>Mascote do chat</legend>

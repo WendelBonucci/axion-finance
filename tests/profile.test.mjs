@@ -52,3 +52,46 @@ test("Segunda-feira como início preserva todos os dias e datas civis", () => {
   assert.equal(dateLabel("2026-11-09", "DD/MM/AAAA"), "09/11/2026");
   assert.equal(dateLabel("2026-11-09", "MM/DD/AAAA"), "11/09/2026");
 });
+
+import { applyAppearance, preferenceKey } from "../src/features/configuracoes/wallpaper.ts";
+
+test("Uma conta nova não herda identidade personalizada", () => {
+  const p = schema.parse({ avatar: "" });
+  for (const field of ["name", "mascot", "photo", "displayName", "avatar"]) assert.equal(p[field], "");
+  assert.equal(schema.parse({ name: "Steve", mascot: "🦉" }).name, "Steve");
+});
+
+test("Troca de conta no mesmo navegador isola a aparência e ignora o fundo antigo sem dono", (t) => {
+  const wall = "data:image/jpeg;base64,/9j/AA==";
+  const values = new Map([
+    ["ax-wall", wall],
+    [preferenceKey("a", "ax-wall"), wall],
+    [preferenceKey("a", "ax-font"), "2"],
+    [preferenceKey("a", "vt-theme"), "light"],
+  ]);
+  const classes = new Set();
+  const styles = new Map();
+  const root = {
+    dataset: {},
+    classList: { add: (k) => classes.add(k), toggle: (k, on) => (on ? classes.add(k) : classes.delete(k)) },
+    style: { setProperty: (k, v) => styles.set(k, v), removeProperty: (k) => styles.delete(k) },
+  };
+  for (const [key, value] of Object.entries({ document: { documentElement: root }, localStorage: { getItem: (k) => values.get(k) ?? null } })) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => (old ? Object.defineProperty(globalThis, key, old) : Reflect.deleteProperty(globalThis, key)));
+  }
+  const leave = applyAppearance("a");
+  assert.equal(styles.get("--ax-wall"), `url("${wall}")`);
+  leave();
+  assert.equal(styles.size, 0);
+  applyAppearance("b");
+  assert.equal(classes.has("has-wall"), false);
+  assert.equal(classes.has("dark"), true);
+  assert.equal(root.dataset.font, undefined);
+  assert.notEqual(preferenceKey("a", "ax-lang"), preferenceKey("b", "ax-lang"));
+  applyAppearance("a");
+  assert.equal(root.dataset.font, "2");
+  assert.equal(classes.has("dark"), false);
+  assert.equal(classes.has("has-wall"), true);
+});

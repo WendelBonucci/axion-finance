@@ -15,8 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
-import { loadWallpaper } from "@/features/configuracoes/wallpaper";
+import { type ReactNode, useState } from "react";
 import "@/features/configuracoes/preferences.css";
 import Welcome from "@/features/configuracoes/Welcome";
 import { useLanguage } from "@/i18n/language";
@@ -37,7 +36,6 @@ const links = [
 export default function PanelShell({ children }: { children: ReactNode }) {
   const { t: tr } = useLanguage();
   const [menu, toggle] = useState(false);
-  useEffect(loadWallpaper, []);
   const route = usePathname();
   const current = links.find(([href]) => href === route);
   return (

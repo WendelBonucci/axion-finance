@@ -19,19 +19,14 @@ export const behavior = z.object({
 export const schema = behavior
   .extend({
     displayName: z.string().trim().max(48).default(""),
-    avatar: z.enum(avatars).default("👤"),
+    avatar: z.enum([...avatars, ""]).default("👤"),
     photo: z
       .string()
       .max(64000)
       .regex(/^(?:data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*)?$/)
       .default(""),
-    name: z
-      .string()
-      .trim()
-      .max(24)
-      .default("Steve")
-      .transform((v) => v || "Steve"),
-    mascot: z.enum(mascots).default("🦉"),
+    name: z.string().trim().max(24).default(""),
+    mascot: z.enum([...mascots, ""]).default(""),
     custom: z.string().trim().max(100).default(""),
     currency: z.enum(currencies).default("BRL"),
     date: z.enum(["DD/MM/AAAA", "MM/DD/AAAA", "AAAA-MM-DD"]).default("DD/MM/AAAA"),

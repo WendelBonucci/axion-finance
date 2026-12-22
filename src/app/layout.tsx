@@ -51,9 +51,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="pt-BR"
       className={`${poppins.variable} ${f1.variable} ${f2.variable} ${f3.variable} ${f4.variable} ${f5.variable} ${f6.variable} dark h-full antialiased`}
     >
-      <head>
-        <script>{`try { const font=localStorage.getItem("ax-font");if(/^[0-6]$/.test(font))document.documentElement.dataset.font=font;document.documentElement.classList.toggle("dark", localStorage.getItem("vt-theme") !== "light") } catch {}`}</script>
-      </head>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

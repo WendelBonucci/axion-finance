@@ -62,8 +62,8 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
 
   const { profile } = useProfile();
   const focus = profile.focus === "custom" ? profile.custom : focuses[profile.focus];
-  const name = profile.name.trim() || "Steve";
-  const mascot = profile.mascot;
+  const name = profile.name.trim() || "Axion";
+  const mascot = profile.mascot || "💬";
   const retryAfter = useRef(0);
   const [animated, animate] = useState("");
   const [drafts, review] = useState<Draft[]>([]);

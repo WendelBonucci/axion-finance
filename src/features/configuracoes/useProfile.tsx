@@ -23,7 +23,7 @@ export function useProfile() {
   );
   const profile = useMemo(() => {
     try {
-      return schema.parse(raw ? JSON.parse(raw) : legacy);
+      return schema.parse(raw ? JSON.parse(raw) : { ...legacy, avatar: "" });
     } catch {
       return schema.parse({});
     }
@@ -39,14 +39,14 @@ export function useProfile() {
 export function Avatar({ value }: { value: Profile }) {
   return (
     <span aria-hidden="true" className="ax-portrait" style={value.photo ? { backgroundImage: `url("${value.photo}")` } : undefined}>
-      {!value.photo && value.avatar}
+      {!value.photo && (value.avatar || "👤")}
     </span>
   );
 }
 export function Greeting() {
   const { profile } = useProfile();
   const { language } = useLanguage();
-  if (!profile.displayName && !profile.photo && profile.avatar === "👤") return null;
+  if (!profile.displayName && !profile.photo && (!profile.avatar || profile.avatar === "👤")) return null;
   const hello = language === "en" ? "Hello" : language === "es" ? "Hola" : "Olá";
   return (
     <div className="ax-greeting">

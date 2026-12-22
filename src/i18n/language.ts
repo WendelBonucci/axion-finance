@@ -1,5 +1,7 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { useAssistant } from "@/features/assistente/Steve";
+import { preferenceKey } from "@/features/configuracoes/wallpaper";
 
 const labels: Record<string, [string, string]> = {
   "Nome do chat": ["Chat name", "Nombre del chat"],
@@ -464,33 +466,40 @@ const labels: Record<string, [string, string]> = {
     "No se pudo guardar. Revisa la agenda antes de reintentar.",
   ],
 };
-function current() {
+function current(key: string) {
   try {
-    const lang = localStorage.getItem("ax-lang");
+    const lang = localStorage.getItem(key);
     return lang === "en" || lang === "es" ? lang : "pt-BR";
   } catch {
     return "pt-BR";
   }
 }
-function subscribe(update: () => void) {
+function subscribe(key: string, update: () => void) {
   const sync = () => {
-    document.documentElement.lang = current();
+    document.documentElement.lang = current(key);
     update();
   };
   window.addEventListener("ax-language", sync);
   window.addEventListener("storage", sync);
-  document.documentElement.lang = current();
+  document.documentElement.lang = current(key);
   return () => {
     window.removeEventListener("ax-language", sync);
     window.removeEventListener("storage", sync);
   };
 }
-function select(lang: string) {
-  localStorage.setItem("ax-lang", lang);
-  window.dispatchEvent(new Event("ax-language"));
-}
 export function useLanguage() {
-  const language = useSyncExternalStore(subscribe, current, () => "pt-BR");
+  const { uid } = useAssistant();
+  const storageKey = preferenceKey(uid, "ax-lang");
+  const listen = useCallback((update: () => void) => subscribe(storageKey, update), [storageKey]);
+  const language = useSyncExternalStore(
+    listen,
+    () => current(storageKey),
+    () => "pt-BR",
+  );
+  function select(lang: string) {
+    localStorage.setItem(storageKey, lang);
+    window.dispatchEvent(new Event("ax-language"));
+  }
   const t = (key: string) => (language === "pt-BR" ? key : (labels[key]?.[language === "en" ? 0 : 1] ?? key));
   return { language, select, t };
 }

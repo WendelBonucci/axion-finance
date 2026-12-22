@@ -1,12 +1,14 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mascots } from "../configuracoes/profile";
+import { applyAppearance } from "../configuracoes/wallpaper";
 import s from "./Chat.module.css";
 
-const initial: { name: string; mascot: string } = { name: "Steve", mascot: mascots[0] };
-const Identity = createContext({ profile: initial });
+const initial: { name: string; mascot: string } = { name: "", mascot: "" };
+const Identity = createContext({ profile: initial, uid: "" });
 export const useAssistant = () => useContext(Identity);
 
 export function AssistantProvider({ uid, children }: { uid: string; children: ReactNode }) {
+  useLayoutEffect(() => applyAppearance(uid), [uid]);
   const key = `ax-chat:${uid}`;
 
   const [profile] = useState(() => {
@@ -20,7 +22,7 @@ export function AssistantProvider({ uid, children }: { uid: string; children: Re
       return initial;
     }
   });
-  return <Identity.Provider value={{ profile }}>{children}</Identity.Provider>;
+  return <Identity.Provider value={{ profile, uid }}>{children}</Identity.Provider>;
 }
 
 export function SteveReply({ text }: { text: string }) {

@@ -1,16 +1,19 @@
 "use client";
 import { Database, ImageIcon, Mail, Palette, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Landscape from "@/components/layout/Landscape";
+import { useAssistant } from "@/features/assistente/Steve";
 import { DestinationForm } from "@/features/notificacoes/Email";
 import { useLanguage } from "@/i18n/language";
 import Backup from "./Backup";
 import { Alerts, BotCard, IdentityCards } from "./ProfileCards";
 import { type Profile, schema } from "./profile";
 import { useProfile } from "./useProfile";
-import { wallpaper } from "./wallpaper";
+import { preferenceKey, wallpaper } from "./wallpaper";
 
 export default function Preferences() {
+  const { uid } = useAssistant();
+  const panel = useRef<HTMLDivElement>(null);
   const [ready, mount] = useState(false);
   const { profile, save } = useProfile();
   const [draft, setDraft] = useState<Profile | null>(null);
@@ -66,7 +69,8 @@ export default function Preferences() {
         bitmap.close();
         value = canvas.toDataURL("image/jpeg", 0.8);
       }
-      localStorage.setItem("ax-wall", value);
+      if (!panel.current) return;
+      localStorage.setItem(preferenceKey(uid, "ax-wall"), value);
       wallpaper(value);
       fail(false);
     } catch {
@@ -74,7 +78,7 @@ export default function Preferences() {
     }
   }
   return (
-    <div className="ax-settings-page">
+    <div className="ax-settings-page" ref={panel}>
       <div className="banner">
         <Landscape />
         <h1>{t("Configurações")}</h1>
@@ -114,7 +118,7 @@ export default function Preferences() {
                   const on = e.target.value === "dark";
                   theme(on);
                   document.documentElement.classList.toggle("dark", on);
-                  localStorage.setItem("vt-theme", e.target.value);
+                  localStorage.setItem(preferenceKey(uid, "vt-theme"), e.target.value);
                 }}
               >
                 <option value="light">{t("Claro")}</option>
@@ -139,7 +143,7 @@ export default function Preferences() {
                 document.documentElement.dataset.font = n;
                 setFont(n);
                 try {
-                  localStorage.setItem("ax-font", n);
+                  localStorage.setItem(preferenceKey(uid, "ax-font"), n);
                 } catch {}
               }}
             >
