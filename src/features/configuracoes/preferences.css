@@ -111,9 +111,13 @@
 .vd .ax-settings-page .ax-prefs-grid :is(input:not([type=checkbox]),select) {padding:8px 10px;border-radius:8px;background-color:var(--background)}
 .vd fieldset.ax-mascots {padding:0;margin:0;min-width:0;border:0;grid-column:auto}
 .vd .ax-mascots legend {margin-bottom:7px;font-size:13px}
-.vd .ax-mascots > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:6px}
+.vd .ax-mascots > div {display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
 .vd .ax-mascots button {display:grid;place-items:center;min-width:0;height:54px;padding:3px;background:var(--background);border:1px solid var(--border);border-radius:12px}
 .vd .ax-mascots button img {max-height:46px;max-width:46px}
 .vd .ax-mascots button:is(:hover,[aria-pressed=true]) {border-color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--card))}
 .vd .ax-mascots button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--mint)}
 @media(max-width:480px){.vd .ax-mascots > div {grid-template-columns:repeat(3,minmax(0,1fr))}.vd .ax-welcome input {font-size:16px}}
+.vd .ax-mascots {container-type:inline-size}
+@container (max-width:450px) {
+ .vd .ax-mascots > div {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

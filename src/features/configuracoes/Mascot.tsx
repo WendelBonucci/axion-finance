@@ -1,6 +1,6 @@
 import { mascots } from "./profile";
 
-export const images: string[] = JSON.parse(process.env.NEXT_PUBLIC_AX_MASCOTS || '["Coruja.webp","Fada.webp","Unicornio.webp","Samurai.webp","Bruxa.webp","Gato.webp"]');
+export const images: string[] = JSON.parse(process.env.NEXT_PUBLIC_AX_MASCOTS || '["Coruja.webp","Fada.webp","Unicornio.webp","Samurai.webp","Bruxa.webp","Gato.webp","Gladiador.webp","Romano.webp","Capivara.webp"]');
 
 export function mascotName(value: string) {
   if (images.includes(value)) return value.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ").replace("Unicornio", "Unicórnio");

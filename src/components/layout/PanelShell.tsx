@@ -29,6 +29,7 @@ import { useLanguage } from "@/i18n/language";
 import { preview } from "@/lib/firebase/client";
 import { logout } from "@/providers/Session";
 
+import Updates from "./Updates";
 import "./navigation.css";
 const groups = [
   { title: "", items: [["/home", "Visão geral", LayoutDashboard]] },
@@ -85,6 +86,7 @@ export default function PanelShell({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
+        <Updates />
         <Link className="ax-settings" href="/configuracoes" aria-current={route === "/configuracoes" ? "page" : undefined} onClick={() => toggle(false)}>
           <Settings />
           <span>{tr("Configurações")}</span>
