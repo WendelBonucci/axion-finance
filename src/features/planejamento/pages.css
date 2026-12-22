@@ -1,0 +1,96 @@
+.ax-planner .ax-box {
+  gap: 12px;
+}
+.ax-planner .ax-fields {
+  margin: 0;
+}
+.ax-planner .ax-line {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ax-planner .ax-line > span {
+  flex: 1 1 135px;
+  min-width: 0;
+}
+.ax-planner .ax-line small {
+  display: block;
+  margin-top: 4px;
+}
+.ax-planner .ax-line + .ax-line {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.ax-planner .ax-line button {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 7px 10px;
+}
+.ax-planner textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 116px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--background);
+  color: inherit;
+}
+.ax-planner .shelf {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.ax-planner .note-body {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  max-height: 300px;
+  overflow: auto;
+}
+.ax-planner input[type="checkbox"] {
+  accent-color: var(--mint);
+  margin-right: 8px;
+}
+.ax-planner .month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+.ax-planner .month-grid button {
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.ax-planner .month-grid button[aria-pressed="true"] {
+  background: var(--mint);
+  color: #0d2119;
+}
+.ax-planner .month-grid button[aria-current="date"] {
+  border-color: var(--mint);
+}
+.ax-planner .month-grid i {
+  display: inline-block;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  margin: 0 1px;
+}
+.ax-planner .calendar-list {
+  max-height: 485px;
+  overflow: auto;
+  align-content: start;
+}
+@media (max-width: 600px) {
+  .ax-planner .ax-line button {
+    min-height: 44px;
+  }
+  .ax-planner .month-grid {
+    gap: 2px;
+  }
+  .ax-planner .month-grid button {
+    min-height: 42px;
+  }
+}

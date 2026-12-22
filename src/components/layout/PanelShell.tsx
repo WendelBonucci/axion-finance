@@ -2,15 +2,22 @@
 import {
   ArrowLeftRight,
   CalendarDays,
+  CalendarRange,
+  ChartPie,
+  Coins,
   Columns3,
   CreditCard,
   FileChartColumn,
+  Landmark,
   LayoutDashboard,
   LogOut,
+  NotebookPen,
   PanelLeft,
   ReceiptText,
+  Repeat,
   Settings,
   Target,
+  Trophy,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,17 +29,36 @@ import { useLanguage } from "@/i18n/language";
 import { preview } from "@/lib/firebase/client";
 import { logout } from "@/providers/Session";
 
-const links = [
-  ["/home", "Visão geral", LayoutDashboard],
-  ["/financeiro", "Financeiro", Wallet],
-  ["/contas", "Contas a pagar", ReceiptText],
-  ["/tarefas", "Atividades", Columns3],
-  ["/agenda", "Agenda", CalendarDays],
-  ["/cartoes", "Cartões", CreditCard],
-  ["/objetivos", "Objetivos", Target],
-  ["/relatorios", "Relatórios", FileChartColumn],
-  ["/cambio", "Câmbio", ArrowLeftRight],
-] as const;
+import "./navigation.css";
+const groups = [
+  { title: "", items: [["/home", "Visão geral", LayoutDashboard]] },
+  {
+    title: "Financeiro",
+    items: [
+      ["/financeiro", "Financeiro", Wallet],
+      ["/minhas-contas", "Minhas contas", Landmark],
+      ["/contas", "Contas a pagar", ReceiptText],
+      ["/cartoes", "Cartões", CreditCard],
+      ["/assinaturas", "Assinaturas", Repeat],
+      ["/orcamento", "Orçamento", ChartPie],
+      ["/calendario", "Calendário financeiro", CalendarRange],
+      ["/patrimonio", "Patrimônio", Coins],
+      ["/relatorios", "Relatórios", FileChartColumn],
+    ],
+  },
+  {
+    title: "Atividades",
+    items: [
+      ["/tarefas", "Atividades", Columns3],
+      ["/agenda", "Agenda", CalendarDays],
+      ["/objetivos", "Objetivos", Target],
+      ["/notas", "Notas", NotebookPen],
+      ["/conquistas", "Conquistas", Trophy],
+    ],
+  },
+  { title: "Ferramentas", items: [["/cambio", "Câmbio", ArrowLeftRight]] },
+] satisfies { title: string; items: [string, string, typeof Wallet][] }[];
+const links = groups.flatMap((g) => g.items);
 export default function PanelShell({ children }: { children: ReactNode }) {
   const { t: tr } = useLanguage();
   const [menu, toggle] = useState(false);
@@ -46,12 +72,17 @@ export default function PanelShell({ children }: { children: ReactNode }) {
           <i style={{ transform: "rotate(180deg)" }} />
           Axion
         </Link>
-        <nav>
-          {links.map(([href, label, Icon]) => (
-            <Link key={href} href={href} prefetch={true} aria-current={route === href ? "page" : undefined} onClick={() => toggle(false)}>
-              <Icon />
-              <span>{tr(label)}</span>
-            </Link>
+        <nav className="ax-nav">
+          {groups.map((g) => (
+            <div key={g.title}>
+              {g.title && <h2>{tr(g.title)}</h2>}
+              {g.items.map(([href, label, Icon]) => (
+                <Link key={href} href={href} aria-current={route === href ? "page" : undefined} onClick={() => toggle(false)}>
+                  <Icon />
+                  <span>{tr(label)}</span>
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         <Link className="ax-settings" href="/configuracoes" aria-current={route === "/configuracoes" ? "page" : undefined} onClick={() => toggle(false)}>

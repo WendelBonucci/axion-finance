@@ -44,7 +44,14 @@ export default function Backup() {
     const records = Object.fromEntries(
       store
         .keys()
-        .filter((k) => k === "valtrenza-ledger-v1" || /^vt-board-\d+/.test(k) || k === "ax-rates" || k === "ax-goals" || k === "ax-agenda")
+        .filter(
+          (k) =>
+            k === "valtrenza-ledger-v1" ||
+            /^vt-board-\d+/.test(k) ||
+            k === "ax-rates" ||
+            k === "ax-goals" ||
+            ["ax-agenda", "ax-notes", "ax-wealth", "ax-subscriptions"].includes(k),
+        )
         .map((k) => [k, JSON.parse(store.getItem(k) ?? "null")]),
     );
     records[profileKey] = profile;

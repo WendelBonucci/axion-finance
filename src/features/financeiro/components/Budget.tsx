@@ -3,7 +3,14 @@ import { budgetRows, type Limit } from "../domain/budget";
 import { parseMoney, period } from "../domain/ledger";
 import type { Plan } from "./Tools";
 
-export default function Budget({ all, catalog, format, month, save }: { month: number; save: (limits: Limit[]) => boolean } & Omit<Plan, "write">) {
+export default function Budget({
+  all,
+  catalog,
+  format,
+  month,
+  save,
+  expanded = false,
+}: { expanded?: boolean; month: number; save: (limits: Limit[]) => boolean } & Omit<Plan, "write">) {
   const [target, select] = useState(period(month));
   const [error, warn] = useState("");
   const limits = catalog.budgets ?? [];
@@ -12,7 +19,7 @@ export default function Budget({ all, catalog, format, month, save }: { month: n
   const spent = rows.reduce((n, r) => n + r.spent, 0);
   const [scope, setScope] = useState("month");
   return (
-    <details>
+    <details open={expanded}>
       <summary>Orçamento mensal por categoria</summary>
       <small>Despesas realizadas em todas as contas. O limite específico do mês tem prioridade sobre o recorrente.</small>
       <form

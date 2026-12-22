@@ -5,11 +5,21 @@ import type { Catalog, Group } from "@/features/financeiro/domain/catalog";
 import { useLanguage } from "@/i18n/language";
 import { Bank } from "./Bank";
 
-export default function Manager({ catalog, close, apply }: { catalog: Catalog; close: () => void; apply: (g: Group, old: string, name: string) => void }) {
+export default function Manager({
+  catalog,
+  close,
+  apply,
+  initial = "income",
+}: {
+  initial?: Group;
+  catalog: Catalog;
+  close: () => void;
+  apply: (g: Group, old: string, name: string) => void;
+}) {
   const { t: tr } = useLanguage();
 
   const dialog = useRef<HTMLDialogElement>(null);
-  const [group, select] = useState<Group>("income");
+  const [group, select] = useState<Group>(initial);
   const [old, rename] = useState(""),
     [name, input] = useState(""),
     [error, warn] = useState("");

@@ -27,7 +27,7 @@ export function Outlook({ all, catalog, format, month }: Omit<Plan, "write"> & {
   );
 }
 
-export function Tools({ all, catalog, write, format, month }: Plan & { month: number }) {
+export function Tools({ all, catalog, write, format, month, mode = "all" }: Plan & { month: number; mode?: "all" | "transfer" | "budget" }) {
   const [message, tell] = useState("");
   const today = new Date().toLocaleDateString("sv-SE");
   function record(entries: Entry[], lists = catalog) {
@@ -42,55 +42,67 @@ export function Tools({ all, catalog, write, format, month }: Plan & { month: nu
   }
   return (
     <section className="ax-box">
-      <details>
-        <summary>Transferir entre contas</summary>
-        <form
-          className="ax-fields"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            const get = (k: string) => String(data.get(k));
-            const from = get("from"),
-              to = get("to"),
-              amount = parseMoney(get("value"));
-            if (!amount || from === to) return tell("Escolha contas diferentes e um valor positivo.");
-            const transfer = crypto.randomUUID();
-            const base = { transfer, date: get("date"), category: "Transferência" };
-            if (
-              record([
-                { ...base, id: `${transfer}a`, account: from, title: `Para ${to}`, cents: -amount },
-                { ...base, id: `${transfer}b`, account: to, title: `De ${from}`, cents: amount },
-                ...all,
-              ])
-            )
-              e.currentTarget.reset();
-          }}
-        >
-          {["from", "to"].map((k, i) => (
-            <label key={k}>
-              {i ? "Destino" : "Origem"}
-              <select name={k} required defaultValue={catalog.account[i]}>
-                {catalog.account.map((a) => (
-                  <option key={a}>{a}</option>
-                ))}
-              </select>
+      {mode !== "budget" && (
+        <details open={mode === "transfer"}>
+          <summary>Transferir entre contas</summary>
+          <form
+            className="ax-fields"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              const get = (k: string) => String(data.get(k));
+              const from = get("from"),
+                to = get("to"),
+                amount = parseMoney(get("value"));
+              if (!amount || from === to) return tell("Escolha contas diferentes e um valor positivo.");
+              const transfer = crypto.randomUUID();
+              const base = { transfer, date: get("date"), category: "Transferência" };
+              if (
+                record([
+                  { ...base, id: `${transfer}a`, account: from, title: `Para ${to}`, cents: -amount },
+                  { ...base, id: `${transfer}b`, account: to, title: `De ${from}`, cents: amount },
+                  ...all,
+                ])
+              )
+                e.currentTarget.reset();
+            }}
+          >
+            {["from", "to"].map((k, i) => (
+              <label key={k}>
+                {i ? "Destino" : "Origem"}
+                <select name={k} required defaultValue={catalog.account[i]}>
+                  {catalog.account.map((a) => (
+                    <option key={a}>{a}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <label>
+              Valor (R$)
+              <input name="value" required inputMode="decimal" />
             </label>
-          ))}
-          <label>
-            Valor (R$)
-            <input name="value" required inputMode="decimal" />
-          </label>
-          <label>
-            Data
-            <input type="date" required name="date" defaultValue={today} />
-          </label>
-          <button className="new" type="submit">
-            Registrar transferência
-          </button>
-        </form>
-      </details>
-      <Budget key={month} all={all} catalog={catalog} format={format} month={month} save={(budgets) => record(all, { ...catalog, budgets })} />
-      <StatementImport all={all} catalog={catalog} format={format} save={(items) => record([...items, ...all])} />
+            <label>
+              Data
+              <input type="date" required name="date" defaultValue={today} />
+            </label>
+            <button className="new" type="submit">
+              Registrar transferência
+            </button>
+          </form>
+        </details>
+      )}
+      {mode !== "transfer" && (
+        <Budget
+          expanded={mode === "budget"}
+          key={month}
+          all={all}
+          catalog={catalog}
+          format={format}
+          month={month}
+          save={(budgets) => record(all, { ...catalog, budgets })}
+        />
+      )}
+      {mode === "all" && <StatementImport all={all} catalog={catalog} format={format} save={(items) => record([...items, ...all])} />}
       <output>{message}</output>
     </section>
   );
