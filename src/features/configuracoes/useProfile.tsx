@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useSyncExternalStore } from "react";
+import { firebaseClient, preview } from "@/lib/firebase/client";
+import { useState, useMemo, useSyncExternalStore } from "react";
 import { useAssistant } from "@/features/assistente/Steve";
 import { useLanguage } from "@/i18n/language";
 import { useStore } from "@/providers/store";
@@ -36,17 +37,27 @@ export function useProfile() {
   }
   return { profile, save };
 }
+function accountPhoto() {
+  if (preview) return "";
+  const user = firebaseClient().auth.currentUser;
+  const url = user?.photoURL || user?.providerData.find(p => p.photoURL)?.photoURL;
+  return url && /^https:\/\//i.test(url) ? url : "";
+}
 export function Avatar({ value }: { value: Profile }) {
+  const [failed, setFailed] = useState("");
+  const photo = value.photo || accountPhoto();
   return (
-    <span aria-hidden="true" className="ax-portrait" style={value.photo ? { backgroundImage: `url("${value.photo}")` } : undefined}>
-      {!value.photo && (value.avatar || "👤")}
+    <span aria-hidden="true" className="ax-portrait">
+      {photo && failed !== photo ? (
+        <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setFailed(photo)} />
+      ) : value.displayName.trim().slice(0, 1).toUpperCase() || "👤"}
     </span>
   );
 }
 export function Greeting() {
   const { profile } = useProfile();
   const { language } = useLanguage();
-  if (!profile.displayName && !profile.photo && (!profile.avatar || profile.avatar === "👤")) return null;
+  if (!profile.displayName && !profile.photo && !accountPhoto()) return null;
   const hello = language === "en" ? "Hello" : language === "es" ? "Hola" : "Olá";
   return (
     <div className="ax-greeting">

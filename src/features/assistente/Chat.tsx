@@ -3,6 +3,7 @@
 import type { User } from "firebase/auth";
 import { MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { type FormEvent, memo, useEffect, useMemo, useRef, useState } from "react";
+import { Mascot, mascotName } from "@/features/configuracoes/Mascot";
 import { focuses } from "@/features/configuracoes/profile";
 import { useProfile } from "@/features/configuracoes/useProfile";
 import { insights } from "@/features/financeiro/domain/insights";
@@ -63,10 +64,10 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   const { profile } = useProfile();
   const focus = profile.focus === "custom" ? profile.custom : focuses[profile.focus];
   const name = profile.name.trim() || "Axion";
-  const mascot = profile.mascot || "💬";
+  const mascot = mascotName(profile.mascot);
   const avatar = (
     <span className={s.avatar} aria-hidden="true">
-      {mascot}
+      <Mascot value={profile.mascot} />
     </span>
   );
   const greeting =

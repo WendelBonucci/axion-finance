@@ -156,7 +156,7 @@ function Calendar() {
         </small>
         <Greeting />
         <h1>{t("Agenda")}</h1>
-        <p>{t("Organize seus compromissos e receba lembretes por e-mail.")}</p>
+        <p>{t("Organize seus compromissos e receba lembretes por e-mail. Alterne entre dia, semana e mês para planejar sua rotina ou reagendar um evento.")}</p>
       </div>
       <div className="tools vd-between">
         <h2>{t("Calendário")}</h2>

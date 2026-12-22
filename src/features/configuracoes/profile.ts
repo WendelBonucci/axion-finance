@@ -26,7 +26,7 @@ export const schema = behavior
       .regex(/^(?:data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*)?$/)
       .default(""),
     name: z.string().trim().max(24).default(""),
-    mascot: z.enum([...mascots, ""]).default(""),
+    mascot: z.union([z.enum([...mascots, ""]), z.string().max(255).regex(/^[\p{L}\p{N} _().-]+\.(png|webp|jpe?g)$/iu)]).default(""),
     custom: z.string().trim().max(100).default(""),
     currency: z.enum(currencies).default("BRL"),
     date: z.enum(["DD/MM/AAAA", "MM/DD/AAAA", "AAAA-MM-DD"]).default("DD/MM/AAAA"),

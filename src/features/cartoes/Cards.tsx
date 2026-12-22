@@ -68,7 +68,7 @@ function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolea
     <div className="ax-stack">
       <div className="banner">
         <h1>Cartões de crédito</h1>
-        <p>Registre compras, simule parcelas e acompanhe o limite e as faturas de cada cartão.</p>
+        <p>Registre compras, simule parcelas e acompanhe o limite e as faturas de cada cartão. Confira as próximas cobranças antes de assumir uma nova parcela.</p>
       </div>
       <section className="ax-box">
         <div className="ax-line">

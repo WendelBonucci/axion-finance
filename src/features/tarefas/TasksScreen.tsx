@@ -22,7 +22,7 @@ export default function TasksScreen() {
           {today.toLocaleDateString(locale, { dateStyle: "full" })}
         </small>
         <h1>{tr("Atividades")}</h1>
-        <p>{tr("Organize prioridades e acompanhe prazos.")}</p>
+        <p>{tr("Organize prioridades e acompanhe prazos. Distribua tarefas entre as colunas do quadro, crie subtarefas e use o Pomodoro para manter o foco.")}</p>
       </div>
       <div className="tools">
         <h2>{tr("Quadro de atividades")}</h2>

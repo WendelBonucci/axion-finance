@@ -46,7 +46,7 @@ export default function Reports({ all, catalog, format, month, allDates }: Omit<
       <div className="banner">
         <Landscape />
         <h1>{t("Relatórios")}</h1>
-        <p>{t("Compare receitas, despesas e o saldo das suas contas.")}</p>
+        <p>{t("Compare receitas, despesas e o saldo das suas contas. Analise a evolução mensal, identifique os maiores gastos e exporte os resultados em PDF ou Excel.")}</p>
       </div>
       <section className="ax-box">
         <div className="ax-fields">

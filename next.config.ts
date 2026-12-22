@@ -1,6 +1,10 @@
+import { readdirSync } from "node:fs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_AX_MASCOTS: JSON.stringify(readdirSync("public/Avata").filter(file => /^[\p{L}\p{N} _().-]+\.(png|webp|jpe?g)$/iu.test(file)).sort()),
+  },
   poweredByHeader: false,
   async headers() {
     return [

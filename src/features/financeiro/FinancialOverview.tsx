@@ -58,10 +58,10 @@ export default function FinancialOverview({ finance = false }: { finance?: boole
         <h1>{finance ? tr("Gestão financeira") : tr("Visão geral")}</h1>
         <p>
           {finance
-            ? tr("Registre receitas e despesas, importe extratos e confira o saldo por conta.")
+            ? tr("Registre receitas e despesas, importe extratos e confira o saldo por conta. Filtre o extrato por período para conferir as movimentações e o saldo ao fim de cada dia.")
             : allDates
-              ? tr("Confira seu saldo, os próximos vencimentos e o progresso das tarefas.")
-              : tr("Confira o resultado financeiro e o progresso das tarefas do mês selecionado.")}
+              ? tr("Confira seu saldo, os próximos vencimentos e o progresso das tarefas. Compare entradas e saídas ou escolha um mês para analisar o período.")
+              : tr("Confira o resultado financeiro e o progresso das tarefas do mês selecionado. Use os filtros para comparar períodos e localizar os próximos vencimentos.")}
         </p>
       </div>
       {finance && (

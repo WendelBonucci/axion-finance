@@ -94,7 +94,7 @@ export default function Bills({ batch, entries, allDates, month, change, save, c
           {new Date(`${today}T12:00:00`).toLocaleDateString(locale, { dateStyle: "full" })}
         </small>
         <h1>{income ? tr("Contas a receber") : tr("Contas a pagar")}</h1>
-        <p>{income ? tr("Acompanhe recebimentos e valores em aberto.") : tr("Organize vencimentos e acompanhe os pagamentos.")}</p>
+        <p>{income ? tr("Acompanhe recebimentos e valores em aberto. Consulte as datas previstas e marque os valores que já entraram na conta.") : tr("Organize vencimentos e acompanhe os pagamentos. Separe contas pagas das pendentes e programe lembretes antes do vencimento.")}</p>
       </div>
       <div className="tools">
         <div className="groups">

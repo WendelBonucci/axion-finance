@@ -10,7 +10,7 @@ export default function Wealth() {
   const balance = balanceAt(l.all, l.catalog.openings ?? [], new Date().toLocaleDateString("sv-SE"));
   const { assets, debts, net } = netWorth(data.items, balance);
   return (
-    <Page title="Patrimônio" description="Veja seu patrimônio líquido somando bens e investimentos ao saldo das contas e descontando dívidas.">
+    <Page title="Patrimônio" description="Veja seu patrimônio líquido somando bens e investimentos ao saldo das contas e descontando dívidas. Atualize os valores quando houver mudanças para manter o total em dia.">
       <div className="shelf">
         <Stat name="Patrimônio líquido" value={money(net)} />
         <Stat name="Saldo nas contas" value={money(balance)} />

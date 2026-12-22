@@ -36,7 +36,7 @@ export default function Awards() {
   ] as const;
   const earned = badges.filter(([, , n, target]) => n >= target).length;
   return (
-    <Page title="Conquistas" description="Acompanhe os desafios que você desbloqueia ao cuidar das finanças e concluir tarefas.">
+    <Page title="Conquistas" description="Acompanhe os desafios que você desbloqueia ao cuidar das finanças e concluir tarefas. Confira o que já alcançou e quais hábitos faltam para a próxima conquista.">
       <section className="ax-box">
         <h2>Conquistas desbloqueadas</h2>
         <strong>

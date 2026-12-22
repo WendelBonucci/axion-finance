@@ -66,7 +66,7 @@ export default function Calendar() {
     pick("");
   }
   return (
-    <Page title="Calendário financeiro" description="Escolha um dia para consultar vencimentos, recebimentos, compromissos e renovações previstas.">
+    <Page title="Calendário financeiro" description="Escolha um dia para consultar vencimentos, recebimentos, compromissos e renovações previstas. Use essa visão para planejar os dias em que há mais contas a pagar.">
       <div className="ax-columns">
         <section className="ax-box">
           <div className="ax-line">

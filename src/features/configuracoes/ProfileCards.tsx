@@ -1,6 +1,7 @@
 import { CalendarDays, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
-import { avatars, currencies, focuses, mascots, type Profile, tones } from "./profile";
+import { MascotPicker } from "./Mascot";
+import { currencies, focuses, type Profile, tones } from "./profile";
 import { Avatar } from "./useProfile";
 
 export type Props = { p: Profile; edit: (change: Partial<Profile>) => void };
@@ -57,25 +58,9 @@ export function IdentityCards({ p, edit }: Props) {
           />
         </label>
         {error && <small role="alert">Não foi possível abrir a foto. Confira o tamanho e o formato.</small>}
-        <fieldset>
-          <legend>Ou escolha um avatar para as saudações</legend>
-          <div className="ax-avatars">
-            {avatars.map((avatar) => (
-              <button
-                type="button"
-                key={avatar}
-                aria-pressed={!p.photo && p.avatar === avatar}
-                onClick={() => {
-                  serial.current++;
-                  edit({ avatar, photo: "" });
-                  warn(false);
-                }}
-              >
-                {avatar}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        {p.photo ? (
+          <button type="button" onClick={() => { serial.current++; edit({ photo: "" }); warn(false); }}>Remover foto personalizada</button>
+        ) : <small>Usamos a foto da sua conta quando disponível. Envie uma imagem para substituí-la.</small>}
       </section>
       <section>
         <h3>
@@ -122,21 +107,12 @@ export function IdentityCards({ p, edit }: Props) {
 export function BotCard({ p, edit }: Props) {
   return (
     <section className="ax-assistant">
-      <h3>{p.mascot} Assistente de IA</h3>
+      <h3>Assistente de IA</h3>
       <label>
         Nome do chat
         <input maxLength={24} value={p.name} placeholder="Escolha um nome" onChange={(e) => edit({ name: e.target.value })} />
       </label>
-      <fieldset>
-        <legend>Mascote do chat</legend>
-        <div>
-          {mascots.map((m) => (
-            <button type="button" key={m} aria-pressed={m === p.mascot} onClick={() => edit({ mascot: m })}>
-              {m}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <MascotPicker value={p.mascot} choose={(mascot) => edit({ mascot })} />
       <label>
         Estilo de resposta
         <select value={p.tone} onChange={(e) => edit({ tone: e.target.value as Profile["tone"] })}>

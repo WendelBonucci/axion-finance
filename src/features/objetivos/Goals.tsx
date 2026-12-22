@@ -52,7 +52,7 @@ export default function Goals({ format }: { format: (v: number) => string }) {
       <div className="banner">
         <Landscape />
         <h1>{t("Objetivos financeiros")}</h1>
-        <p>{t("Planeje suas conquistas e acompanhe cada aporte.")}</p>
+        <p>{t("Planeje suas conquistas e acompanhe cada aporte. Veja quanto ainda falta para atingir cada meta e estime o prazo com base no aporte mensal.")}</p>
       </div>
       <div className="vd-between">
         <h2>

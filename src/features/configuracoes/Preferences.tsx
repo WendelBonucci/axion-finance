@@ -83,7 +83,7 @@ export default function Preferences() {
       <div className="banner">
         <Landscape />
         <h1>{t("Configurações")}</h1>
-        <p>{t("Personalize seu perfil, a aparência, o assistente e os avisos por e-mail.")}</p>
+        <p>{t("Personalize seu perfil, a aparência, o assistente e os avisos por e-mail. Escolha como quer ser chamado, ajuste o calendário e gerencie seu backup.")}</p>
       </div>
       <fieldset className="ax-tabs" aria-label={t("Configurações")}>
         {(

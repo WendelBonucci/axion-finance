@@ -19,7 +19,7 @@ export default function Accounts() {
   const balances = (account = "") => balanceAt(all, catalog.openings ?? [], today, account);
   const names = all.some((e) => !e.account && (!e.due || e.settled)) ? [...catalog.account, "Sem conta"] : catalog.account;
   return (
-    <Page title="Minhas contas" description="Gerencie bancos e carteiras, confira os saldos de hoje e transfira valores entre contas.">
+    <Page title="Minhas contas" description="Gerencie bancos e carteiras, confira os saldos de hoje e transfira valores entre contas. Confira o saldo individual antes de movimentar dinheiro entre bancos sem alterar suas receitas.">
       <section className="ax-box">
         <div className="ax-line">
           <span>Saldo consolidado</span>

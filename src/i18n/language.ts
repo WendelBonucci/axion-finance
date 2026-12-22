@@ -22,7 +22,7 @@ const labels: Record<string, [string, string]> = {
   Objetivos: ["Goals", "Objetivos"],
   "Objetivos financeiros": ["Financial goals", "Objetivos financieros"],
   Relatórios: ["Reports", "Informes"],
-  "Planeje suas conquistas e acompanhe cada aporte.": ["Plan your goals and track each contribution.", "Planifica tus metas y sigue cada aporte."],
+  "Planeje suas conquistas e acompanhe cada aporte. Veja quanto ainda falta para atingir cada meta e estime o prazo com base no aporte mensal.": ["Plan your goals and track each contribution.", "Planifica tus metas y sigue cada aporte."],
   "Minhas metas": ["My goals", "Mis metas"],
   "Novo objetivo": ["New goal", "Nuevo objetivo"],
   Acumulado: ["Saved", "Acumulado"],
@@ -54,7 +54,7 @@ const labels: Record<string, [string, string]> = {
   "Nome do objetivo": ["Goal name", "Nombre del objetivo"],
   "Confira os valores.": ["Check the amounts.", "Revisa los importes."],
   "Saldo insuficiente na meta.": ["Not enough savings.", "Saldo insuficiente en la meta."],
-  "Compare receitas, despesas e o saldo das suas contas.": ["Compare income, expenses and balances.", "Compara ingresos, gastos y saldos."],
+  "Compare receitas, despesas e o saldo das suas contas. Analise a evolução mensal, identifique os maiores gastos e exporte os resultados em PDF ou Excel.": ["Compare income, expenses and balances.", "Compara ingresos, gastos y saldos."],
   "Saldo final": ["Closing balance", "Saldo final"],
   Resultado: ["Net income", "Resultado"],
   Economia: ["Savings rate", "Ahorro"],
@@ -97,11 +97,11 @@ const labels: Record<string, [string, string]> = {
   dias: ["days", "días"],
   Ambas: ["Both", "Ambas"],
   "Referência sem impostos ou tarifas.": ["Reference only, excluding taxes and fees.", "Referencia sin impuestos ni comisiones."],
-  "Personalize seu perfil, a aparência, o assistente e os avisos por e-mail.": [
+  "Personalize seu perfil, a aparência, o assistente e os avisos por e-mail. Escolha como quer ser chamado, ajuste o calendário e gerencie seu backup.": [
     "Customize your profile, appearance, assistant and email alerts.",
     "Personaliza tu perfil, la apariencia, el asistente y los avisos por correo.",
   ],
-  "Acompanhe o dólar e o euro e converta valores em reais.": [
+  "Acompanhe o dólar e o euro e converta valores em reais. Consulte o histórico das cotações e defina alertas para os valores que deseja acompanhar.": [
     "Track the US dollar and euro and convert amounts to Brazilian reais.",
     "Consulta el dólar y el euro y convierte importes a reales.",
   ],
@@ -223,13 +223,13 @@ const labels: Record<string, [string, string]> = {
     "Axion-finance te ayuda a gestionar tus finanzas y tareas personales, controlar los gastos y organizar tu día.",
   ],
   "Gestão financeira": ["Financial management", "Gestión financiera"],
-  "Organize prioridades e acompanhe prazos.": ["Set priorities and track deadlines.", "Organiza prioridades y plazos."],
-  "Registre receitas e despesas, importe extratos e confira o saldo por conta.": [
+  "Organize prioridades e acompanhe prazos. Distribua tarefas entre as colunas do quadro, crie subtarefas e use o Pomodoro para manter o foco.": ["Set priorities and track deadlines.", "Organiza prioridades y plazos."],
+  "Registre receitas e despesas, importe extratos e confira o saldo por conta. Filtre o extrato por período para conferir as movimentações e o saldo ao fim de cada dia.": [
     "Manage income, expenses and categories.",
     "Gestiona ingresos, gastos y categorías.",
   ],
-  "Confira seu saldo, os próximos vencimentos e o progresso das tarefas.": ["All finances and activities.", "Tus finanzas y actividades de todo el período."],
-  "Confira o resultado financeiro e o progresso das tarefas do mês selecionado.": [
+  "Confira seu saldo, os próximos vencimentos e o progresso das tarefas. Compare entradas e saídas ou escolha um mês para analisar o período.": ["All finances and activities.", "Tus finanzas y actividades de todo el período."],
+  "Confira o resultado financeiro e o progresso das tarefas do mês selecionado. Use os filtros para comparar períodos e localizar os próximos vencimentos.": [
     "Your finances and activities this month.",
     "Tus finanzas y actividades del mes.",
   ],
@@ -334,8 +334,8 @@ const labels: Record<string, [string, string]> = {
   Pago: ["Paid", "Pagado"],
   Pendente: ["Pending", "Pendiente"],
   Vencido: ["Overdue", "Vencido"],
-  "Acompanhe recebimentos e valores em aberto.": ["Track payments and outstanding balances.", "Consulta cobros y saldos pendientes."],
-  "Organize vencimentos e acompanhe os pagamentos.": ["Track due dates and payments.", "Organiza vencimientos y pagos."],
+  "Acompanhe recebimentos e valores em aberto. Consulte as datas previstas e marque os valores que já entraram na conta.": ["Track payments and outstanding balances.", "Consulta cobros y saldos pendientes."],
+  "Organize vencimentos e acompanhe os pagamentos. Separe contas pagas das pendentes e programe lembretes antes do vencimento.": ["Track due dates and payments.", "Organiza vencimientos y pagos."],
   "A pagar": ["Payable", "Por pagar"],
   "A receber": ["Receivable", "Por cobrar"],
   "Exportar PDF": ["Export PDF", "Exportar PDF"],
@@ -441,7 +441,7 @@ const labels: Record<string, [string, string]> = {
   "Voltar ao login": ["Back to sign in", "Volver al inicio"],
   Agenda: ["Calendar", "Agenda"],
   Calendário: ["Calendar", "Calendario"],
-  "Organize seus compromissos e receba lembretes por e-mail.": [
+  "Organize seus compromissos e receba lembretes por e-mail. Alterne entre dia, semana e mês para planejar sua rotina ou reagendar um evento.": [
     "Plan appointments and get reminders by email.",
     "Organiza tus citas y recibe recordatorios por correo.",
   ],

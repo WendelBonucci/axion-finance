@@ -1,5 +1,14 @@
 type Topic = [RegExp, string, string, string];
 const topics: Topic[] = [
+  [/\b(primeiro acesso|boas vindas|nome de exibicao|mascotes?|nome do chat|personalizar o chat|perfil e ia)\b/, "No primeiro acesso, preencha Nome de exibição e Nome do chat, escolha o mascote e toque em Salvar e continuar. Depois, altere esses dados em Configurações → Perfil e IA e salve as preferências.", "Set your display name, chat name and mascot. Edit them under Settings → Profile and AI.", "Elige tu nombre, el nombre del chat y la mascota en Perfil e IA."],
+  [/\b(foto|avatar|photo)\b/, "Em Configurações → Perfil e IA, envie uma foto JPG, PNG ou WebP de até 5 MB. Ao remover a foto personalizada, volta a imagem da conta, se disponível. O mascote é separado.", "Upload a profile photo under Profile and AI or remove it to use your account photo when available.", "Sube tu foto en Perfil e IA o elimínala para volver a la foto de tu cuenta si está disponible."],
+  [/\b(calendario financeiro)\b/, "O Calendário financeiro reúne vencimentos, recebimentos, renovações e compromissos por dia. Para criar um lembrete, abra Agenda → Novo evento.", "Financial calendar shows due dates and events. Add reminders in Calendar.", "Consulta vencimientos y eventos en Calendario financiero."],
+  [/\b(assinaturas?|subscriptions)\b/, "Em Assinaturas, acompanhe o custo e a renovação de cada serviço. Registre a cobrança no Financeiro. Para cancelar o serviço, procure o fornecedor.", "Track renewals in Subscriptions and record payments in Finance.", "Consulta renovaciones en Suscripciones y registra pagos en Finanzas."],
+  [/\b(minhas contas|carteiras)\b/, "Em Minhas contas, cadastre bancos e carteiras. Para mover saldo, escolha a origem e o destino da transferência. Isso não gera receita nem despesa.", "Manage transfers under My accounts.", "Gestiona transferencias en Mis cuentas."],
+  [/\b(patrimonio)\b/, "Patrimônio soma os saldos, investimentos e bens e desconta as dívidas. Atualize os valores para acompanhar o total líquido.", "Net worth adds assets and subtracts debts.", "Patrimonio suma activos y resta deudas."],
+  [/\b(notas?|anotacoes|notes)\b/, "Em Notas, escreva uma ideia ou use Item de lista. Salve, fixe ou busque a nota pelo texto. Para receber aviso por e-mail, use a Agenda.", "Create, pin and search Notes. Use Calendar for reminders.", "Crea, fija y busca notas. Usa Agenda para recordatorios."],
+  [/\b(conquistas?|achievements)\b/, "Abra Conquistas para acompanhar os desafios liberados pelos seus hábitos financeiros e pelas tarefas concluídas.", "Check unlocked challenges in Achievements.", "Consulta los desafíos en Logros."],
+  [/\b(temas?|cyberpunk|dark profundo)\b/, "Em Configurações → Aparência, escolha Claro, Escuro, Rosa, Dark Profundo ou Cyberpunk. O tema fica salvo por conta neste navegador.", "Select Light, Dark, Pink, Deep Dark or Cyberpunk under Appearance.", "Elige Claro, Oscuro, Rosa, Oscuro profundo o Cyberpunk en Apariencia."],
   [
     /\b(senha|password|contrasena)\b/,
     "Na tela de entrada, use Recuperar senha com seu e-mail. Se entrou pelo Google, recupere o acesso pela conta Google. Nunca compartilhe senhas aqui.",
@@ -14,9 +23,9 @@ const topics: Topic[] = [
   ],
   [
     /\b(backup|copia de seguranca|respaldo|restaurar)\b/,
-    "Configurações → Dados pessoais → Baixar backup em JSON. O arquivo inclui finanças, cartões, metas, alertas e tarefas. Guarde-o em local seguro. Ainda não há restauração automática.",
-    "Settings → Personal data → Download JSON backup. Store it securely. Automatic restore is not supported yet.",
-    "Configuración → Datos personales → Descargar respaldo JSON. Guárdalo en un lugar seguro. Aún no hay restauración automática.",
+    "Configurações → Dados → Baixar backup em JSON. O arquivo inclui finanças, cartões, metas, alertas e tarefas. Guarde-o em local seguro. A restauração pelo site recupera somente o perfil.",
+    "Settings → Personal data → Download JSON backup. Store it securely. Only your profile can be restored.",
+    "Configuración → Datos personales → Descargar respaldo JSON. Guárdalo en un lugar seguro. Solo puedes restaurar el perfil.",
   ],
   [
     /\b(agenda|compromissos?|reuniao|appointment|meeting|cita|reunion|calendario)\b/,
@@ -26,7 +35,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(notificac\w*|lembretes?|e mail|email|reminders?|recordatorios?)\b/,
-    "Para compromissos, use Agenda → Novo evento. Defina o destino em Configurações → Notificações. Confirme o código se usar outro e-mail. Em Contas a pagar, clique no sino de uma conta aberta e escolha data e hora local, até 30 dias à frente.",
+    "Para compromissos, use Agenda → Novo evento. Defina o destino em Configurações → E-mails. Confirme o código se usar outro e-mail. Em Contas a pagar, clique no sino de uma conta aberta e escolha data e hora local, até 30 dias à frente.",
     "Set your email in Settings. Verify a different address by code. Use the bell on an unpaid bill to schedule up to 30 days ahead.",
     "Configura el correo y verifica otra dirección con el código. Usa la campana de una cuenta pendiente hasta 30 días antes del envío.",
   ],
@@ -134,7 +143,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(mascote|mascot|mascota|nome do chat|nome do assistente|chat name|nombre del chat)\b/,
-    "Abra Configurações, logo acima de Sair. Em Assistente de IA, digite o nome e toque no mascote. A mudança aparece na hora e fica salva neste navegador.",
+    "Abra Configurações, logo acima de Sair. Em Assistente de IA, digite o nome e toque no mascote. Clique em Salvar preferências.",
     "Open Settings → AI assistant. Type a name and pick a mascot. This browser remembers both.",
     "Abre Ajustes → Asistente de IA. Escribe un nombre y elige una mascota. Se guardan en este navegador.",
   ],
@@ -158,16 +167,16 @@ export function guide(message: string, language: string, fallback = false, name 
   )
     return [
       "",
-      `Aqui é ${name} ${mascot} Quer conferir o saldo, ver o que falta pagar ou registrar um gasto?`,
-      `I'm ${name} ${mascot} Want to check your balance, review bills or log an expense?`,
-      `Soy ${name} ${mascot} ¿Quieres consultar tu saldo, revisar facturas o registrar un gasto?`,
+      `Aqui é ${name}. Quer conferir o saldo, ver o que falta pagar ou registrar um gasto?`,
+      `I'm ${name}. Want to check your balance, review bills or log an expense?`,
+      `Soy ${name}. ¿Quieres consultar tu saldo, revisar facturas o registrar un gasto?`,
     ][lang];
   if (/^(obrigad[oa]|valeu|muito obrigad[oa]|thanks|gracias)$/.test(q))
-    return ["", `Por nada! ${mascot}`, `You're welcome! ${mascot}`, `¡De nada! ${mascot}`][lang];
+    return ["", `Por nada!`, `You're welcome!`, `¡De nada!`][lang];
   if (/^(qual (e )?(o )?seu mascote|what is your mascot|cual es tu mascota)$/.test(q))
-    return ["", `Meu mascote é ${mascot}. Pode trocar em Configurações → Assistente de IA.`, `My mascot is ${mascot}.`, `Mi mascota es ${mascot}.`][lang];
+    return ["", `Meu mascote é ${mascot}. Pode trocar em Configurações → Perfil e IA.`, `My mascot is ${mascot}.`, `Mi mascota es ${mascot}.`][lang];
   if (lang === 1 && /^(como |onde )?(trocar|mudar|alterar|personalizar) (o )?(seu nome|seu mascote|nome do bot|chatbot|chat)$/.test(q))
-    return "Abra Configurações acima de Sair e procure Assistente de IA. Ali você pode mudar meu nome e escolher um mascote. A mudança fica salva neste navegador.";
+    return "Abra Configurações acima de Sair e procure Assistente de IA. Ali você pode mudar meu nome e escolher um mascote. Clique em Salvar preferências.";
   if (lang === 1 && /^(como |onde )?(registro|registrar|lanco|lancar|adiciono|adicionar) (um |uma )?(gasto|despesa)$/.test(q))
     return "Já pagou? Abra Financeiro → Novo lançamento → Despesas e informe o que comprou, valor, data, banco e categoria. Se ainda vai pagar, use Contas a pagar para não descontar do saldo antes da hora.";
   const query = /\b(backup|copia de seguranca|respaldo)\b/.test(q)
@@ -176,7 +185,7 @@ export function guide(message: string, language: string, fallback = false, name 
       ? "saldo inicial"
       : /\b(transferir|transferencia)\b/.test(q)
         ? "transferir"
-        : /\b(mudar a fonte|fonte|tema|wallpaper|idioma)\b/.test(q)
+        : /\b(mudar a fonte|fonte|wallpaper|idioma)\b/.test(q)
           ? "fonte"
           : /\b(novo quadro|nova tarefa|criar tarefa)\b/.test(q)
             ? "quadro"

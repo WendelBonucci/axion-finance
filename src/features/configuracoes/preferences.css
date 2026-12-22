@@ -40,12 +40,12 @@
 }
 
 .ax-prefs-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.vd .ax-prefs-grid section {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px;background:color-mix(in srgb,var(--background) 68%,var(--card));padding:clamp(18px,2vw,28px);border:1px solid var(--border);border-radius:15px}
+.vd .ax-prefs-grid section {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;background:color-mix(in srgb,var(--background) 68%,var(--card));padding:clamp(14px,1.5vw,20px);border:1px solid var(--border);border-radius:15px}
 .vd .ax-prefs-grid h3 {font-size:15px;color:var(--foreground);font-weight:600}
 .ax-prefs-grid svg {color:var(--mint)}
 .vd .ax-prefs-grid form {padding:0;border:0}
 .vd .ax-prefs-grid label {font-size:13px}
-.vd .ax-prefs-grid input:not([type=checkbox]),.vd .ax-prefs-grid select {min-height:46px;background-color:var(--card);max-width:100%}
+.vd .ax-prefs-grid input:not([type=checkbox]),.vd .ax-prefs-grid select {min-height:40px;background-color:var(--card);max-width:100%}
 .ax-sample {font-size:18px;letter-spacing:-.02em;color:var(--mint);overflow-wrap:anywhere}
 .vd .ax-prefs-grid button {min-height:44px;justify-content:center}
 .vd .ax-prefs-grid .pos {border:1px solid var(--border);border-radius:10px;width:100%}
@@ -81,9 +81,6 @@
 .ax-greeting .ax-portrait{width:34px;height:34px;font-size:18px}
 .ax-prefs-grid fieldset{min-width:0;border:none;padding:0;margin:0}
 .ax-prefs-grid legend{font-size:13px;margin-bottom:9px}
-.ax-avatars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.vd .ax-avatars button{padding:0;font-size:21px;border-radius:10px;border:1px solid var(--border);background:var(--card)}
-.vd .ax-avatars button[aria-pressed=true]{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--card))}
 .vd .ax-prefs-grid .ax-toggle{display:flex;align-items:center;min-height:38px;cursor:pointer}
 .vd .ax-toggle input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--mint)}
 .vd .ax-save{position:sticky;bottom:12px;margin-right:64px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;justify-content:flex-end;flex-wrap:wrap;gap:6px;z-index:3}
@@ -108,3 +105,15 @@
  .vd .ax-settings-page :is(input:not([type=checkbox]),select) {font-size:16px}
  .vd .ax-settings-page .ax-save {margin:0;bottom:78px}
 }
+.ax-portrait img {width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.vd .ax-settings-page .ax-prefs-grid {gap:12px}
+.vd .ax-settings-page .ax-prefs-grid section {border-radius:12px;border-color:var(--ax-edge,var(--border))}
+.vd .ax-settings-page .ax-prefs-grid :is(input:not([type=checkbox]),select) {padding:8px 10px;border-radius:8px;background-color:var(--background)}
+.vd fieldset.ax-mascots {padding:0;margin:0;min-width:0;border:0;grid-column:auto}
+.vd .ax-mascots legend {margin-bottom:7px;font-size:13px}
+.vd .ax-mascots > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:6px}
+.vd .ax-mascots button {display:grid;place-items:center;min-width:0;height:54px;padding:3px;background:var(--background);border:1px solid var(--border);border-radius:12px}
+.vd .ax-mascots button img {max-height:46px;max-width:46px}
+.vd .ax-mascots button:is(:hover,[aria-pressed=true]) {border-color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--card))}
+.vd .ax-mascots button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--mint)}
+@media(max-width:480px){.vd .ax-mascots > div {grid-template-columns:repeat(3,minmax(0,1fr))}.vd .ax-welcome input {font-size:16px}}

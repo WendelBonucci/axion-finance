@@ -20,7 +20,7 @@ export default function Notes() {
     .filter((n) => `${n.name} ${n.body}`.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated.localeCompare(a.updated));
   return (
-    <Page title="Notas" description="Guarde ideias, fixe lembretes e marque os itens das suas listas.">
+    <Page title="Notas" description="Guarde ideias, fixe lembretes e marque os itens das suas listas. Busque pelo título ou conteúdo e edite uma nota sempre que precisar.">
       <section className="ax-box note-editor">
         <form
           onSubmit={async (e) => {
