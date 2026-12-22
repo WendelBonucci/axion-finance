@@ -9,7 +9,7 @@ import {
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import Landscape from "@/components/layout/Landscape";
@@ -127,12 +127,18 @@ export default function Access() {
           {signup && (
             <label>
               {tr("Nome")}
-              <input name="name" required autoComplete="name" pattern=".*\S.*" placeholder={tr("Seu nome")} />
+              <span className="vt-field">
+                <UserRound size={17} aria-hidden="true" />
+                <input name="name" required autoComplete="name" pattern=".*\S.*" placeholder={tr("Seu nome")} />
+              </span>
             </label>
           )}
           <label>
             E-mail
-            <input name="email" type="email" required autoComplete="email" placeholder="voce@exemplo.com" />
+            <span className="vt-field">
+              <Mail size={17} aria-hidden="true" />
+              <input name="email" type="email" required autoComplete="email" placeholder="voce@exemplo.com" />
+            </span>
           </label>
           {!reset && (
             <>
@@ -144,7 +150,8 @@ export default function Access() {
                   </button>
                 )}
               </div>
-              <div className="vt-password">
+              <div className="vt-field vt-password">
+                <LockKeyhole size={17} aria-hidden="true" />
                 <input
                   id="password"
                   name="password"
@@ -160,7 +167,7 @@ export default function Access() {
               </div>
             </>
           )}
-          <button className="vt-submit" type="submit" disabled={busy || preview}>
+          <button className="vt-submit" aria-busy={busy} type="submit" disabled={busy || preview}>
             {reset ? tr("Enviar link") : signup ? tr("Criar conta") : tr("Entrar")}
             <ArrowRight size={20} />
           </button>

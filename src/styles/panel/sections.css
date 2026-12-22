@@ -248,3 +248,17 @@
   .vd .expense-chart { flex-direction: column; gap: 16px; margin: 16px 0 0; }
   .vd .expense-chart .expense-list { width: 100%; flex: none; height: 180px; }
 }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .vd aside { padding-block: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  .vd aside nav a, .vd .tools :is(.new, .period-filter button), .vd .calendar-field button { min-height: 44px; }
+  .vd header { padding-block: 8px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .vd header button, .vd .calendar-field button { min-width: 44px; min-height: 44px; justify-content: center; }
+  .vd .workspace :is(input:not([type=checkbox], [type=radio], [type=file]), select, textarea) { min-width: 0; max-width: 100%; font-size: 16px; }
+  .vd input:is([type=date], [type=month], [type=time], [type=datetime-local]) { min-height: 44px; box-sizing: border-box; }
+  .vd input::-webkit-date-and-time-value { text-align: left; min-height: 1.25em; }
+}
+@media (max-width: 480px) {
+  .vd .tools .period-filter { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .vd .tools .period-filter input[type=month] { width: 100%; }
+}
