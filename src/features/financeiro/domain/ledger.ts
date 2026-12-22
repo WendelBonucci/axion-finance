@@ -1,4 +1,6 @@
 export type Entry = {
+  monthly?: { total: number; posted: number };
+  receipt?: string;
   bankRef?: string;
   foreign?: { currency: string; cents: number; rate: string };
   transfer?: string;

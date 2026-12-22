@@ -7,18 +7,16 @@ import StatementImport from "./StatementImport";
 export type Plan = { all: Entry[]; catalog: Catalog; write: (next: Entry[], catalog: Catalog) => void; format: (cents: number) => string };
 export function Outlook({ all, catalog, format, month }: Omit<Plan, "write"> & { month: number }) {
   const booked = all.filter((e) => !e.due || e.settled);
-  const current = totals(booked, month),
-    prev = totals(booked, month - 1);
+  const current = totals(booked, month);
+
   const key = period(month);
   const pending = all.filter((e) => !e.settled && e.due && e.due.slice(0, 7) <= key).reduce((n, e) => n + e.cents, 0);
   const balance = current.balance + (catalog.openings ?? []).filter((o) => o.month <= key).reduce((n, o) => n + (o.delta ?? 0), 0);
   return (
     <section className="ax-box ax-columns">
       <div>
-        <h3>Variação frente ao mês anterior</h3>
-        <p>
-          Receitas {format(current.revenue - prev.revenue)} · Despesas {format(current.expense - prev.expense)}
-        </p>
+        <h3>Pendências até o fim do mês</h3>
+        <strong>{format(pending)}</strong>
       </div>
       <div>
         <h3>Saldo projetado até o fim do mês</h3>

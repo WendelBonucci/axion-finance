@@ -309,6 +309,7 @@ export default function Bills({ batch, entries, allDates, month, change, save, c
                 settled = pay || !!draft.settled;
               const next = {
                 id: draft.id || crypto.randomUUID(),
+                ...(draft.receipt ? { receipt: draft.receipt } : {}),
                 due,
                 settled,
                 title: get("title"),

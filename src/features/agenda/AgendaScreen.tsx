@@ -9,7 +9,7 @@ import { useEmail } from "@/features/notificacoes/Email";
 import { useLanguage } from "@/i18n/language";
 import { preview } from "@/lib/firebase/client";
 import Editor from "./Editor";
-import { alertTime, dayKey, type EventItem, key, monthDays } from "./model";
+import { alertTime, dayKey, type EventItem, key, monthDays, weekBounds } from "./model";
 import "./agenda.css";
 
 export default function AgendaScreen() {
@@ -31,6 +31,7 @@ function Calendar() {
   const [now, tick] = useState(() => new Date());
   const [month, show] = useState(() => new Date());
   const [day, pick] = useState("");
+  const [weekly, weekView] = useState(false);
   const [filter, choose] = useState("pending");
   const [draft, edit] = useState<EventItem | null>(null);
   const [withoutAlert, flag] = useState(false);
@@ -58,7 +59,11 @@ function Calendar() {
     list.push(event);
     groups.set(date, list);
   }
-  const visible = [...groups].filter(([date]) => (day ? date === day : date.startsWith(dayKey(month).slice(0, 7))));
+  const anchor = day || (dayKey(month).slice(0, 7) === today.slice(0, 7) ? today : dayKey(month));
+  const week = weekBounds(anchor, profile.week);
+  const visible = [...groups].filter(([date]) =>
+    weekly ? date >= week.start && date <= week.end : day ? date === day : date.startsWith(dayKey(month).slice(0, 7)),
+  );
   const count = visible.reduce((n, [, items]) => n + items.length, 0);
   const fmt = (d: Date, options: Intl.DateTimeFormatOptions) => d.toLocaleDateString(language, options);
   function focus(d: Date) {
@@ -160,6 +165,46 @@ function Calendar() {
           {t("Novo evento")}
         </button>
       </div>
+      <div className="ax-line" style={{ marginBottom: 16 }}>
+        <button
+          type="button"
+          disabled={disabled || !!draft}
+          aria-pressed={!!day && !weekly}
+          onClick={() => {
+            weekView(false);
+            pick(anchor);
+          }}
+        >
+          Dia
+        </button>
+        <button
+          type="button"
+          disabled={disabled || !!draft}
+          aria-pressed={weekly}
+          onClick={() => {
+            weekView(true);
+            pick(anchor);
+          }}
+        >
+          Semana
+        </button>
+        <button
+          type="button"
+          disabled={disabled || !!draft}
+          aria-pressed={!weekly && !day}
+          onClick={() => {
+            weekView(false);
+            pick("");
+          }}
+        >
+          Mês
+        </button>
+        {weekly && (
+          <small>
+            {dateLabel(week.start, profile.date)} a {dateLabel(week.end, profile.date)}
+          </small>
+        )}
+      </div>
       <div className="ax-agenda">
         <section className="ag-calendar">
           <div className="vd-between">
@@ -169,9 +214,24 @@ function Calendar() {
                 <button
                   key={n}
                   type="button"
-                  aria-label={t(n < 0 ? "Mês anterior" : "Próximo mês")}
+                  aria-label={
+                    weekly
+                      ? n < 0
+                        ? "Semana anterior"
+                        : "Próxima semana"
+                      : day
+                        ? n < 0
+                          ? "Dia anterior"
+                          : "Próximo dia"
+                        : t(n < 0 ? "Mês anterior" : "Próximo mês")
+                  }
                   disabled={!!draft || disabled}
                   onClick={() => {
+                    if (weekly || day) {
+                      const next = new Date(`${anchor}T12:00`);
+                      next.setDate(next.getDate() + n * (weekly ? 7 : 1));
+                      return focus(next);
+                    }
                     show(new Date(month.getFullYear(), month.getMonth() + n, 1));
                     pick("");
                   }}
@@ -195,9 +255,22 @@ function Calendar() {
                   disabled={!!draft || disabled}
                   data-out={month.getMonth() !== d.getMonth()}
                   aria-current={date === today ? "date" : undefined}
-                  aria-pressed={date === day}
+                  aria-pressed={weekly ? date >= week.start && date <= week.end : date === day}
+                  onDragOver={(e) => {
+                    if (e.dataTransfer.types.includes("application/x-axion-event")) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const id = e.dataTransfer.getData("application/x-axion-event");
+                    const item = events.find((v) => v.id === id);
+                    if (!item || disabled || draft) return;
+                    const moved = new Date(item.starts);
+                    if (dayKey(moved) === date) return;
+                    moved.setFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+                    edit({ ...item, starts: moved.toISOString() });
+                  }}
                   aria-label={`${fmt(d, { dateStyle: "full" })} · ${list?.length ?? 0}`}
-                  onClick={() => (date === day ? pick("") : focus(d))}
+                  onClick={() => (date === day && !weekly ? pick("") : focus(d))}
                 >
                   {d.getDate()}
                   <span>
@@ -213,7 +286,14 @@ function Calendar() {
             <button type="button" disabled={!!draft || disabled} onClick={() => focus(new Date())}>
               {t("Hoje")}
             </button>
-            <button type="button" disabled={!!draft || disabled} onClick={() => pick("")}>
+            <button
+              type="button"
+              disabled={!!draft || disabled}
+              onClick={() => {
+                weekView(false);
+                pick("");
+              }}
+            >
               {t("Ver mês inteiro")}
             </button>
           </div>
@@ -236,7 +316,8 @@ function Calendar() {
             <>
               <div className="vd-between">
                 <h2>
-                  {day ? fmt(new Date(`${day}T12:00`), { day: "numeric", month: "long" }) : t("Eventos do mês")} <small>({count})</small>
+                  {weekly ? "Eventos da semana" : day ? fmt(new Date(`${day}T12:00`), { day: "numeric", month: "long" }) : t("Eventos do mês")}{" "}
+                  <small>({count})</small>
                 </h2>
                 <select aria-label={t("Status")} value={filter} onChange={(e) => choose(e.target.value)}>
                   <option value="pending">{t("Pendentes")}</option>
@@ -244,6 +325,7 @@ function Calendar() {
                   <option value="all">{t("Todos")}</option>
                 </select>
               </div>
+              {!!count && <small>Arraste para outro dia e confirme ou use o lápis para editar a data.</small>}
               {!count && (
                 <div className="ag-empty">
                   <CalendarDays />
@@ -256,7 +338,15 @@ function Calendar() {
                     {fmt(new Date(`${date}T12:00`), { weekday: "long" })} · {dateLabel(date, profile.date)}
                   </h3>
                   {list.map((e) => (
-                    <article key={e.id} data-done={e.done}>
+                    <article
+                      key={e.id}
+                      draggable={!disabled}
+                      onDragStart={(ev) => {
+                        ev.dataTransfer.setData("application/x-axion-event", e.id);
+                        ev.dataTransfer.effectAllowed = "move";
+                      }}
+                      data-done={e.done}
+                    >
                       <button
                         disabled={disabled}
                         type="button"

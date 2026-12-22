@@ -6,6 +6,7 @@ import PeriodFilter from "@/components/ui/PeriodFilter";
 import Tasks from "@/features/tarefas/Tasks";
 import { usePeriod } from "@/hooks/usePeriod";
 import { useLanguage } from "@/i18n/language";
+import FocusTimer from "./FocusTimer";
 export default function TasksScreen() {
   const { t: tr, language: locale } = useLanguage();
   const { month, allDates, change, today } = usePeriod();
@@ -34,6 +35,7 @@ export default function TasksScreen() {
           }}
         />
       </div>
+      <FocusTimer />
       <Tasks
         key={selectedPeriod}
         allDates={allDates}

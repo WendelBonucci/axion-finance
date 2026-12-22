@@ -7,6 +7,8 @@ import { dayOf } from "@/features/financeiro/domain/planning";
 import { useLanguage } from "@/i18n/language";
 import { preview } from "@/lib/firebase/client";
 import { useStore } from "@/providers/store";
+import { weekBounds } from "../agenda/model";
+import { useProfile } from "../configuracoes/useProfile";
 import { columns, order, priorities, progress, reorder, seed, type Task } from "./model";
 import TaskEditor from "./TaskEditor";
 
@@ -40,6 +42,10 @@ export default function Tasks({
   const now = new Date();
   const today = `${period(now.getFullYear() * 12 + now.getMonth())}-${String(now.getDate()).padStart(2, "0")}`;
   const date = (t: ListedTask) => `${period(t.sourceMonth ?? month)}-${String(t.day).padStart(2, "0")}`;
+  const { profile } = useProfile();
+  const [view, mode] = useState("Tudo");
+  const [anchor, selectDate] = useState(allDates || today.startsWith(period(month)) ? today : `${period(month)}-01`);
+  const week = weekBounds(anchor, profile.week);
   function reset() {
     rank("");
     tag("");
@@ -328,8 +334,51 @@ export default function Tasks({
         {!tasks.length && <p>{tr("Sem tarefas no período.")}</p>}
       </section>
     );
+  const filtered = tasks.filter((t) => {
+    const when = date(t);
+    return (
+      (!priority || priorities[t.priority] === priority) &&
+      (!category || (t.category || "Sem categoria") === category) &&
+      (!deadline || (deadline === "Hoje" ? when === today : deadline === "Atrasadas" ? when < today && t.status !== 2 : when > today)) &&
+      (view === "Tudo" || (view === "Dia" ? when === anchor : view === "Semana" ? when >= week.start && when <= week.end : when.startsWith(anchor.slice(0, 7))))
+    );
+  });
+  const completed = filtered.filter((t) => t.status === 2).length;
   return (
     <>
+      <section className="ax-box">
+        <div className="ax-line">
+          {["Tudo", "Dia", "Semana", "Mês"].map((v) => (
+            <button type="button" key={v} aria-pressed={view === v} onClick={() => mode(v)}>
+              {v}
+            </button>
+          ))}
+          {view !== "Tudo" && (
+            <input
+              aria-label="Data de referência"
+              type="date"
+              min={allDates ? "1900-01-01" : `${period(month)}-01`}
+              max={allDates ? "2999-12-31" : dayOf(month, 31)}
+              value={anchor}
+              onChange={(e) => {
+                if (e.target.value && e.target.validity.valid) selectDate(e.target.value);
+              }}
+            />
+          )}
+        </div>
+        {view === "Semana" && (
+          <small>
+            {week.start.split("-").reverse().join("/")} a {week.end.split("-").reverse().join("/")}
+            {!allDates ? " · apenas o mês selecionado" : ""}
+          </small>
+        )}
+        <h2>Produtividade · {filtered.length ? Math.round((100 * completed) / filtered.length) : 0}%</h2>
+        <progress aria-label="Progresso das tarefas filtradas" value={completed} max={filtered.length || 1} />
+        <small>
+          {completed} de {filtered.length} concluídas · {filtered.filter((t) => t.status !== 2 && date(t) < today).length} atrasadas ·{" "}
+          {filtered.filter((t) => t.status !== 2 && date(t) === today).length} para hoje
+        </small>
+      </section>
       <p>
         {done} de {tasks.length} {tr("concluídas ·")} {preview ? "Salvas neste navegador" : "Firestore"} · {tr("Arraste os cartões para mudar de etapa")}
       </p>
@@ -421,13 +470,7 @@ export default function Tasks({
       <div className="vd-grid vt-columns">
         {order.map((status, position) => {
           const name = columns[status];
-          const list = tasks.filter(
-            (t) =>
-              t.status === status &&
-              (!priority || priorities[t.priority] === priority) &&
-              (!category || (t.category || "Sem categoria") === category) &&
-              (!deadline || (deadline === "Hoje" ? date(t) === today : deadline === "Atrasadas" ? date(t) < today && status !== 2 : date(t) > today)),
-          );
+          const list = filtered.filter((t) => t.status === status);
           return (
             <section key={name} data-column={status} className={drag?.status === status ? "target" : ""}>
               <h2>

@@ -6,6 +6,7 @@ import { dateLabel } from "@/features/configuracoes/profile";
 import { useProfile } from "@/features/configuracoes/useProfile";
 import { type Adjustment, dailyBalances, type Entry, type Opening, period } from "@/features/financeiro/domain/ledger";
 import { useLanguage } from "@/i18n/language";
+import { duplicateIds, matches } from "../domain/routines";
 import { Bank } from "./Bank";
 
 type Props = {
@@ -47,6 +48,8 @@ export function Statement({
     { length: new Date(Math.floor(month / 12), (month % 12) + 1, 0).getDate() },
     (_, i) => `${period(month)}-${String(i + 1).padStart(2, "0")}`,
   );
+  const duplicates = duplicateIds(entries);
+  const [review, reviewOnly] = useState(false);
   const list = entries.filter(
     (e) =>
       (allDates || from || to || e.date.startsWith(period(month))) &&
@@ -54,7 +57,8 @@ export function Statement({
       (!to || e.date <= to) &&
       (!category || e.category === category) &&
       (!kind || kind * e.cents > 0) &&
-      e.title.toLowerCase().includes(query.toLowerCase()),
+      (!review || duplicates.has(e.id)) &&
+      matches(e, query),
   );
   const groups = new Map<string, Entry[]>();
   const balances = dailyBalances(entries, offsets, days);
@@ -133,7 +137,12 @@ export function Statement({
           <h2>
             <ArrowLeftRight /> {tr("Histórico de movimentações")}
           </h2>
-          <button type="button" className="new" disabled={locked} onClick={() => edit({ id: "", title: "", category: "", date: "", cents: 0 })}>
+          <button
+            type="button"
+            className="new"
+            disabled={locked}
+            onClick={() => edit({ id: "", title: "", category: "", date: allDates ? new Date().toLocaleDateString("sv-SE") : day, cents: 0 })}
+          >
             <Plus /> {tr("Novo lançamento")}
           </button>
         </div>
@@ -155,7 +164,13 @@ export function Statement({
             <option value={1}>{tr("Entradas")}</option>
             <option value={-1}>{tr("Saídas")}</option>
           </select>
-          <input type="search" aria-label={tr("Descrição")} placeholder={tr("Buscar descrição")} value={query} onChange={(e) => search(e.target.value)} />
+          <input
+            type="search"
+            aria-label="Buscar movimentações"
+            placeholder="Banco, valor, data, categoria…"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
           <button
             type="button"
             onClick={() => {
@@ -164,6 +179,7 @@ export function Statement({
               filter("");
               type(0);
               search("");
+              reviewOnly(false);
             }}
           >
             {tr("Limpar")}
@@ -191,6 +207,14 @@ export function Statement({
             </div>
           );
         })}
+        {(duplicates.size > 0 || review) && (
+          <div className="ax-line">
+            <button type="button" aria-pressed={review} onClick={() => reviewOnly(!review)}>
+              {review ? "Ver todas" : "Revisar possíveis duplicatas"}
+            </button>
+            <small>Mesma data, conta, descrição e valor. Confira antes de excluir.</small>
+          </div>
+        )}
         <div className="record headings">
           <span>{tr("Descrição")}</span>
           <span>{tr("Categoria")}</span>
@@ -212,6 +236,13 @@ export function Statement({
                   <span className={e.cents > 0 ? "pos" : "neg"}>{e.cents > 0 ? <ArrowDownLeft /> : <ArrowUpRight />}</span>
                   <span className="entry-label">
                     {e.title}
+                    {duplicates.has(e.id) && <small className="neg">Possível duplicata</small>}
+                    {e.monthly && e.monthly.posted < e.monthly.total && <small>Mensal</small>}
+                    {e.receipt?.startsWith("data:image/jpeg;base64,") && (
+                      <a className="pos" href={e.receipt} download="comprovante.jpg">
+                        Comprovante ↓
+                      </a>
+                    )}
                     <small className="bank-name">
                       <Bank name={e.account} />
                     </small>
@@ -237,11 +268,13 @@ export function Statement({
                     title={tr("Excluir movimentação?")}
                     item={e.title}
                     message={
-                      e.transfer
-                        ? "Os dois lados da transferência serão excluídos."
-                        : e.due
-                          ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto."
-                          : tr("Esta ação não poderá ser desfeita.")
+                      e.monthly && e.monthly.posted < e.monthly.total
+                        ? "Também cancela as próximas repetições. Lançamentos anteriores serão mantidos."
+                        : e.transfer
+                          ? "Os dois lados da transferência serão excluídos."
+                          : e.due
+                            ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto."
+                            : tr("Esta ação não poderá ser desfeita.")
                     }
                     onConfirm={() => save(e, true)}
                   >

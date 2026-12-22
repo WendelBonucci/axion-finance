@@ -16,12 +16,14 @@ import { useLedger } from "@/features/financeiro/useLedger";
 import Tasks from "@/features/tarefas/Tasks";
 import { usePeriod } from "@/hooks/usePeriod";
 import { useLanguage } from "@/i18n/language";
+import { Pulse, useCardOrder } from "./components/Pulse";
 export default function FinancialOverview({ finance = false }: { finance?: boolean }) {
   const { t: tr, language: locale } = useLanguage();
   const { month, allDates, change, today } = usePeriod();
   const { account, filterAccount, catalog, all, editing, edit, error, warn, locked, write, save, hidden, hide, format } = useLedger(false, allDates, change);
   const [range, span] = useState(6);
   const [manage, openManager] = useState(false);
+  const { sorting, order, toggle, move } = useCardOrder();
   if (!today) return null;
   const { entries, offsets } = accountLedger(all, catalog.openings ?? [], finance ? account : "");
   const selectedPeriod = allDates ? "todos" : month;
@@ -101,11 +103,16 @@ export default function FinancialOverview({ finance = false }: { finance?: boole
         <button type="button" aria-label={hidden ? tr("Mostrar valores") : tr("Ocultar valores")} onClick={() => hide(!hidden)}>
           {hidden ? <EyeOff /> : <Eye />}
         </button>
+        {!finance && (
+          <button type="button" className="pos" aria-pressed={sorting} onClick={() => toggle(!sorting)}>
+            {sorting ? "Concluir" : "Organizar cards"}
+          </button>
+        )}
         <PeriodFilter month={month} allDates={allDates} change={change} />
       </div>
       {error && <p role="alert">{error}</p>}
       <div className="metrics">
-        {metrics.map(([name, n, info, Icon]) => (
+        {(finance ? metrics : order.map((i) => metrics[i])).map(([name, n, info, Icon], i) => (
           <section key={name}>
             <h3>
               <Icon />
@@ -113,9 +120,20 @@ export default function FinancialOverview({ finance = false }: { finance?: boole
             </h3>
             <strong>{format(n)}</strong>
             <small>{info}</small>
+            {!finance && sorting && (
+              <div className="ax-line">
+                <button type="button" disabled={!i} aria-label={`Antecipar ${name}`} onClick={() => move(i, -1)}>
+                  ←
+                </button>
+                <button type="button" disabled={i === 3} aria-label={`Adiar ${name}`} onClick={() => move(i, 1)}>
+                  →
+                </button>
+              </div>
+            )}
           </section>
         ))}
       </div>
+      {!finance && <Pulse all={all} month={allDates ? today.getFullYear() * 12 + today.getMonth() : month} format={format} hidden={hidden} />}
       {finance
         ? !hidden && <Tools all={all} catalog={catalog} write={write} format={format} month={month} />
         : !allDates && <Outlook all={all} catalog={catalog} format={format} month={month} />}

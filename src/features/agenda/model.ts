@@ -19,3 +19,11 @@ export function monthDays(month: Date, week: 0 | 1 = 0) {
   const count = new Date(year, m + 1, 0).getDate();
   return Array.from({ length: Math.ceil((first + count) / 7) * 7 }, (_, i) => new Date(year, m, i + 1 - first));
 }
+
+export function weekBounds(anchor: string, first: 0 | 1) {
+  const date = new Date(`${anchor}T12:00`);
+  date.setDate(date.getDate() - ((date.getDay() + 7 - first) % 7));
+  const start = dayKey(date);
+  date.setDate(date.getDate() + 6);
+  return { start, end: dayKey(date) };
+}

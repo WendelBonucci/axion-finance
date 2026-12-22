@@ -9,11 +9,14 @@ import type { Catalog } from "@/features/financeiro/domain/catalog";
 import { type Entry, parseMoney } from "@/features/financeiro/domain/ledger";
 import { useLanguage } from "@/i18n/language";
 import { AccountSelect, Bank } from "./Bank";
+import Receipt from "./Receipt";
 export function Editor({ entry, save, close, options }: { entry: Entry; save: (e: Entry, remove?: boolean) => void; close: () => void; options: Catalog }) {
   const { t: tr } = useLanguage();
 
   const { profile } = useProfile();
   const [currency, selectCurrency] = useState(entry.foreign?.currency ?? (entry.id ? "BRL" : profile.currency));
+  const [receipt, attach] = useState(entry.receipt ?? "");
+  const [busy, wait] = useState(false);
   const [income, chooseType] = useState(entry.cents >= 0);
   const categories = income ? options.income : options.expense;
   const [category, selectCategory] = useState<string | null>(entry.category);
@@ -35,7 +38,16 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
           const cents = foreign ? convert(original, foreign.rate) : original;
           if (foreign && !cents) return setError("Confira o valor e a cotação em reais. Use até seis casas decimais.");
           if (!cents || !get("title") || !(category ?? get("category"))) return setError("Preencha os campos e informe um valor entre 0,01 e 999.999.999,99.");
+          if (busy) return;
+          const total = Number(data.get("months") || 1);
+          if (
+            total > 1 &&
+            (get("date") > new Date().toLocaleDateString("sv-SE") || Number(get("date").slice(0, 4)) * 12 + Number(get("date").slice(5, 7)) + total - 1 > 36000)
+          )
+            return setError("Confira a data inicial. Para lançamentos futuros, use Contas a pagar.");
           save({
+            ...(receipt ? { receipt } : {}),
+            ...(entry.monthly ? (data.has("continue") ? { monthly: entry.monthly } : {}) : total > 1 ? { monthly: { total, posted: 1 } } : {}),
             ...(foreign ? { foreign } : {}),
             id: entry.id || crypto.randomUUID(),
             ...(entry.bankRef ? { bankRef: entry.bankRef } : {}),
@@ -144,6 +156,20 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
             <input key={String(income)} name="category" required maxLength={45} autoComplete="off" />
           </label>
         )}
+        {!entry.id && (
+          <label>
+            Repetir mensalmente · meses incluindo este
+            <input type="number" name="months" min="1" max="120" defaultValue="1" required />
+            <small>O Axion repete o valor integral na data ou no próximo acesso, sem copiar o comprovante.</small>
+          </label>
+        )}
+        {entry.monthly && entry.monthly.posted < entry.monthly.total && (
+          <label>
+            <input type="checkbox" name="continue" defaultChecked /> Continuar recorrência · {entry.monthly.total - entry.monthly.posted} restantes. Alterações
+            afetam os próximos meses.
+          </label>
+        )}
+        <Receipt value={receipt} change={attach} busy={wait} />
         {error && <p role="alert">{error}</p>}
         <div className="vd-between">
           {entry.id && (
@@ -151,14 +177,18 @@ export function Editor({ entry, save, close, options }: { entry: Entry; save: (e
               title={tr("Excluir movimentação?")}
               item={entry.title}
               message={
-                entry.due ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto." : tr("Esta ação não poderá ser desfeita.")
+                entry.monthly && entry.monthly.posted < entry.monthly.total
+                  ? "Também cancela as próximas repetições. Lançamentos anteriores serão mantidos."
+                  : entry.due
+                    ? "A movimentação será removida do extrato e a conta vinculada voltará a ficar em aberto."
+                    : tr("Esta ação não poderá ser desfeita.")
               }
               onConfirm={() => save(entry, true)}
             >
               <Trash2 /> {tr("Excluir")}
             </ConfirmAction>
           )}
-          <button type="submit" className="vt-save">
+          <button type="submit" disabled={busy} className="vt-save">
             {tr("Salvar")}
           </button>
         </div>

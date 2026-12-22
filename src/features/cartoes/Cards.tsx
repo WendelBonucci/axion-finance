@@ -1,3 +1,5 @@
+import { Projection } from "./Projection";
+import "../financeiro/components/planning.css";
 import { CreditCard } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -181,6 +183,7 @@ function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolea
               <small>Compras até o dia de fechamento entram na fatura atual. A baixa é feita em Contas a pagar.</small>
             </section>
           </div>
+          <Projection key={card.id} card={card} purchases={purchases} all={all} today={today} used={used} format={format} />
           <section className="ax-box">
             <h2>Faturas e projeções</h2>
             {!bills.length && <p>Nenhuma compra neste cartão.</p>}
