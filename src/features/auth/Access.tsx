@@ -13,6 +13,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-re
 import Link from "next/link";
 import { useState } from "react";
 import Landscape from "@/components/layout/Landscape";
+import Startup from "@/components/layout/Startup";
 import { useLanguage } from "@/i18n/language";
 import { firebaseClient, preview } from "@/lib/firebase/client";
 import { registerAccess } from "./firstAccess";
@@ -30,6 +31,7 @@ export default function Access() {
   async function access(data?: FormData) {
     if (busy || preview) return;
     wait(true);
+    let navigating = false;
     setNotice("");
     try {
       const { auth } = firebaseClient();
@@ -51,6 +53,7 @@ export default function Access() {
         registerAccess(user.uid, false);
       }
       window.location.replace("/home");
+      navigating = true;
     } catch (err) {
       const code = err instanceof Error && "code" in err ? String(err.code) : "";
       const messages: Record<string, string> = {
@@ -64,7 +67,7 @@ export default function Access() {
       };
       setNotice(messages[code] ?? "Não foi possível concluir. Verifique a conexão e a configuração do Firebase.");
     } finally {
-      wait(false);
+      if (!navigating) wait(false);
     }
   }
   function change(next: typeof mode) {
@@ -73,8 +76,11 @@ export default function Access() {
     setNotice("");
   }
 
+  const opening = busy && !reset;
   return (
-    <main className="vt-access">
+    <>
+    {opening && <Startup />}
+    <main className="vt-access" inert={opening}>
       <section className="vt-art">
         <div className="vt-brand">
           <span style={{ transform: "rotate(180deg)" }} aria-hidden="true" />
@@ -187,5 +193,6 @@ export default function Access() {
       </section>
       <footer className="ax-credit">desenvolvido por Wendell Bonucci</footer>
     </main>
+    </>
   );
 }

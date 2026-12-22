@@ -2,11 +2,11 @@
 .vd .history { order: 5; }
 .daily .vd-between, .history .vd-between { flex-wrap: wrap; }
 .figures { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin: 20px 0; }
-.figures > div { padding: 14px; background: light-dark(#f1f4f6, #222326); border-radius: 10px; overflow-wrap: anywhere; }
+.figures > div { padding: 14px; background: var(--field,light-dark(#f1f4f6, #222326)); border-radius: 10px; overflow-wrap: anywhere; }
 .figures b { display: block; margin-top: 6px; font-size: 15px; }
 .figures > div:nth-child(2), .figures > div:last-child { color: var(--mint); }
 .figures > div:nth-child(3) { color: var(--coral, light-dark(#b72543, #f38d91)); }
-.figures > div:last-child { background: light-dark(#def5e8, #1b2c24); border: 1px solid light-dark(#b7deca, #33453a); }
+.figures > div:last-child { background: var(--highlight,light-dark(#def5e8, #1b2c24)); border: 1px solid light-dark(#b7deca, #33453a); }
 .daily p, .history p, .daily details { margin-top: 16px; }
 .daily details { padding-top: 12px; border-top: 1px solid var(--border); }
 .dayentry { width: 100%; padding: 10px 0; overflow-wrap: anywhere; text-align: left; }
@@ -17,29 +17,29 @@
 .record, .groupday { border-bottom: 1px solid var(--border); padding: 11px 4px; }
 .record {
   display: grid; align-items: center; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) 110px minmax( 112px, 1fr ) 80px; gap: 10px;
-  color: light-dark(#52635e, #c3c6c9); overflow-wrap: anywhere;
+  color: var(--subtle,light-dark(#52635e, #c3c6c9)); overflow-wrap: anywhere;
 }
-.record > b:first-child { color: light-dark(#17241f, #f1f2f3); }
+.record > b:first-child { color: var(--ink,light-dark(#17241f, #f1f2f3)); }
 .record b { font-weight: 500; }
 .record > b:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .record > div { display: flex; }
 .record button { width: 40px; height: 38px; justify-content: center; }
 .record button:hover { color: var(--mint); }
 .record button + button:hover { color: light-dark(#b72543, #f38d91); }
-.groupday { background: light-dark(#f1f4f6, #222326); padding: 15px 8px; }
-.groupday span { color: light-dark(#52635e, #c3c6c9); }
+.groupday { background: var(--field,light-dark(#f1f4f6, #222326)); padding: 15px 8px; }
+.groupday span { color: var(--subtle,light-dark(#52635e, #c3c6c9)); }
 .finance-view .activity > div + div { min-width: 0; overflow-wrap: anywhere; line-height: 1.6; }
 .finance-view .activity .vd-between { flex-wrap: wrap; padding: 6px 0; }
 .vd .vt-columns { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 12px; }
-.vd .vt-columns section { padding: 12px; min-height: 185px; background: light-dark(#ffffff, #1b1c1f); }
+.vd .vt-columns section { padding: 12px; min-height: 185px; background: var(--surface,light-dark(#ffffff, #1b1c1f)); }
 .vd .vt-columns section:nth-child(3) h2:before, .overview .activity .vd-between:nth-child(3) span:before { background: light-dark(#87590f, #dcb875); }
-.vd .vt-columns article { background: light-dark(#f1f4f6, #222326); }
+.vd .vt-columns article { background: var(--field,light-dark(#f1f4f6, #222326)); }
 .vd .vt-card { font-size: 13px; line-height: 1.55; padding: 14px; grid-template-columns: minmax(0, 1fr); }
 .vd .vt-card p { white-space: pre-wrap; }
 .vd .vt-card .pos { font-size: 12px; }
 .vd .vt-add { justify-content: center; border: 1px dashed light-dark(#c8d2d6, #424448); border-radius: 9px; font-size: 13px; }
-.vd .vt-add:hover { background: light-dark(#def5e8, #1b2c24); color: var(--mint); }
-.vt-editor textarea { background: light-dark(#f4f6f7, #0e0f11); border: 1px solid light-dark(#c8d2d6, #424448); padding: 10px; border-radius: 9px; resize: vertical; }
+.vd .vt-add:hover { background: var(--highlight,light-dark(#def5e8, #1b2c24)); color: var(--mint); }
+.vt-editor textarea { background: var(--canvas,light-dark(#f4f6f7, #0e0f11)); border: 1px solid light-dark(#c8d2d6, #424448); padding: 10px; border-radius: 9px; resize: vertical; }
 .vd .vt-editor { overscroll-behavior: contain; }
 @media (max-width: 1290px) {
   .vd .vt-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -78,9 +78,9 @@
 .accountbar label { min-width: 0; }
 .vd .accountbar select { max-width: 280px; color: var(--mint); }
 .bank-name { display: block; font-weight: 400; text-align: left; overflow-wrap: anywhere; margin-top: 4px; }
-.groups { gap: 4px; background: light-dark(#fafbfc, #151618); border-radius: 10px; padding: 4px; }
+.groups { gap: 4px; background: var(--rail,light-dark(#fafbfc, #151618)); border-radius: 10px; padding: 4px; }
 .groups button { flex: 1; border-radius: 8px; font-size: 13px; }
-.groups button[aria-pressed="true"] { color: var(--mint); background: light-dark(#def5e8, #1b2c24); }
+.groups button[aria-pressed="true"] { color: var(--mint); background: var(--highlight,light-dark(#def5e8, #1b2c24)); }
 .organizer .names { overflow: auto; max-height: 38dvh; }
 .names > div { border-top: 1px solid var(--border); padding: 4px 0; }
 .names span { flex: 1; overflow-wrap: anywhere; }
@@ -111,10 +111,10 @@
 .bank-choice { display: block; position: relative; min-width: 0; max-width: 100%; }
 .bank-choice:before { position: absolute; top: 50%; transform: translateY(-50%); left: 13px; pointer-events: none; }
 .vd .bank-choice select {
-  width: 100%; padding-left: 30px; color: inherit; text-overflow: ellipsis; background: light-dark(#fafbfc, #151618);
+  width: 100%; padding-left: 30px; color: inherit; text-overflow: ellipsis; background: var(--rail,light-dark(#fafbfc, #151618));
   border-color: color-mix(in srgb, currentColor 34%, transparent);
 }
-.vd .bank-choice option { background: light-dark(#ffffff, #1b1c1f); color: light-dark(#17241f, #e1e6ef); }
+.vd .bank-choice option { background: var(--surface,light-dark(#ffffff, #1b1c1f)); color: light-dark(#17241f, #e1e6ef); }
 .vd .record > b:first-child { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
 .record > b:first-child > span:first-child { flex: none; }
 .record > b:first-child > span:last-child { min-width: 0; }

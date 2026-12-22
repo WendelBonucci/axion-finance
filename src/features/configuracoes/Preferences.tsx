@@ -9,7 +9,7 @@ import Backup from "./Backup";
 import { Alerts, BotCard, IdentityCards } from "./ProfileCards";
 import { type Profile, schema } from "./profile";
 import { useProfile } from "./useProfile";
-import { preferenceKey, wallpaper } from "./wallpaper";
+import { applyTheme, preferenceKey, wallpaper } from "./wallpaper";
 
 export default function Preferences() {
   const { uid } = useAssistant();
@@ -45,12 +45,13 @@ export default function Preferences() {
     }
   }
   const [font, setFont] = useState("4");
-  const [dark, theme] = useState(true);
+  const [theme, setTheme] = useState("dark");
+  const [temporary, setTemporary] = useState(false);
   const [imageError, fail] = useState(false);
   const { language, select, t } = useLanguage();
   useEffect(() => {
     setFont(document.documentElement.dataset.font || "4");
-    theme(document.documentElement.classList.contains("dark"));
+    setTheme(document.documentElement.dataset.theme || "dark");
     mount(true);
   }, []);
   async function image(file?: File) {
@@ -113,17 +114,25 @@ export default function Preferences() {
             <label>
               {t("Tema")}
               <select
-                value={dark ? "dark" : "light"}
+                value={theme}
                 onChange={(e) => {
-                  const on = e.target.value === "dark";
-                  theme(on);
-                  document.documentElement.classList.toggle("dark", on);
-                  localStorage.setItem(preferenceKey(uid, "vt-theme"), e.target.value);
+                  const next = applyTheme(e.target.value);
+                  setTheme(next);
+                  try {
+                    localStorage.setItem(preferenceKey(uid, "vt-theme"), next);
+                    setTemporary(false);
+                  } catch {
+                    setTemporary(true);
+                  }
                 }}
               >
                 <option value="light">{t("Claro")}</option>
                 <option value="dark">{t("Escuro")}</option>
+                <option value="pink">{t("Rosa")}</option>
+                <option value="deep">{t("Dark Profundo")}</option>
+                <option value="cyberpunk">Cyberpunk</option>
               </select>
+              {temporary && <small role="status">{t("Não foi possível salvar o tema neste navegador.")}</small>}
             </label>
             <label>
               {t("Idioma")}

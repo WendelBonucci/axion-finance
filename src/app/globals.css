@@ -101,9 +101,45 @@ html[data-font="6"] {--ax-font:var(--face-6)}
 .vd .workspace {display:flex;flex-direction:column;min-height:100dvh}
 .vd .workspace>main {flex:1;margin-block:0;padding-bottom:28px}
 
-.ax-start { width: min(1080px, 92vw); margin: 6vh auto; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
-.ax-start strong { font-size: 22px; letter-spacing: -.7px; grid-column: 1/-1; }
-.ax-start span { color: var(--primary); }
-.ax-start div { min-height: 120px; border: 1px solid var(--border); background: var(--card); border-radius: 16px; }
-.ax-start div:first-of-type { grid-column: 1/-1; min-height: 160px; background: linear-gradient(110deg,var(--card),color-mix(in srgb,var(--primary) 10%,var(--card))); }
-@media (max-width: 540px) { .ax-start { grid-template-columns: 1fr; gap: 12px; } }
+html[data-theme="pink"] {
+  --background:#fff4f8; --card:#fffbfd; --sidebar:#ffe6f0; --foreground:#381329; --muted-foreground:#71425a;
+  --primary:#a41659; --primary-foreground:#fff; --muted:#f9e6ef; --accent:#ffd7e9; --border:#e5bfd2;
+  --info:#6445aa; --warning:#92420d; --expense:#af253c; --income:#076449;
+}
+html[data-theme="deep"] {
+  --background:#030405; --card:#101114; --sidebar:#090a0c; --foreground:#f3f4f6; --muted-foreground:#afb5be;
+  --primary:#c1cdda; --primary-foreground:#0b1117; --muted:#1b1d21; --accent:#232931; --border:#30343a;
+  --info:#adc1db; --warning:#edc58d; --expense:#ef999e; --income:#90cfb3;
+}
+html[data-theme="cyberpunk"] {
+  --background:#09071a; --card:#15122e; --sidebar:#100b25; --foreground:#f7f5ff; --muted-foreground:#c2bce2;
+  --primary:#32f4ff; --primary-foreground:#080921; --muted:#221e42; --accent:#302050; --border:#463b68;
+  --info:#ff64d7; --warning:#ffe958; --expense:#ff78be; --income:#5bffbb;
+}
+html:is([data-theme="pink"],[data-theme="deep"],[data-theme="cyberpunk"]) {
+  --rail:var(--sidebar); --surface:var(--card); --field:var(--muted); --canvas:var(--background); --edge:var(--border); --highlight:var(--accent);
+  --ink:var(--foreground); --subtle:var(--muted-foreground); --action:var(--primary); --action-ink:var(--primary-foreground);
+  --card-foreground:var(--foreground); --popover:var(--card); --popover-foreground:var(--foreground);
+  --secondary:var(--muted); --secondary-foreground:var(--foreground); --accent-foreground:var(--foreground);
+  --sidebar-foreground:var(--foreground); --sidebar-primary:var(--primary); --sidebar-primary-foreground:var(--primary-foreground);
+  --sidebar-accent:var(--accent); --sidebar-accent-foreground:var(--foreground); --sidebar-border:var(--border); --sidebar-ring:var(--primary);
+  --input:var(--border); --ring:var(--primary); --success:var(--income); --destructive:var(--expense); --investment:var(--info); --balance:var(--primary);
+  --chart-1:var(--primary); --chart-2:var(--info); --chart-3:var(--warning); --chart-5:var(--expense);
+}
+html[data-theme] .vd .banner .vt-land path { stroke:var(--action,#49bd80); }
+html[data-theme="cyberpunk"] .vd .banner {
+  background:linear-gradient(115deg,#15122e 30%,#321549,#102e44);
+}
+html[data-theme="cyberpunk"] .vd .banner .vt-land path:nth-child(3n) {stroke:var(--info)}
+html[data-theme="cyberpunk"] .vd aside .ax-nav h2 {color:var(--warning)}
+html[data-theme="cyberpunk"] .vd aside a[aria-current="page"] {box-shadow:inset 2px 0 var(--info)}
+.ax-start {
+  position:fixed; inset:0; z-index:1000; display:grid; place-items:center; overflow:auto; padding:20px;
+  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--primary) 7%,var(--background)),var(--background) 68%);
+}
+.ax-start div {display:grid; justify-items:center; gap:14px; font-size:13px; color:var(--muted-foreground)}
+.ax-start strong {display:flex; align-items:center; gap:9px; color:var(--foreground); font-size:30px; letter-spacing:-1.2px}
+.ax-start span {width:34px; height:29px; background:var(--primary); clip-path:polygon(0 100%,39% 0,61% 0,100% 100%,73% 100%,50% 41%,27% 100%)}
+.ax-start i {width:30px; height:30px; margin-top:6px; border-radius:50%; border:3px solid color-mix(in srgb,var(--primary) 18%,transparent); border-top-color:var(--primary)}
+@media (prefers-reduced-motion:no-preference) { .ax-start i {animation:ax-open .8s linear infinite} }
+@keyframes ax-open { to {transform:rotate(360deg)} }

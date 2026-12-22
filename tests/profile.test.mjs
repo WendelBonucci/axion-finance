@@ -83,7 +83,15 @@ test("Troca de conta no mesmo navegador isola a aparência e ignora o fundo anti
   }
   const leave = applyAppearance("a");
   assert.equal(styles.get("--ax-wall"), `url("${wall}")`);
+  for (const theme of ["pink", "deep", "cyberpunk", "invalid"]) {
+    values.set(preferenceKey("b", "vt-theme"), theme);
+    applyAppearance("b");
+    assert.equal(root.dataset.theme, theme === "invalid" ? "dark" : theme);
+    assert.equal(classes.has("dark"), theme !== "pink");
+  }
+  values.delete(preferenceKey("b", "vt-theme"));
   leave();
+  assert.equal(root.dataset.theme, "dark");
   assert.equal(styles.size, 0);
   applyAppearance("b");
   assert.equal(classes.has("has-wall"), false);

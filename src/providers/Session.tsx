@@ -2,6 +2,7 @@
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { doc, runTransaction } from "firebase/firestore";
 import { type ReactNode, useEffect, useState } from "react";
+import Startup from "@/components/layout/Startup";
 import Chat from "@/features/assistente/Chat";
 import { AssistantProvider } from "@/features/assistente/Steve";
 import Recurring from "@/features/financeiro/Recurring";
@@ -28,20 +29,6 @@ function previousData() {
 export async function logout() {
   if (!preview) await signOut(firebaseClient().auth);
   window.location.replace("/");
-}
-
-function Startup() {
-  return (
-    <main className="ax-start" aria-busy="true" aria-label="Abrindo o Axion">
-      <strong>
-        <span>Λ</span> Axion
-      </strong>
-      <div aria-hidden="true" />
-      <div aria-hidden="true" />
-      <div aria-hidden="true" />
-      <div aria-hidden="true" />
-    </main>
-  );
 }
 
 export default function Session({ children }: { children: ReactNode }) {
