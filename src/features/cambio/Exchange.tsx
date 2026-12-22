@@ -95,6 +95,7 @@ export default function Exchange({ allDates, change, month }: PeriodProps) {
       <div className="fx-top">
         <div>
           <h1>{tr("Câmbio")}</h1>
+          <p>{tr("Acompanhe o dólar e o euro e converta valores em reais.")}</p>
           <p>
             {tr("Referência diária do BCE via Frankfurter")} {last && ` · ${date(last.date)}`}
           </p>

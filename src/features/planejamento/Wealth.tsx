@@ -10,16 +10,14 @@ export default function Wealth() {
   const balance = balanceAt(l.all, l.catalog.openings ?? [], new Date().toLocaleDateString("sv-SE"));
   const { assets, debts, net } = netWorth(data.items, balance);
   return (
-    <Page
-      title="Patrimônio"
-      description="O saldo das contas já está incluído. Cadastre só valores adicionais e atualize as dívidas manualmente. Contas em aberto não entram automaticamente."
-    >
+    <Page title="Patrimônio" description="Veja seu patrimônio líquido somando bens e investimentos ao saldo das contas e descontando dívidas.">
       <div className="shelf">
         <Stat name="Patrimônio líquido" value={money(net)} />
         <Stat name="Saldo nas contas" value={money(balance)} />
         <Stat name="Bens, reservas e investimentos" value={money(assets)} />
         <Stat name="Dívidas cadastradas" value={money(debts)} />
       </div>
+      <small>O saldo das contas já está incluído. Registre apenas valores adicionais e atualize as dívidas manualmente.</small>
       <Registry {...data} kind="wealth" />
     </Page>
   );

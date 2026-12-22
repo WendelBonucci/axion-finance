@@ -68,7 +68,7 @@ function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolea
     <div className="ax-stack">
       <div className="banner">
         <h1>Cartões de crédito</h1>
-        <p>Limites, compras e faturas · cadastre apenas um apelido, nunca o número ou o código de segurança.</p>
+        <p>Registre compras, simule parcelas e acompanhe o limite e as faturas de cada cartão.</p>
       </div>
       <section className="ax-box">
         <div className="ax-line">
@@ -90,6 +90,7 @@ function Workspace({ all, catalog, write, format, demo }: Plan & { demo?: boolea
         </div>
         <details open={!card} key={card?.id ?? "first"}>
           <summary className="card-add">{t("Novo cartão")}</summary>
+          <small>Use apenas um apelido. Nunca informe o número do cartão ou o código de segurança.</small>
           <p>{demo ? "Nada será salvo. Saia da simulação para descartar os dados." : "As faturas serão adicionadas às contas a pagar."}</p>
           <CardForm accounts={catalog.account} submit={(c) => update(c, purchases)} />
         </details>

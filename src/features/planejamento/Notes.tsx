@@ -1,9 +1,12 @@
 "use client";
-import { useState } from "react";
+import { Check, ListPlus, Plus, Search } from "lucide-react";
+import { useRef, useState } from "react";
 import { note, toggleLine } from "./model";
 import { Page, Remove, useList } from "./shared";
 export default function Notes() {
   const { items, busy, save, error } = useList("ax-notes", note);
+  const content = useRef<HTMLTextAreaElement>(null);
+  const heading = useRef<HTMLInputElement>(null);
   const [editing, edit] = useState("");
   const [search, find] = useState("");
   const [body, write] = useState("");
@@ -18,7 +21,7 @@ export default function Notes() {
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated.localeCompare(a.updated));
   return (
     <Page title="Notas" description="Guarde ideias, fixe lembretes e marque os itens das suas listas.">
-      <section className="ax-box">
+      <section className="ax-box note-editor">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -35,36 +38,66 @@ export default function Notes() {
             }
           }}
         >
-          <div className="ax-fields">
-            <label>
-              Título
-              <input required maxLength={90} value={name} onChange={(e) => title(e.target.value)} />
-            </label>
-            <button type="button" disabled={body.length > 4995} onClick={() => write(`${body + (body ? "\n" : "")}[ ] `)}>
-              + Item de lista
+          <label>
+            Título
+            <input ref={heading} required maxLength={90} placeholder="Ex. Compras da semana" value={name} onChange={(e) => title(e.target.value)} />
+          </label>
+          <label>
+            Conteúdo
+            <textarea
+              ref={content}
+              maxLength={5000}
+              value={body}
+              placeholder="Escreva uma ideia ou adicione itens à lista…"
+              onChange={(e) => write(e.target.value)}
+            />
+          </label>
+          <div className="note-actions">
+            <button
+              type="button"
+              className="pos"
+              disabled={busy || body.length > 4995}
+              onClick={() => {
+                write(body + (body && !body.endsWith("\n") ? "\n" : "") + "[ ] ");
+                requestAnimationFrame(() => {
+                  const field = content.current;
+                  if (field) {
+                    field.focus();
+                    field.setSelectionRange(field.value.length, field.value.length);
+                    field.scrollTop = field.scrollHeight;
+                  }
+                });
+              }}
+            >
+              <ListPlus />
+              Item de lista
             </button>
-            <button type="submit" disabled={busy || !name.trim()}>
-              {editing ? "Salvar alterações" : "Criar nota"}
-            </button>
-            {editing && (
-              <button type="button" onClick={clear}>
-                Cancelar
+            <div>
+              {editing && (
+                <button type="button" disabled={busy} onClick={clear}>
+                  Cancelar
+                </button>
+              )}
+              <button type="submit" className="new" disabled={busy || !name.trim()}>
+                {editing ? <Check /> : <Plus />}
+                {editing ? "Salvar alterações" : "Criar nota"}
               </button>
-            )}
+            </div>
           </div>
-          <textarea
-            aria-label="Conteúdo"
-            maxLength={5000}
-            value={body}
-            placeholder="Escreva aqui. Comece uma linha com [ ] para criar uma tarefa."
-            onChange={(e) => write(e.target.value)}
-          />
         </form>
         {error && <p role="alert">{error}</p>}
-        <input aria-label="Buscar notas" type="search" value={search} onChange={(e) => find(e.target.value)} placeholder="Buscar notas…" />
       </section>
+      <div className="note-toolbar">
+        <h2>
+          Minhas notas <small>({list.length})</small>
+        </h2>
+        <label>
+          <Search aria-hidden="true" />
+          <input aria-label="Buscar notas" type="search" value={search} onChange={(e) => find(e.target.value)} placeholder="Buscar notas…" />
+        </label>
+      </div>
       {!list.length && <small>{search ? "Nenhuma nota encontrada." : "Sua primeira nota aparecerá aqui."}</small>}
-      <div className="shelf">
+      <div className="shelf note-shelf">
         {list.map((n) => {
           const change = (patch: Partial<typeof n>) => save(items.map((v) => (v.id === n.id ? { ...v, ...patch, updated: new Date().toISOString() } : v)));
           return (
@@ -102,7 +135,8 @@ export default function Notes() {
                     edit(n.id);
                     title(n.name);
                     write(n.body);
-                    window.scrollTo(0, 0);
+                    heading.current?.focus();
+                    heading.current?.scrollIntoView({ block: "center" });
                   }}
                 >
                   Editar

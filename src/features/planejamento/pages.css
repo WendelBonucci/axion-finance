@@ -94,3 +94,127 @@
     min-height: 42px;
   }
 }
+.vd .note-editor form,
+.vd .note-editor label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.vd .note-editor label {
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.vd .note-editor :is(input, textarea),
+.vd .note-toolbar input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  background: light-dark(#f7f9f8, #141517);
+  border: 1px solid light-dark(#ced9d4, #36383b);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.vd .note-editor textarea {
+  min-height: 136px;
+  font-size: 14px;
+}
+.vd .note-editor :is(input, textarea):focus-visible,
+.vd .note-toolbar input:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.note-toolbar,
+.note-toolbar label,
+.note-actions,
+.note-actions > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.note-toolbar,
+.note-actions {
+  justify-content: space-between;
+}
+.vd .note-actions button {
+  min-height: 42px;
+  justify-content: center;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.vd .note-actions .pos {
+  background: color-mix(in srgb, var(--mint) 9%, transparent);
+}
+.note-toolbar {
+  margin-top: 8px;
+}
+.note-toolbar label {
+  position: relative;
+  width: min(100%, 330px);
+}
+.note-toolbar svg {
+  position: absolute;
+  left: 13px;
+  opacity: 0.65;
+  pointer-events: none;
+}
+.vd .note-toolbar input {
+  padding: 10px 12px 10px 40px;
+}
+.vd .note-shelf {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 325px), 1fr));
+}
+.vd .note-shelf .ax-box {
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+}
+.note-shelf h2,
+.note-shelf .note-body {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.note-shelf .note-body label {
+  display: flex;
+  align-items: baseline;
+}
+.note-shelf .note-body input {
+  flex: none;
+}
+.note-shelf label:has(:checked) {
+  opacity: 0.7;
+  text-decoration: line-through;
+}
+.vd .note-shelf .ax-line {
+  padding-top: 10px;
+  border-top: 1px solid var(--ax-edge);
+  gap: 6px;
+}
+.vd .note-shelf .ax-line button {
+  color: inherit;
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 8px;
+}
+.vd .note-shelf .ax-line button:hover {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 8%, transparent);
+}
+@media (max-width: 640px) {
+  .note-toolbar label,
+  .note-actions > div {
+    width: 100%;
+  }
+  .vd .note-actions button {
+    flex: 1;
+    min-height: 44px;
+  }
+  .vd .note-editor :is(input, textarea),
+  .vd .note-toolbar input {
+    font-size: 16px;
+  }
+}

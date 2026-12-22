@@ -168,3 +168,12 @@
 @media (max-width: 960px) {
   .vd .vt-columns { grid-template-columns: 1fr; }
 }
+
+.vd { --ax-edge: light-dark(rgb(26 62 47 / 10%), rgb(227 244 237 / 6%)); }
+.vd .workspace main :is(section, .ax-box, .banner, .vt-columns article) { border-color:var(--ax-edge); }
+.vd main .banner > h1, .vd main .banner > p { position:relative; }
+.vd main .banner > h1 + p { max-width:min(65ch,60%); line-height:1.6; margin-top:8px; text-wrap:pretty; }
+@media(max-width:760px){
+  .vd main .banner > h1 + p { max-width:100%; }
+  .vd main .banner .vt-land { opacity:.18; }
+}

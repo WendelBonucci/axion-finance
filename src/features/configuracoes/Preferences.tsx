@@ -82,7 +82,7 @@ export default function Preferences() {
       <div className="banner">
         <Landscape />
         <h1>{t("Configurações")}</h1>
-        <p>{t("O Axion-finance é um sistema de gestão financeira e tarefas pessoais para ajudar você a controlar seus gastos e organizar a rotina.")}</p>
+        <p>{t("Personalize seu perfil, a aparência, o assistente e os avisos por e-mail.")}</p>
       </div>
       <fieldset className="ax-tabs" aria-label={t("Configurações")}>
         {(
@@ -200,7 +200,18 @@ export default function Preferences() {
             <Database />
             {t("Dados pessoais")}
           </h3>
-          {page === 3 && (draft ? <p>Salve ou descarte as alterações antes de usar o backup.</p> : <Backup />)}
+          {page === 3 &&
+            (draft ? (
+              <p>Salve ou descarte as alterações antes de usar o backup.</p>
+            ) : (
+              <>
+                {" "}
+                <p>
+                  {t("O Axion-finance é um sistema de gestão financeira e tarefas pessoais para ajudar você a controlar seus gastos e organizar a rotina.")}
+                </p>
+                <Backup />
+              </>
+            ))}
         </section>
       </div>
       {(draft || message) && (

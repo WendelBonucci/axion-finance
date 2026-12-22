@@ -97,6 +97,14 @@ const labels: Record<string, [string, string]> = {
   dias: ["days", "días"],
   Ambas: ["Both", "Ambas"],
   "Referência sem impostos ou tarifas.": ["Reference only, excluding taxes and fees.", "Referencia sin impuestos ni comisiones."],
+  "Personalize seu perfil, a aparência, o assistente e os avisos por e-mail.": [
+    "Customize your profile, appearance, assistant and email alerts.",
+    "Personaliza tu perfil, la apariencia, el asistente y los avisos por correo.",
+  ],
+  "Acompanhe o dólar e o euro e converta valores em reais.": [
+    "Track the US dollar and euro and convert amounts to Brazilian reais.",
+    "Consulta el dólar y el euro y convierte importes a reales.",
+  ],
   "Referência diária do BCE via Frankfurter": ["Daily ECB reference via Frankfurter", "Referencia diaria del BCE vía Frankfurter"],
   "Informe o e-mail cadastrado para receber o link de recuperação.": [
     "Enter your email to get a reset link.",
@@ -213,9 +221,15 @@ const labels: Record<string, [string, string]> = {
   ],
   "Gestão financeira": ["Financial management", "Gestión financiera"],
   "Organize prioridades e acompanhe prazos.": ["Set priorities and track deadlines.", "Organiza prioridades y plazos."],
-  "Gerencie entradas, saídas e categorias.": ["Manage income, expenses and categories.", "Gestiona ingresos, gastos y categorías."],
-  "Suas finanças e atividades de todo o período.": ["All finances and activities.", "Tus finanzas y actividades de todo el período."],
-  "Suas finanças e atividades do mês.": ["Your finances and activities this month.", "Tus finanzas y actividades del mes."],
+  "Registre receitas e despesas, importe extratos e confira o saldo por conta.": [
+    "Manage income, expenses and categories.",
+    "Gestiona ingresos, gastos y categorías.",
+  ],
+  "Confira seu saldo, os próximos vencimentos e o progresso das tarefas.": ["All finances and activities.", "Tus finanzas y actividades de todo el período."],
+  "Confira o resultado financeiro e o progresso das tarefas do mês selecionado.": [
+    "Your finances and activities this month.",
+    "Tus finanzas y actividades del mes.",
+  ],
   "Banco ou carteira": ["Bank or wallet", "Banco o cartera"],
   "Gerenciar contas e categorias": ["Manage accounts and categories", "Gestionar cuentas y categorías"],
   "Quadro de atividades": ["Task board", "Tablero de actividades"],
