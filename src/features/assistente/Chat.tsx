@@ -1,7 +1,7 @@
 "use client";
 
 import type { User } from "firebase/auth";
-import { Paperclip, Send, X } from "lucide-react";
+import { MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { type FormEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 import { focuses } from "@/features/configuracoes/profile";
 import { useProfile } from "@/features/configuracoes/useProfile";
@@ -64,6 +64,13 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   const focus = profile.focus === "custom" ? profile.custom : focuses[profile.focus];
   const name = profile.name.trim() || "Axion";
   const mascot = profile.mascot || "💬";
+  const avatar = (
+    <span className={s.avatar} aria-hidden="true">
+      {mascot}
+    </span>
+  );
+  const greeting =
+    language === "en" ? "Hi! How can I help you today?" : language === "es" ? "¡Hola! ¿En qué puedo ayudarte hoy?" : "Olá! Como posso ajudar hoje?";
   const retryAfter = useRef(0);
   const [animated, animate] = useState("");
   const [drafts, review] = useState<Draft[]>([]);
@@ -80,7 +87,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
   const last = messages.at(-1)?.id;
   const report = messages.at(-1)?.query;
   useEffect(() => {
-    if (open) input.current?.focus();
+    if (open && window.matchMedia("(pointer: fine)").matches) input.current?.focus();
   }, [open]);
   useEffect(() => {
     if (open && last && list.current) {
@@ -237,12 +244,12 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
         aria-expanded={open}
         onClick={() => (open ? close() : toggle(true))}
       >
-        {open ? <X /> : <span aria-hidden="true">{mascot}</span>}
+        {open ? <X /> : <MessageCircle size={24} aria-hidden="true" />}
       </button>
       {open && (
         <section aria-label={`${name} · Axion`} className={s.panel}>
           <header>
-            <span aria-hidden="true">{mascot}</span>
+            {avatar}
             <div className={s.identity}>
               <strong>{name}</strong>
               <small>{tr("Assistente de IA")}</small>
@@ -266,34 +273,45 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
           ) : (
             <>
               <div ref={list} role="log" className={s.list}>
-                <p>
-                  {profile.focus !== "general" && language === "pt-BR" ? (
-                    <>Foco de hoje · {focus}. Qual o próximo passo?</>
+                <div className={s.reply}>
+                  {avatar}
+                  <p>{greeting}</p>
+                </div>
+                {messages.map((m) =>
+                  m.role === "user" ? (
+                    <p key={m.id} data-role="user">
+                      {m.content}
+                    </p>
                   ) : (
-                    tr("Quer conferir suas contas ou registrar um gasto? Se já pagou, diga quanto, quando e com o que gastou. Você revisa antes de salvar.")
-                  )}
-                </p>
-                {messages.map((m) => (
-                  <p key={m.id} data-role={m.role}>
-                    {m.query ? (
-                      <>
-                        <LedgerReply query={m.query} raw={raw} language={language} />
-                        {profile.tone === "coach" && language === "pt-BR" && (
-                          <small style={{ display: "block" }}>
-                            {profile.focus === "general"
-                              ? "Que tal definir um próximo passo para hoje?"
-                              : `Qual ação de hoje te aproxima do seu objetivo de ${focus}?`}
-                          </small>
+                    <div className={s.reply} key={m.id}>
+                      {avatar}
+                      <p>
+                        {m.query ? (
+                          <>
+                            <LedgerReply query={m.query} raw={raw} language={language} />
+                            {profile.tone === "coach" && language === "pt-BR" && (
+                              <small style={{ display: "block" }}>
+                                {profile.focus === "general"
+                                  ? "Que tal definir um próximo passo para hoje?"
+                                  : `Qual ação de hoje te aproxima do seu objetivo de ${focus}?`}
+                              </small>
+                            )}
+                          </>
+                        ) : m.id === animated && m.id === last ? (
+                          <SteveReply text={m.content} />
+                        ) : (
+                          m.content
                         )}
-                      </>
-                    ) : m.id === animated && m.id === last ? (
-                      <SteveReply text={m.content} />
-                    ) : (
-                      m.content
-                    )}
-                  </p>
-                ))}
-                {busy && <p>{tr("Respondendo…")}</p>}
+                      </p>
+                    </div>
+                  ),
+                )}
+                {busy && (
+                  <div className={s.reply}>
+                    {avatar}
+                    <p>{tr("Respondendo…")}</p>
+                  </div>
+                )}
               </div>
               <div className={s.quick}>
                 <button type="button" aria-pressed={insight === "balance"} onClick={() => show(insight === "balance" ? null : "balance")}>
