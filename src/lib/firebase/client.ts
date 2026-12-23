@@ -37,7 +37,7 @@ export function firebaseClient() {
   return { auth: getAuth(app), db: getFirestore(app) };
 }
 
-export async function apiFetch(path: "/api/chat" | "/api/reminders" | "/api/cambio", init: RequestInit) {
+export async function apiFetch(path: "/api/support" | "/api/chat" | "/api/reminders" | "/api/cambio", init: RequestInit) {
   const headers = new Headers(init.headers);
   if (siteKey && !preview) {
     firebaseClient();

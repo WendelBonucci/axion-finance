@@ -289,9 +289,9 @@ const responses = {
     "No puedo confirmar esa función en Axion. ¿Qué quieres hacer?",
   ],
   support: [
-    "O Axion ainda não tem um canal de atendimento humano. Pode me contar o que aconteceu? Vou tentar ajudar por aqui.",
-    "Axion doesn’t have a human support channel yet. What happened?",
-    "Axion aún no tiene atención humana. ¿Qué pasó?",
+    "Em Configurações → Suporte, escolha o tipo de solicitação, preencha o assunto e a mensagem e toque em Enviar mensagem. Use sua conta verificada e guarde o protocolo. O atendimento é por e-mail, sem prazo garantido ou acompanhamento pelo site.",
+    "Go to Settings → Support. Choose a request type, enter the subject and message, then select Send message. Save your reference. Support is by email with no guaranteed response time.",
+    "Ve a Configuración → Soporte. Elige el tipo, escribe el asunto y el mensaje y pulsa Enviar mensaje. Guarda el protocolo. La atención es por correo, sin plazo garantizado.",
   ],
   period: ["Qual período você quer consultar?", "Which period should I check?", "¿Qué período quieres consultar?"],
   amount: ["Qual foi o valor?", "How much was it?", "¿Cuál fue el importe?"],
@@ -313,7 +313,7 @@ export function supportRequest(message: string) {
     .toLowerCase();
   if (/\bsuporte (a|para|ao|aos|de) (arquivos?|pdf|ofx|csv|importacao|extratos?)\b/.test(q)) return false;
   return (
-    /\b(suporte|soporte|support|sac|atendimento|atendente|ouvidoria|falar com (um |uma )?(humano|pessoa)|central de ajuda|help desk|contato do axion|telefone do axion|whatsapp do axion)\b/.test(
+    /\b(suporte|soporte|support|sac|chamados?|tickets?|protocolo do chamado|(enviar|mandar|fazer) (uma )?sugestao|relatar (um )?problema|reportar (um )?(erro|bug)|sugerir (uma )?(melhoria|atualizacao)|open (a )?ticket|abrir un caso|atendimento|atendente|ouvidoria|falar com (um |uma )?(humano|pessoa)|central de ajuda|help desk|contato do axion|telefone do axion|whatsapp do axion)\b/.test(
       q,
     ) && !/^(gastei|paguei|recebi|registre|lance|quanto gastei)\b/.test(q)
   );

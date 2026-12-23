@@ -1,5 +1,5 @@
 "use client";
-import { Database, ImageIcon, Mail, Palette, UserRound } from "lucide-react";
+import { Database, Headset, ImageIcon, Mail, Palette, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Landscape from "@/components/layout/Landscape";
 import { useAssistant } from "@/features/assistente/Steve";
@@ -8,6 +8,7 @@ import { useLanguage } from "@/i18n/language";
 import Backup from "./Backup";
 import { Alerts, BotCard, IdentityCards } from "./ProfileCards";
 import { type Profile, schema } from "./profile";
+import Support from "./Support";
 import { useProfile } from "./useProfile";
 import { applyTheme, preferenceKey, wallpaper } from "./wallpaper";
 
@@ -83,7 +84,11 @@ export default function Preferences() {
       <div className="banner">
         <Landscape />
         <h1>{t("Configurações")}</h1>
-        <p>{t("Personalize seu perfil, a aparência, o assistente e os avisos por e-mail. Escolha como quer ser chamado, ajuste o calendário e gerencie seu backup.")}</p>
+        <p>
+          {t(
+            "Personalize seu perfil, a aparência, o assistente e os avisos por e-mail. Escolha como quer ser chamado, ajuste o calendário e gerencie seu backup.",
+          )}
+        </p>
       </div>
       <fieldset className="ax-tabs" aria-label={t("Configurações")}>
         {(
@@ -92,6 +97,7 @@ export default function Preferences() {
             ["Aparência", Palette],
             ["E-mails", Mail],
             ["Dados", Database],
+            [language === "en" ? "Support" : language === "es" ? "Soporte" : "Suporte", Headset],
           ] as const
         ).map(([label, Icon], index) => (
           <button key={label} type="button" aria-pressed={page === index} onClick={() => show(index)}>
@@ -132,7 +138,7 @@ export default function Preferences() {
                 <option value="deep">{t("Dark Profundo")}</option>
                 <option value="cyberpunk">Cyberpunk</option>
               </select>
-              {temporary && <small role="status">{t("Não foi possível salvar o tema neste navegador.")}</small>}
+              {temporary && <output>{t("Não foi possível salvar o tema neste navegador.")}</output>}
             </label>
             <label>
               {t("Idioma")}
@@ -222,6 +228,9 @@ export default function Preferences() {
               </>
             ))}
         </section>
+      </div>
+      <div className="ax-prefs-grid" hidden={page !== 4}>
+        <Support key={uid} />
       </div>
       {(draft || message) && (
         <div className="ax-save">

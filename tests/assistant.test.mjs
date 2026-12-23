@@ -12,9 +12,18 @@ const { guide, verifiedReply, options } = await import("../src/features/assisten
 hooks.deregister();
 const source = { keys: () => [], getItem: () => null };
 const reply = (q, data = {}, prev = "") => currentReply(q, "pt-BR", { ...source, getItem: (k) => data[k] ?? null }, "[]", false, prev);
-test("Atendimento humano indisponível mesmo no modo local", () => {
-  for (const q of ["onde posso falar com o suporte?", "Tem atendimento 24h?", "Telefone do Axion", "Como falar com um atendente?"]) {
-    assert.match(reply(q), /não tem um canal/);
+test("Suporte por e-mail também no guia local", () => {
+  for (const q of [
+    "onde posso falar com o suporte?",
+    "Tem atendimento 24h?",
+    "Telefone do Axion",
+    "Como falar com um atendente?",
+    "Como abrir um chamado?",
+    "Quero enviar uma sugestão de atualização",
+  ]) {
+    assert.match(reply(q), /Configurações → Suporte/);
+    assert.match(reply(q), /por e-mail/);
+    assert.doesNotMatch(reply(q), /24h|telefone|WhatsApp/);
     assert.equal(guide(q, "pt-BR", true), reply(q));
   }
   assert.equal(reply("Tem suporte a PDF?"), null);
