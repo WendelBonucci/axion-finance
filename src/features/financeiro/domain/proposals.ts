@@ -45,7 +45,7 @@ export function prepare(d: Draft, catalog: Catalog): Entry | null {
   };
 }
 export function duplicate(a: Entry, b: Entry) {
-  if (a.bankRef && a.bankRef === b.bankRef && a.account === b.account) return true;
+  if (a.bankRef && b.bankRef && a.account === b.account) return a.bankRef === b.bankRef && Math.sign(a.cents) === Math.sign(b.cents);
   return (
     a.date === b.date &&
     a.cents === b.cents &&

@@ -117,14 +117,15 @@ export function extract(text: string, account: string) {
 }
 export function duplicates(entries: Entry[], batch: Entry[]) {
   const refs = new Set<string>(),
-    signatures = new Set<string>(),
+    signatures = new Map<string, boolean>(),
     ids = new Set<string>();
   function visit(r: Entry, check: boolean) {
-    const ref = r.bankRef && JSON.stringify([r.account, r.bankRef]);
+    const ref = r.bankRef && JSON.stringify([r.account, r.bankRef, Math.sign(r.cents)]);
     const signature = JSON.stringify([r.account, r.date, normalize(r.title), r.cents]);
-    if (check && ((ref && refs.has(ref)) || signatures.has(signature))) ids.add(r.id);
+    const withoutRef = signatures.get(signature);
+    if (check && ((ref && refs.has(ref)) || withoutRef || (!ref && signatures.has(signature)))) ids.add(r.id);
     if (ref) refs.add(ref);
-    signatures.add(signature);
+    signatures.set(signature, !!withoutRef || !ref);
   }
   for (const e of entries) if (!e.due || e.settled) visit(e, false);
   for (const e of batch) visit(e, true);

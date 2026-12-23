@@ -7,10 +7,11 @@ import { useLanguage } from "@/i18n/language";
 
 const releases = [
   {
-    id: "2026-12-23.1",
+    id: "2026-12-23.2",
     date: "2026-12-23",
     title: ["Extrato do Mercado Pago em PDF", "Mercado Pago PDF statements", "Extractos PDF de Mercado Pago"],
     notes: [
+      ["Corrigimos a leitura de descrições em várias linhas e a identificação de estornos e compras repetidas.", "Improved multiline descriptions, refunds and repeat purchases.", "Corregimos las descripciones de varias líneas, los reembolsos y las compras repetidas."],
       ["Importe pelo Financeiro ou pelo clipe do chat. Use um PDF com texto, sem senha, de até 2 MB. Confira os valores antes de salvar.", "Select a text PDF up to 2 MB without a password in Finance or chat. Review before saving.", "Selecciona un PDF con texto sin contraseña de hasta 2 MB en Finanzas o en el chat. Revisa antes de guardar."],
     ],
   },

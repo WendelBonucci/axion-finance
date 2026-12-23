@@ -8,7 +8,7 @@ const hook = registerHooks({
     return next(path.startsWith(".") && !path.endsWith(".ts") ? path + ".ts" : path, ctx);
   },
 });
-const { parsePdfRows, isPdf, readPdf } = await import("../src/features/financeiro/domain/pdf.ts");
+const { parseMercadoPages, parsePdfRows, isPdf, readPdf } = await import("../src/features/financeiro/domain/pdf.ts");
 const { duplicates } = await import("../src/features/financeiro/domain/import.ts");
 hook.deregister();
 
@@ -31,4 +31,32 @@ test("PDF aceita extensão ou MIME e rejeita conteúdo falso e tamanho excessivo
   await assert.rejects(readPdf(new File(["dados"], "extrato.pdf"), "MP"), /inválido/);
   await assert.rejects(readPdf(new File([new Uint8Array(2000001)], "extrato.pdf"), "MP"), /2 MB/);
   assert.match(guide("Como importar extrato PDF?", "pt-BR"), /Mercado Pago/);
+});
+
+test("Mercado Pago reúne descrições entre páginas e verifica o saldo de cada linha", () => {
+  const cell = (str, x, y) => ({ str, transform: [1, 0, 0, 1, x, y], width: 10 });
+  const head = [cell("Descrição", 90, 440), cell("ID da operação", 190, 440)];
+  const first = [
+    cell("DETALHE DOS MOVIMENTOS", 160, 460), ...head,
+    cell("Saldo inicial:", 40, 510), cell("R$ 100,00", 90, 510),
+    cell("Entradas:", 160, 520), cell("R$ 0,00", 210, 520),
+    cell("Saidas:", 160, 500), cell("R$ -10,00", 210, 500),
+    cell("Saldo final:", 320, 510), cell("R$ 90,00", 370, 510),
+    cell("Pagamento com Pix", 90, 95),
+  ];
+  const next = [...head, cell("Loja", 90, 412), cell("01-01-2026", 40, 414),
+    cell("12345678", 190, 414), cell("R$ -10,00", 300, 414), cell("R$ 90,00", 370, 414)];
+  const rows = parseMercadoPages([first, next], "Mercado Pago");
+  assert.equal(rows[0].title, "Pagamento com Pix Loja");
+  assert.equal(rows[0].cents, -1000);
+  next.at(-1).str = "R$ 80,00";
+  assert.throws(() => parseMercadoPages([first, next], "Mercado Pago"), /saldos/);
+});
+
+test("Distingue operações iguais com IDs diferentes e estornos com o mesmo ID", () => {
+  const [row] = parsePdfRows([...header, "01/01/2026 Loja 12345678 R$ -10,00 R$ 90,00"], "Mercado Pago");
+  const batch = [row, { ...row, id: "segunda", bankRef: "87654321" }, { ...row, id: "estorno", cents: 1000 }];
+  assert.equal(duplicates([], batch).size, 0);
+  assert.equal(duplicates(batch, batch).size, 3);
+  assert.ok(duplicates([{ ...row, bankRef: undefined }], [row]).has(row.id));
 });

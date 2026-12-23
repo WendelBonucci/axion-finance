@@ -1,5 +1,7 @@
 import { extract } from "./import";
 
+import { parseMoney } from "./ledger";
+
 type Text = { str: string; transform: number[]; width: number };
 export function pageLines(items: Text[]) {
   const lines: string[] = [];
@@ -66,6 +68,67 @@ export function parsePdfRows(lines: string[], account: string) {
   return extract(csv.join("\n"), account);
 }
 
+function signedCents(value: string) {
+  const raw = value.replace(/\s/g, "").replace(/[−–—]/g, "-");
+  if (!/^(?:[+-]?R\$|R\$[+-]?)(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}$/.test(raw)) throw Error(unsupported);
+  return (raw.includes("-") ? -1 : 1) * parseMoney(raw.replace(/R\$|[+-]/g, ""));
+}
+
+export function parseMercadoPages(pages: Text[][], account: string) {
+  const first = pages[0] ?? [];
+  const label = (t: Text) => t.str.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  if (!first.some(t => label(t) === "detalhe dos movimentos") || !first.some(t => label(t) === "id da operacao")) return null;
+  const x = (t: Text) => t.transform[4];
+  const y = (t: Text) => t.transform[5];
+  const mismatch = "Os valores não conferem com os saldos do PDF. Nenhum lançamento foi importado. Use OFX ou CSV.";
+  function summary(key: string) {
+    const field = first.find(t => label(t) === key + ":");
+    if (!field) throw Error(unsupported);
+    const amount = first.filter(t => x(t) > x(field) && Math.abs(y(t) - y(field)) < 3 && t.str.includes("R$")).sort((a,b) => x(a)-x(b))[0];
+    if (!amount) throw Error(unsupported);
+    return signedCents(amount.str);
+  }
+  let balance = summary("saldo inicial");
+  let income = 0;
+  let expenses = 0;
+  let carry = "";
+  const csv = ["Data;Descrição;Valor;ID"];
+  for (const items of pages) {
+    const heading = items.find(t => label(t) === "descricao");
+    if (!heading) throw Error(unsupported);
+    const table = items.filter(t => y(t) < y(heading) - 4 && t.str.trim()).sort((a,b) => y(b)-y(a));
+    const dates = table.filter(t => dateStart.test(t.str.trim()) && x(t) < x(heading));
+    if (dates.length + csv.length > 501) throw Error("Importe até 500 lançamentos por arquivo.");
+    const groups: Text[][] = [];
+    for (const item of table) {
+      if (Math.abs(x(item) - x(heading)) > 2) continue;
+      const last = groups.at(-1)?.at(-1);
+      if (!last || y(last) - y(item) > 17) groups.push([]);
+      groups[groups.length - 1].push(item);
+    }
+    if (groups.length < dates.length || groups.length > dates.length + 1) throw Error(unsupported);
+    for (const [index, date] of dates.entries()) {
+      const group = groups[index];
+      if (!group.some(t => Math.abs(y(t) - y(date)) < 10)) throw Error(unsupported);
+      const title = [carry, ...group.map(t => t.str.trim())].join(" ").trim();
+      carry = "";
+      const cells = table.filter(t => x(t) > x(heading) + 2 && Math.abs(y(t) - y(date)) < 3).sort((a,b) => x(a)-x(b));
+      if (cells.length !== 3 || !/^\d{7,30}$/.test(cells[0].str.trim())) throw Error(unsupported);
+      const amount = signedCents(cells[1].str);
+      balance += amount;
+      if (balance !== signedCents(cells[2].str)) throw Error(mismatch);
+      if (amount > 0) income += amount;
+      else expenses += amount;
+      const stamp = date.str.trim().replace(/[.-]/g, "/");
+      csv.push(`${stamp};"${title.replaceAll('"', '""')}";${(amount / 100).toFixed(2)};${cells[0].str.trim()}`);
+      if (csv.length > 501) throw Error("Importe até 500 lançamentos por arquivo.");
+    }
+    if (groups.length > dates.length) carry = groups[dates.length].map(t => t.str.trim()).join(" ");
+  }
+  if (carry || income !== summary("entradas") || expenses !== summary("saidas") || balance !== summary("saldo final")) throw Error(mismatch);
+  return extract(csv.join("\n"), account);
+}
+
 export function isPdf(file: File) {
   return /\.pdf$/i.test(file.name) || file.type.toLowerCase() === "application/pdf";
 }
@@ -77,7 +140,7 @@ export async function readPdf(file: File, account: string) {
   const pdf = await import("pdfjs-dist/legacy/build/pdf.mjs").catch(() => { throw Error("Não foi possível carregar o leitor de PDF. Recarregue a página."); });
   pdf.GlobalWorkerOptions.workerSrc = "/ax-pdf-5.4.624.worker.min.mjs";
   const task = pdf.getDocument({ data, isEvalSupported: false, useSystemFonts: false, disableFontFace: true, stopAtErrors: true });
-  const lines: string[] = [];
+  const pages: Text[][] = [];
   let size = 0;
   const limit = "PDF muito extenso. Exporte um período menor (até 50 páginas).";
   try {
@@ -93,7 +156,7 @@ export async function readPdf(file: File, account: string) {
         if (size > 500000) throw Error(limit);
         items.push(item);
       }
-      lines.push(...pageLines(items));
+      pages.push(items);
       page.cleanup();
     }
   } catch (err) {
@@ -103,5 +166,5 @@ export async function readPdf(file: File, account: string) {
   } finally {
     await task.destroy();
   }
-  return parsePdfRows(lines, account);
+  return parseMercadoPages(pages, account) ?? parsePdfRows(pages.flatMap(pageLines), account);
 }
