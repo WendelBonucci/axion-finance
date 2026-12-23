@@ -1,5 +1,6 @@
 import { extract } from "./import";
 
+import type { StatementBalance } from "./reconcile";
 import { parseMoney } from "./ledger";
 
 type Text = { str: string; transform: number[]; width: number };
@@ -74,7 +75,7 @@ function signedCents(value: string) {
   return (raw.includes("-") ? -1 : 1) * parseMoney(raw.replace(/R\$|[+-]/g, ""));
 }
 
-export function parseMercadoPages(pages: Text[][], account: string) {
+export function parseMercadoPages(pages: Text[][], account: string, report?: (info: StatementBalance) => void) {
   const first = pages[0] ?? [];
   const label = (t: Text) => t.str.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   if (!first.some(t => label(t) === "detalhe dos movimentos") || !first.some(t => label(t) === "id da operacao")) return null;
@@ -126,14 +127,23 @@ export function parseMercadoPages(pages: Text[][], account: string) {
     if (groups.length > dates.length) carry = groups[dates.length].map(t => t.str.trim()).join(" ");
   }
   if (carry || income !== summary("entradas") || expenses !== summary("saidas") || balance !== summary("saldo final")) throw Error(mismatch);
-  return extract(csv.join("\n"), account);
+  const rows = extract(csv.join("\n"), account);
+  const period = first.map(t => t.str).join(" ").match(/(\d{2})[-/](\d{2})[-/](\d{4})\s+(?:al|a|até)\s+(\d{2})[-/](\d{2})[-/](\d{4})/i);
+  if (period) {
+    const start = `${period[3]}-${period[2]}-${period[1]}`;
+    const end = `${period[6]}-${period[5]}-${period[4]}`;
+    if (rows.every(row => row.date >= start && row.date <= end)) {
+      report?.({ account, start, end, initial: summary("saldo inicial"), final: balance });
+    }
+  }
+  return rows;
 }
 
 export function isPdf(file: File) {
   return /\.pdf$/i.test(file.name) || file.type.toLowerCase() === "application/pdf";
 }
 
-export async function readPdf(file: File, account: string) {
+export async function readPdf(file: File, account: string, report?: (info: StatementBalance) => void) {
   if (file.size > 2000000) throw Error("O PDF deve ter até 2 MB.");
   const data = new Uint8Array(await file.arrayBuffer());
   if (new TextDecoder().decode(data.subarray(0, 5)) !== "%PDF-") throw Error("Arquivo inválido. Selecione o PDF original.");
@@ -166,5 +176,5 @@ export async function readPdf(file: File, account: string) {
   } finally {
     await task.destroy();
   }
-  return parseMercadoPages(pages, account) ?? parsePdfRows(pages.flatMap(pageLines), account);
+  return parseMercadoPages(pages, account, report) ?? parsePdfRows(pages.flatMap(pageLines), account);
 }

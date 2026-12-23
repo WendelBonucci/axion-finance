@@ -4,7 +4,7 @@ import Pie3D from "@/components/charts/Pie3D";
 import ConfirmAction from "@/components/ui/ConfirmAction";
 import { dateLabel } from "@/features/configuracoes/profile";
 import { useProfile } from "@/features/configuracoes/useProfile";
-import { type Adjustment, dailyBalances, type Entry, type Opening, period } from "@/features/financeiro/domain/ledger";
+import { type Adjustment, dailyBalances, openingDate, type Entry, type Opening, period } from "@/features/financeiro/domain/ledger";
 import { useLanguage } from "@/i18n/language";
 import { duplicateIds, matches } from "../domain/routines";
 import { Bank } from "./Bank";
@@ -186,12 +186,12 @@ export function Statement({
           </button>
         </div>
         {openings.map((o) => {
-          const date = `${o.month}-01`;
-          if (!o.delta || (from && date < from) || (to && date > to) || (!allDates && !from && !to && o.month !== period(month))) return null;
+          const date = openingDate(o);
+          if ((!o.delta && !o.asOf) || (from && date < from) || (to && date > to) || (!allDates && !from && !to && o.month !== period(month))) return null;
           return (
-            <div className="vd-between groupday" key={JSON.stringify([o.account, o.month])} style={{ flexWrap: "wrap", gap: 8 }}>
+            <div className="vd-between groupday" key={JSON.stringify([o.account, o.month, o.asOf])} style={{ flexWrap: "wrap", gap: 8 }}>
               <span>
-                {br(date)} · {o.account} · {tr("Saldo anterior")} {format(o.cents - o.delta)} · {tr("Ajuste inicial")} {format(o.delta)}
+                {br(date)} · {o.account} · {tr("Saldo anterior")} {format(o.cents - (o.delta ?? 0))} · {o.asOf ? "Ajuste do extrato" : tr("Ajuste inicial")} {format(o.delta ?? 0)}
               </span>
               {!locked && restore && (
                 <ConfirmAction

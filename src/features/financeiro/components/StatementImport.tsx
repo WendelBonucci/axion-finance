@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { decodeStatement, duplicates, extract } from "../domain/import";
-import type { Entry } from "../domain/ledger";
+import { reconcile, type StatementBalance } from "../domain/reconcile";
+import type { Entry, Opening } from "../domain/ledger";
 import { isPdf, readPdf } from "../domain/pdf";
 import type { Plan } from "./Tools";
 import "./planning.css";
 
-type Review = { source: Entry[]; batch: Entry[]; skip: Set<string>; possible: Set<string> };
-export default function StatementImport({ all, catalog, format, save }: Omit<Plan, "write"> & { save: (rows: Entry[]) => boolean }) {
+type Review = { info?: StatementBalance; source: Entry[]; batch: Entry[]; skip: Set<string>; possible: Set<string> };
+export default function StatementImport({ all, catalog, format, save }: Omit<Plan, "write"> & { save: (rows: Entry[], openings?: Opening[]) => boolean }) {
   const [review, set] = useState<Review | null>(null);
   const [busy, wait] = useState(false);
   const [error, tell] = useState("");
   const selected = review?.batch.filter((r) => !review.skip.has(r.id)) ?? [];
+  const check = review?.info && reconcile(review.info, [...selected, ...all], catalog.openings ?? []);
   const categories = (r: Entry) => [...new Set([...(r.cents > 0 ? catalog.income : catalog.expense).filter((c) => c !== "Transferência"), "Outros"])];
   const sum = (sign: number) => format(selected.filter((r) => Math.sign(r.cents) === sign).reduce((v, r) => v + Math.abs(r.cents), 0));
   return (
@@ -37,10 +39,11 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
             if (file.size > 2000000) throw Error("Limite de 2 MB.");
             const account = String(data.get("bank") ?? "");
             if (!isPdf(file) && !/\.(ofx|csv)$/i.test(file.name)) throw Error("Escolha um PDF, OFX ou CSV.");
-            const batch = isPdf(file) ? await readPdf(file, account) : extract(decodeStatement(await file.arrayBuffer()), account);
+            let info: StatementBalance | undefined;
+            const batch = isPdf(file) ? await readPdf(file, account, value => { info = value; }) : extract(decodeStatement(await file.arrayBuffer()), account);
             const possible = duplicates(all, batch);
             for (const r of batch) r.category = categories(r).find((c) => c.localeCompare(r.category, "pt-BR", { sensitivity: "base" }) === 0) ?? "Outros";
-            set({ source: all, batch, skip: new Set(possible), possible });
+            set({ info, source: all, batch, skip: new Set(possible), possible });
           } catch (err) {
             tell(err instanceof Error ? err.message : "Arquivo inválido.");
           } finally {
@@ -76,6 +79,24 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
             <span className="neg">Saídas {sum(-1)}</span>
           </div>
           <small>{review.possible.size} possíveis duplicatas. Confira a classificação e desmarque transferências internas antes de importar.</small>
+          {check && review.info && (
+            <div className="ax-box">
+              <strong>{review.info.account} · Saldo inicial de {review.info.start.split("-").reverse().join("/")}</strong>
+              <p>Axion {format(check.before)} · Extrato {format(review.info.initial)} · Diferença {format(check.delta)}</p>
+              <p>Saldo final do extrato em {review.info.end.split("-").reverse().join("/")} · {format(review.info.final)}</p>
+              {!check.matches ? (
+                <p role="alert">Mesmo com o saldo inicial, o fechamento seria {format(check.projected)}. Confira as movimentações e duplicatas do período antes de conciliar.</p>
+              ) : check.delta ? (
+                <>
+                  <small>O ajuste vale apenas para esta conta a partir do início do extrato. Não conta como receita ou despesa e pode ser removido no histórico.</small>
+                  <button className="new" type="button" disabled={review.source !== all}
+                    onClick={() => { if (save(selected, check.openings)) set(null); }}>
+                    {selected.length ? `Importar ${selected.length} e conciliar saldo` : "Conciliar saldo sem importar novamente"}
+                  </button>
+                </>
+              ) : <small>Saldo inicial já conciliado.</small>}
+            </div>
+          )}
           <div className="ax-scroll ax-review">
             {review.batch.map((r) => (
               <div key={r.id}>
@@ -122,7 +143,7 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
                 if (save(selected)) set(null);
               }}
             >
-              Importar {selected.length}
+              {check?.delta ? `Importar ${selected.length} sem ajuste` : `Importar ${selected.length}`}
             </button>
             <button type="button" onClick={() => set(null)}>
               Cancelar

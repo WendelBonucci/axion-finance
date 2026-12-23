@@ -102,7 +102,7 @@ export function Tools({ all, catalog, write, format, month, mode = "all" }: Plan
           save={(budgets) => record(all, { ...catalog, budgets })}
         />
       )}
-      {mode === "all" && <StatementImport all={all} catalog={catalog} format={format} save={(items) => record([...items, ...all])} />}
+      {mode === "all" && <StatementImport all={all} catalog={catalog} format={format} save={(items, openings) => record([...items, ...all], openings ? { ...catalog, openings } : catalog)} />}
       <output>{message}</output>
     </section>
   );

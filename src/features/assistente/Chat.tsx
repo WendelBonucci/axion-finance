@@ -8,6 +8,7 @@ import { focuses } from "@/features/configuracoes/profile";
 import { useProfile } from "@/features/configuracoes/useProfile";
 import { insights } from "@/features/financeiro/domain/insights";
 import { simpleLookup } from "@/features/financeiro/domain/lookup";
+import type { StatementBalance } from "@/features/financeiro/domain/reconcile";
 import { isPdf, readPdf } from "@/features/financeiro/domain/pdf";
 import type { Draft, Proposal } from "@/features/financeiro/domain/proposals";
 import { useLanguage } from "@/i18n/language";
@@ -75,6 +76,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
     language === "en" ? "Hi! How can I help you today?" : language === "es" ? "¡Hola! ¿En qué puedo ayudarte hoy?" : "Olá! Como posso ajudar hoje?";
   const retryAfter = useRef(0);
   const [animated, animate] = useState("");
+  const [statement, setStatement] = useState<StatementBalance>();
   const [drafts, review] = useState<Draft[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const [insight, show] = useState<"balance" | "bills" | "cards" | null>(null);
@@ -212,6 +214,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
       const { reply, proposals, query }: { reply: string; proposals: Proposal[]; query?: Question | null } = await response.json();
       if (query) return localReply("", query);
       if (!reply.trim() && !proposals.length) throw Error();
+      setStatement(undefined);
       review(proposals.map((d) => ({ ...d, id: crypto.randomUUID() })));
       const id = crypto.randomUUID();
       animate(proposals.length ? "" : id);
@@ -264,6 +267,7 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
             <ChatReview
               raw={raw}
               locked={locked}
+              statement={statement}
               drafts={drafts}
               update={review}
               commit={commit}
@@ -346,7 +350,8 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                       setBusy(true);
                       setError("");
                       try {
-                        const rows = await readPdf(selected, "Mercado Pago");
+                        setStatement(undefined);
+                        const rows = await readPdf(selected, "Mercado Pago", setStatement);
                         review(rows.map(r => ({
                           id: r.id, title: r.title, date: r.date, category: r.category, account: "Mercado Pago",
                           kind: r.cents < 0 ? "expense" : "income", amount: (Math.abs(r.cents) / 100).toFixed(2).replace(".", ","), bankRef: r.bankRef,

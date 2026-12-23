@@ -2,10 +2,12 @@ import { useState } from "react";
 import { catalogFor } from "@/features/financeiro/domain/catalog";
 import type { Entry } from "@/features/financeiro/domain/ledger";
 import { type Draft, duplicate, prepare, readLedger } from "@/features/financeiro/domain/proposals";
+import { reconcile, type StatementBalance } from "@/features/financeiro/domain/reconcile";
 import { useLanguage } from "@/i18n/language";
 import s from "./Chat.module.css";
 
 type Props = {
+  statement?: StatementBalance;
   raw: string;
   drafts: Draft[];
   update: (items: Draft[]) => void;
@@ -13,11 +15,12 @@ type Props = {
   done: (message: string) => void;
   locked: boolean;
 };
-export default function ChatReview({ raw, drafts, update, commit, done, locked }: Props) {
+export default function ChatReview({ statement, raw, drafts, update, commit, done, locked }: Props) {
   const { t: tr } = useLanguage();
 
   const [busy, setBusy] = useState(false);
   const [error, warn] = useState("");
+  const [approved, approve] = useState("");
   const [accepted, accept] = useState("");
   let ledger: ReturnType<typeof readLedger>;
   try {
@@ -36,6 +39,10 @@ export default function ChatReview({ raw, drafts, update, commit, done, locked }
   const rows = drafts.map((d) => prepare(d, catalog));
   const duplicates = rows.map((r, i) => r && (entries.some((e) => duplicate(r, e)) || rows.slice(0, i).some((e) => e && duplicate(r, e))));
   const signature = JSON.stringify([rows, duplicates]);
+  const check = statement && rows.every(r => r && r.account === statement.account)
+    ? reconcile(statement, [...rows.filter((r): r is Entry => !!r), ...entries], catalog.openings ?? [])
+    : null;
+  const approval = JSON.stringify([signature, check?.delta]);
   function edit(id: string, patch: Partial<Draft>) {
     update(drafts.map((item) => (item.id === id ? { ...item, ...patch } : item)));
     accept("");
@@ -45,7 +52,8 @@ export default function ChatReview({ raw, drafts, update, commit, done, locked }
     if (locked || busy || rows.includes(null) || (duplicates.some(Boolean) && accepted !== signature)) return;
     const added = rows.filter((r): r is Entry => r !== null);
     const next = [...added, ...entries];
-    const value = JSON.stringify({ entries: next, catalog: catalogFor(next, catalog) });
+    const lists = check?.matches && approved === approval ? { ...catalog, openings: check.openings } : catalog;
+    const value = JSON.stringify({ entries: next, catalog: catalogFor(next, lists) });
     setBusy(true);
     try {
       if (await commit(value)) done(added.length === 1 ? "Registro salvo." : `Registros salvos: ${added.length}.`);
@@ -62,6 +70,12 @@ export default function ChatReview({ raw, drafts, update, commit, done, locked }
         {tr("Revisar registros")} ({rows.length})
       </strong>
       <small>{tr("Confira os dados. Contas a pagar ficam pendentes e não alteram o saldo.")}</small>
+      {check && check.delta !== 0 && (check.matches ? (
+        <label>
+          <input type="checkbox" checked={approved === approval} onChange={e => approve(e.target.checked ? approval : "")} />
+          Conciliar saldo inicial do Mercado Pago com o PDF. Ajuste de {(check.delta / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} sem alterar receitas ou despesas.
+        </label>
+      ) : <small>O fechamento diverge. Se já importou este PDF, confira o saldo em Financeiro → Importar extrato.</small>)}
       <datalist id="ax-banks">
         {catalog.account.map((name) => (
           <option key={name} value={name} />

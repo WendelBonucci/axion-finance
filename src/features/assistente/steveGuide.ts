@@ -72,7 +72,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(ofx|csv|importar|importacao|import|extratos? bancarios?|importacao de extrato|importar extrato)\b/,
-    "Financeiro → Importar extrato. Escolha a conta e confira o PDF do Mercado Pago (texto selecionável, sem senha, até 2 MB e 50 páginas), OFX ou CSV com Data, Descrição e Valor. Saídas são negativas e possíveis duplicatas vêm desmarcadas. Ajuste as categorias e confirme só as linhas desejadas.",
+    "Financeiro → Importar extrato. Se já importou o PDF do Mercado Pago, confira o mesmo arquivo na mesma conta e use Conciliar saldo sem importar novamente quando todas as linhas já estiverem registradas. Escolha a conta e confira o PDF do Mercado Pago (texto selecionável, sem senha, até 2 MB e 50 páginas), OFX ou CSV com Data, Descrição e Valor. Saídas são negativas e possíveis duplicatas vêm desmarcadas. Ajuste as categorias e confirme só as linhas desejadas.",
     "Finance → Import statement. Choose the account and review OFX or CSV rows. Expenses are negative and potential duplicates start unchecked.",
     "Finanzas → Importar extracto. Revisa el OFX o CSV. Los gastos son negativos y los duplicados posibles se desmarcan.",
   ],

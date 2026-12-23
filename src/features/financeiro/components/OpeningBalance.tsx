@@ -16,7 +16,7 @@ export default function OpeningBalance({ month, selected, accounts, openings, en
   const [error, warn] = useState("");
   const key = period(month);
   const [year, mm] = key.split("-");
-  const current = openings.find((o) => o.account === account && o.month === key);
+  const current = openings.find((o) => o.account === account && !o.asOf && o.month === key);
   const rows = entries.filter((e) => e.account === account);
   const previous = totals(
     rows,
@@ -28,7 +28,7 @@ export default function OpeningBalance({ month, selected, accounts, openings, en
   ).balance;
 
   function select(name: string) {
-    const saved = openings.find((o) => o.account === name && o.month === key);
+    const saved = openings.find((o) => o.account === name && !o.asOf && o.month === key);
     choose(name);
     setValue(saved ? decimal.format(saved.cents / 100) : "");
     warn("");
@@ -36,7 +36,7 @@ export default function OpeningBalance({ month, selected, accounts, openings, en
 
   function update(reset = false) {
     if (disabled || !accounts.includes(account)) return;
-    const next = openings.filter((o) => o.account !== account || o.month !== key);
+    const next = openings.filter((o) => o.asOf || o.account !== account || o.month !== key);
     if (!reset) {
       const raw = value.trim().replace(/^-/, "");
       const cents = parseMoney(raw);

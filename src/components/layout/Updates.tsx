@@ -7,6 +7,14 @@ import { useLanguage } from "@/i18n/language";
 
 const releases = [
   {
+    id: "2026-12-23.3",
+    date: "2026-12-23",
+    title: ["Saldo inicial do Mercado Pago", "Mercado Pago opening balance", "Saldo inicial de Mercado Pago"],
+    notes: [
+      ["Confira novamente o PDF no Financeiro para conciliar o saldo inicial sem repetir as movimentações.", "Review your PDF again in Finance to reconcile the opening balance without adding the same entries twice.", "Revisa el PDF en Finanzas para conciliar el saldo inicial sin duplicar movimientos."],
+    ],
+  },
+  {
     id: "2026-12-23.2",
     date: "2026-12-23",
     title: ["Extrato do Mercado Pago em PDF", "Mercado Pago PDF statements", "Extractos PDF de Mercado Pago"],

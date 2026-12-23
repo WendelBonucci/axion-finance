@@ -24,8 +24,10 @@ export function parseMoney(raw: string) {
   const cents = Number(whole) * 100 + Number(part.padEnd(2, "0"));
   return cents <= 99999999999 ? cents : 0;
 }
-export type Opening = { account: string; month: string; cents: number; delta?: number };
+export type Opening = { account: string; month: string; cents: number; delta?: number; asOf?: string };
 export type Adjustment = Pick<Entry, "date" | "cents">;
+
+export const openingDate = (o: Opening) => o.asOf ?? `${o.month}-01`;
 
 export function freezeOpenings(entries: Entry[], openings: Opening[]): Opening[] {
   if (!openings.length) return [];
@@ -33,22 +35,23 @@ export function freezeOpenings(entries: Entry[], openings: Opening[]): Opening[]
   const balances = new Map<string, number>();
   let i = 0;
   return [...openings]
-    .sort((a, b) => a.month.localeCompare(b.month))
-    .map(({ account, month, cents, delta }) => {
-      const date = `${month}-01`;
+    .sort((a, b) => openingDate(a).localeCompare(openingDate(b)) || Number(!!a.asOf) - Number(!!b.asOf))
+    .map((opening) => {
+      const { account, month, cents, delta, asOf } = opening;
+      const date = openingDate(opening);
       while (i < rows.length && rows[i].date < date) {
         const row = rows[i++];
         if (row.account) balances.set(row.account, (balances.get(row.account) ?? 0) + row.cents);
       }
       const previous = balances.get(account) ?? 0;
-      const difference = delta ?? (cents === 0 ? 0 : cents - previous);
+      const difference = asOf ? cents - previous : delta ?? (cents === 0 ? 0 : cents - previous);
       balances.set(account, previous + difference);
-      return { account, month, cents: previous + difference, delta: difference };
+      return { account, month, ...(asOf ? { asOf } : {}), cents: previous + difference, delta: difference };
     });
 }
 
 export function adjustments(entries: Entry[], openings: Opening[]): Adjustment[] {
-  return freezeOpenings(entries, openings).map((o) => ({ date: `${o.month}-01`, cents: o.delta ?? 0 }));
+  return freezeOpenings(entries, openings).map((o) => ({ date: openingDate(o), cents: o.delta ?? 0 }));
 }
 
 export function accountLedger(all: Entry[], openings: Opening[], account: string) {
