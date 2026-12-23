@@ -1,18 +1,68 @@
 type Topic = [RegExp, string, string, string];
 const topics: Topic[] = [
-  [/\b(atualizacoes|novidades|updates|novedades)\b/, "Abra Atualizações, acima de Configurações, para ver as novidades do Axion. O ponto ao lado do sino desaparece quando você abre a lista.", "Open Updates above Settings to view release notes.", "Abre Novedades encima de Configuración para ver los cambios."],
-  [/\b(primeiro acesso|boas vindas|nome de exibicao|mascotes?|nome do chat|personalizar o chat|perfil e ia)\b/, "No primeiro acesso, preencha Nome de exibição e Nome do chat, escolha o mascote e toque em Salvar e continuar. Depois, altere esses dados em Configurações → Perfil e IA e salve as preferências.", "Set your display name, chat name and mascot. Edit them under Settings → Profile and AI.", "Elige tu nombre, el nombre del chat y la mascota en Perfil e IA."],
-  [/\b(foto|avatar|photo)\b/, "Em Configurações → Perfil e IA, envie uma foto JPG, PNG ou WebP de até 5 MB. Ao remover a foto personalizada, volta a imagem da conta, se disponível. O mascote é separado.", "Upload a profile photo under Profile and AI or remove it to use your account photo when available.", "Sube tu foto en Perfil e IA o elimínala para volver a la foto de tu cuenta si está disponible."],
-  [/\b(calendario financeiro)\b/, "O Calendário financeiro reúne vencimentos, recebimentos, renovações e compromissos por dia. Para criar um lembrete, abra Agenda → Novo evento.", "Financial calendar shows due dates and events. Add reminders in Calendar.", "Consulta vencimientos y eventos en Calendario financiero."],
-  [/\b(assinaturas?|subscriptions)\b/, "Em Assinaturas, acompanhe o custo e a renovação de cada serviço. Registre a cobrança no Financeiro. Para cancelar o serviço, procure o fornecedor.", "Track renewals in Subscriptions and record payments in Finance.", "Consulta renovaciones en Suscripciones y registra pagos en Finanzas."],
-  [/\b(minhas contas|carteiras)\b/, "Em Minhas contas, cadastre bancos e carteiras. Para mover saldo, escolha a origem e o destino da transferência. Isso não gera receita nem despesa.", "Manage transfers under My accounts.", "Gestiona transferencias en Mis cuentas."],
-  [/\b(patrimonio)\b/, "Patrimônio soma os saldos, investimentos e bens e desconta as dívidas. Atualize os valores para acompanhar o total líquido.", "Net worth adds assets and subtracts debts.", "Patrimonio suma activos y resta deudas."],
-  [/\b(notas?|anotacoes|notes)\b/, "Em Notas, escreva uma ideia ou use Item de lista. Salve, fixe ou busque a nota pelo texto. Para receber aviso por e-mail, use a Agenda.", "Create, pin and search Notes. Use Calendar for reminders.", "Crea, fija y busca notas. Usa Agenda para recordatorios."],
-  [/\b(conquistas?|achievements)\b/, "Abra Conquistas para acompanhar os desafios liberados pelos seus hábitos financeiros e pelas tarefas concluídas.", "Check unlocked challenges in Achievements.", "Consulta los desafíos en Logros."],
-  [/\b(temas?|cyberpunk|dark profundo)\b/, "Em Configurações → Aparência, escolha Claro, Escuro, Rosa, Dark Profundo ou Cyberpunk. O tema fica salvo por conta neste navegador.", "Select Light, Dark, Pink, Deep Dark or Cyberpunk under Appearance.", "Elige Claro, Oscuro, Rosa, Oscuro profundo o Cyberpunk en Apariencia."],
+  [
+    /\b(atualizacoes|novidades|updates|novedades)\b/,
+    "Abra Atualizações, acima de Configurações, para ver as novidades do Axion. O ponto ao lado do sino desaparece quando você abre a lista.",
+    "Open Updates above Settings to view release notes.",
+    "Abre Novedades encima de Configuración para ver los cambios.",
+  ],
+  [
+    /\b(primeiro acesso|boas vindas|nome de exibicao|mascotes?|nome do chat|personalizar o chat|perfil e ia)\b/,
+    "No primeiro acesso, preencha Nome de exibição e Nome do chat, escolha o mascote e toque em Salvar e continuar. Depois, altere esses dados em Configurações → Perfil e IA e salve as preferências.",
+    "Set your display name, chat name and mascot. Edit them under Settings → Profile and AI.",
+    "Elige tu nombre, el nombre del chat y la mascota en Perfil e IA.",
+  ],
+  [
+    /\b(foto|avatar|photo)\b/,
+    "Em Configurações → Perfil e IA, envie uma foto JPG, PNG ou WebP de até 5 MB. Ao remover a foto personalizada, volta a imagem da conta, se disponível. O mascote é separado.",
+    "Upload a profile photo under Profile and AI or remove it to use your account photo when available.",
+    "Sube tu foto en Perfil e IA o elimínala para volver a la foto de tu cuenta si está disponible.",
+  ],
+  [
+    /\b(calendario financeiro)\b/,
+    "O Calendário financeiro reúne vencimentos, recebimentos, renovações e compromissos por dia. Para criar um lembrete, abra Agenda → Novo evento.",
+    "Financial calendar shows due dates and events. Add reminders in Calendar.",
+    "Consulta vencimientos y eventos en Calendario financiero.",
+  ],
+  [
+    /\b(assinaturas?|subscriptions)\b/,
+    "Em Assinaturas, acompanhe o custo e a renovação de cada serviço. Registre a cobrança no Financeiro. Para cancelar o serviço, procure o fornecedor.",
+    "Track renewals in Subscriptions and record payments in Finance.",
+    "Consulta renovaciones en Suscripciones y registra pagos en Finanzas.",
+  ],
+  [
+    /\b(minhas contas|carteiras)\b/,
+    "Em Minhas contas, cadastre bancos e carteiras. Para mover saldo, escolha a origem e o destino da transferência. Isso não gera receita nem despesa.",
+    "Manage transfers under My accounts.",
+    "Gestiona transferencias en Mis cuentas.",
+  ],
+  [
+    /\b(patrimonio)\b/,
+    "Patrimônio soma os saldos, investimentos e bens e desconta as dívidas. Atualize os valores para acompanhar o total líquido.",
+    "Net worth adds assets and subtracts debts.",
+    "Patrimonio suma activos y resta deudas.",
+  ],
+  [
+    /\b(notas?|anotacoes|notes)\b/,
+    "Em Notas, escreva uma ideia ou use Item de lista. Salve, fixe ou busque a nota pelo texto. Para receber aviso por e-mail, use a Agenda.",
+    "Create, pin and search Notes. Use Calendar for reminders.",
+    "Crea, fija y busca notas. Usa Agenda para recordatorios.",
+  ],
+  [
+    /\b(conquistas?|achievements)\b/,
+    "Abra Conquistas para acompanhar os desafios liberados pelos seus hábitos financeiros e pelas tarefas concluídas.",
+    "Check unlocked challenges in Achievements.",
+    "Consulta los desafíos en Logros.",
+  ],
+  [
+    /\b(temas?|cyberpunk|dark profundo)\b/,
+    "Em Configurações → Aparência, escolha Claro, Escuro, Rosa, Dark Profundo ou Cyberpunk. O tema fica salvo por conta neste navegador.",
+    "Select Light, Dark, Pink, Deep Dark or Cyberpunk under Appearance.",
+    "Elige Claro, Oscuro, Rosa, Oscuro profundo o Cyberpunk en Apariencia.",
+  ],
   [
     /\b(senha|password|contrasena)\b/,
-    "Na tela de entrada, use Recuperar senha com seu e-mail. Se entrou pelo Google, recupere o acesso pela conta Google. Nunca compartilhe senhas aqui.",
+    "Na tela de entrada, use Esqueci minha senha com seu e-mail. Se entrou pelo Google, recupere o acesso pela conta Google. Nunca compartilhe senhas aqui.",
     "Use password recovery on the sign-in screen, or recover your Google account. Never share passwords.",
     "Recupera tu contraseña al iniciar sesión o desde Google. No compartas contraseñas.",
   ],
@@ -42,7 +92,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(fonte\w*|tema|modo claro|modo escuro|wallpaper|fundo|idioma|configuracoes|settings|font|theme|language|fuente|ajustes)\b/,
-    "Abra Configurações acima de Sair. Em Aparência e idioma, escolha tema, idioma e uma das sete fontes. A imagem de fundo aceita JPG, PNG ou WebP até 12 MB. A aparência fica salva neste navegador.",
+    "Abra Configurações acima de Sair. Em Aparência, escolha tema, idioma e uma das sete fontes. A imagem de fundo aceita JPG, PNG ou WebP até 12 MB. A aparência fica salva neste navegador.",
     "Open Settings above Sign out to select a theme, language and one of seven fonts. Backgrounds accept JPG, PNG or WebP up to 12 MB.",
     "Abre Configuración encima de Salir para elegir tema, idioma y una de siete fuentes. Usa JPG, PNG o WebP de hasta 12 MB.",
   ],
@@ -144,13 +194,14 @@ const topics: Topic[] = [
   ],
   [
     /\b(mascote|mascot|mascota|nome do chat|nome do assistente|chat name|nombre del chat)\b/,
-    "Abra Configurações, logo acima de Sair. Em Assistente de IA, digite o nome e toque no mascote. Clique em Salvar preferências.",
+    "Abra Configurações, logo acima de Sair. Em Perfil e IA, digite o nome e toque no mascote. Clique em Salvar preferências.",
     "Open Settings → AI assistant. Type a name and pick a mascot. This browser remembers both.",
     "Abre Ajustes → Asistente de IA. Escribe un nombre y elige una mascota. Se guardan en este navegador.",
   ],
 ];
 
 export function guide(message: string, language: string, fallback = false, name = "Steve", mascot = "🦉") {
+  if (supportRequest(message)) return verifiedReply("support", language);
   const lang = language === "en" ? 2 : language === "es" ? 3 : 1;
   const q = message
     .normalize("NFD")
@@ -172,29 +223,31 @@ export function guide(message: string, language: string, fallback = false, name 
       `I'm ${name}. Want to check your balance, review bills or log an expense?`,
       `Soy ${name}. ¿Quieres consultar tu saldo, revisar facturas o registrar un gasto?`,
     ][lang];
-  if (/^(obrigad[oa]|valeu|muito obrigad[oa]|thanks|gracias)$/.test(q))
-    return ["", `Por nada!`, `You're welcome!`, `¡De nada!`][lang];
+  if (/^(obrigad[oa]|valeu|muito obrigad[oa]|thanks|gracias)$/.test(q)) return ["", `Por nada!`, `You're welcome!`, `¡De nada!`][lang];
   if (/^(qual (e )?(o )?seu mascote|what is your mascot|cual es tu mascota)$/.test(q))
     return ["", `Meu mascote é ${mascot}. Pode trocar em Configurações → Perfil e IA.`, `My mascot is ${mascot}.`, `Mi mascota es ${mascot}.`][lang];
   if (lang === 1 && /^(como |onde )?(trocar|mudar|alterar|personalizar) (o )?(seu nome|seu mascote|nome do bot|chatbot|chat)$/.test(q))
     return "Abra Configurações acima de Sair e procure Assistente de IA. Ali você pode mudar meu nome e escolher um mascote. Clique em Salvar preferências.";
   if (lang === 1 && /^(como |onde )?(registro|registrar|lanco|lancar|adiciono|adicionar) (um |uma )?(gasto|despesa)$/.test(q))
     return "Já pagou? Abra Financeiro → Novo lançamento → Despesas e informe o que comprou, valor, data, banco e categoria. Se ainda vai pagar, use Contas a pagar para não descontar do saldo antes da hora.";
-  const query = /\bpdf\b/.test(q) && /\b(importar|extrato|mercado pago)\b/.test(q) ? "importar extrato" : /\b(backup|copia de seguranca|respaldo)\b/.test(q)
-    ? "backup"
-    : /\b(saldo inicial|saldo anterior|saldo diario|extrato diario)\b/.test(q)
-      ? "saldo inicial"
-      : /\b(transferir|transferencia)\b/.test(q)
-        ? "transferir"
-        : /\b(mudar a fonte|fonte|wallpaper|idioma)\b/.test(q)
-          ? "fonte"
-          : /\b(novo quadro|nova tarefa|criar tarefa)\b/.test(q)
-            ? "quadro"
-            : /\b(exportar|export|excel|pdf)\b/.test(q) && !/\b(anexo|tarefas?|atividades?)\b/.test(q)
-              ? /contas? a (pagar|receber)/.test(q)
-                ? "contas a pagar"
-                : "relatorios"
-              : q;
+  const query =
+    /\bpdf\b/.test(q) && /\b(importar|extrato|mercado pago)\b/.test(q)
+      ? "importar extrato"
+      : /\b(backup|copia de seguranca|respaldo)\b/.test(q)
+        ? "backup"
+        : /\b(saldo inicial|saldo anterior|saldo diario|extrato diario)\b/.test(q)
+          ? "saldo inicial"
+          : /\b(transferir|transferencia)\b/.test(q)
+            ? "transferir"
+            : /\b(mudar a fonte|fonte|wallpaper|idioma)\b/.test(q)
+              ? "fonte"
+              : /\b(novo quadro|nova tarefa|criar tarefa)\b/.test(q)
+                ? "quadro"
+                : /\b(exportar|export|excel|pdf)\b/.test(q) && !/\b(anexo|tarefas?|atividades?)\b/.test(q)
+                  ? /contas? a (pagar|receber)/.test(q)
+                    ? "contas a pagar"
+                    : "relatorios"
+                  : q;
   const topic = topics.find(([pattern]) => pattern.test(query));
   if (fallback) {
     const intro = [
@@ -222,4 +275,54 @@ export function guide(message: string, language: string, fallback = false, name 
   if (query === "contas a pagar" && /pdf|export/.test(q) && lang === 1)
     return "Em Contas a pagar, selecione pagar ou receber, ajuste os filtros e clique em Exportar PDF. Revele os valores se estiverem ocultos.";
   return topic[lang];
+}
+
+const responses = {
+  achievements: [
+    "Em Conquistas, cada desafio mostra o que fazer e quanto falta para concluí-lo. Quer saber quais conquistas você já desbloqueou?",
+    "Achievements shows each challenge and your current progress.",
+    "Logros muestra cada desafío y tu progreso actual.",
+  ],
+  unknown: [
+    "Não consigo confirmar esse recurso no Axion. O que você quer fazer? Posso procurar uma opção disponível.",
+    "I can’t confirm that feature in Axion. What are you trying to do?",
+    "No puedo confirmar esa función en Axion. ¿Qué quieres hacer?",
+  ],
+  support: [
+    "O Axion ainda não tem um canal de atendimento humano. Pode me contar o que aconteceu? Vou tentar ajudar por aqui.",
+    "Axion doesn’t have a human support channel yet. What happened?",
+    "Axion aún no tiene atención humana. ¿Qué pasó?",
+  ],
+  period: ["Qual período você quer consultar?", "Which period should I check?", "¿Qué período quieres consultar?"],
+  amount: ["Qual foi o valor?", "How much was it?", "¿Cuál fue el importe?"],
+  date: ["Qual é a data completa?", "What’s the full date?", "¿Cuál es la fecha completa?"],
+  status: ["Você já pagou ou quer deixar a conta em aberto?", "Have you paid it yet?", "¿Ya la pagaste o sigue pendiente?"],
+  detail: ["Qual lançamento você quer consultar? Pode me dizer o nome ou a categoria.", "Which entry do you mean?", "¿Qué movimiento quieres consultar?"],
+  thanks: ["Por nada!", "You’re welcome!", "¡De nada!"],
+  hello: ["Oi! Como posso ajudar?", "Hi! How can I help?", "¡Hola! ¿Cómo puedo ayudarte?"],
+  history: [
+    "Conquistas mostra o progresso atual. O Axion não registra a data de desbloqueio, então não consigo separar as conquistas por período.",
+    "Achievements shows current progress without unlock dates.",
+    "Logros muestra el progreso actual sin fechas de desbloqueo.",
+  ],
+};
+export function supportRequest(message: string) {
+  const q = message
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (/\bsuporte (a|para|ao|aos|de) (arquivos?|pdf|ofx|csv|importacao|extratos?)\b/.test(q)) return false;
+  return (
+    /\b(suporte|soporte|support|sac|atendimento|atendente|ouvidoria|falar com (um |uma )?(humano|pessoa)|central de ajuda|help desk|contato do axion|telefone do axion|whatsapp do axion)\b/.test(
+      q,
+    ) && !/^(gastei|paguei|recebi|registre|lance|quanto gastei)\b/.test(q)
+  );
+}
+export const options = [...Object.keys(responses), ...topics.map((_, i) => "guia" + i)];
+export const knowledge = topics.map((topic, i) => "guia" + i + " " + topic[1]).join("\n");
+export function verifiedReply(code: string, language: string) {
+  const i = language === "en" ? 1 : language === "es" ? 2 : 0;
+  if (Object.hasOwn(responses, code)) return responses[code as keyof typeof responses][i];
+  const index = options.indexOf(code) - Object.keys(responses).length;
+  return topics[index]?.[(i + 1) as 1 | 2 | 3] ?? responses.unknown[i];
 }

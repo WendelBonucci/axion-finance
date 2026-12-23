@@ -8,9 +8,9 @@ import { focuses } from "@/features/configuracoes/profile";
 import { useProfile } from "@/features/configuracoes/useProfile";
 import { insights } from "@/features/financeiro/domain/insights";
 import { simpleLookup } from "@/features/financeiro/domain/lookup";
-import type { StatementBalance } from "@/features/financeiro/domain/reconcile";
 import { isPdf, readPdf } from "@/features/financeiro/domain/pdf";
 import type { Draft, Proposal } from "@/features/financeiro/domain/proposals";
+import type { StatementBalance } from "@/features/financeiro/domain/reconcile";
 import { useLanguage } from "@/i18n/language";
 import { apiFetch } from "@/lib/firebase/client";
 import { useStore } from "@/providers/store";
@@ -18,6 +18,7 @@ import { answer } from "./answers";
 import s from "./Chat.module.css";
 import ChatReview from "./ChatReview";
 import { contextual, type Question, replyStyle } from "./context";
+import { currentReply, rateReply, rateRequest } from "./current";
 import { SteveReply } from "./Steve";
 import { guide } from "./steveGuide";
 
@@ -63,6 +64,7 @@ type Message = { query?: Question; local?: boolean; id: string; role: "user" | "
 export default function Chat({ user, raw, commit, locked }: { user: User; raw: string; commit: (value: string) => Promise<boolean>; locked: boolean }) {
   const { t: tr, language } = useLanguage();
 
+  const store = useStore();
   const { profile } = useProfile();
   const focus = profile.focus === "custom" ? profile.custom : focuses[profile.focus];
   const name = profile.name.trim() || "Axion";
@@ -164,6 +166,25 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
           local: true,
         },
       ]);
+    }
+    const previous = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+    const current = currentReply(request, language, store, raw, locked, previous);
+    if (current) {
+      setDraft("");
+      return localReply(current);
+    }
+    const rate = language === "pt-BR" ? rateRequest(request, previous) : null;
+    if (rate) {
+      setDraft("");
+      setBusy(true);
+      try {
+        const response = await apiFetch("/api/cambio", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+        return localReply(rateReply(rate, response.ok ? await response.json() : null));
+      } catch {
+        return localReply(rateReply(rate, null));
+      } finally {
+        setBusy(false);
+      }
     }
     let direct: Question | null = simpleLookup(request);
     try {
@@ -352,10 +373,18 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                       try {
                         setStatement(undefined);
                         const rows = await readPdf(selected, "Mercado Pago", setStatement);
-                        review(rows.map(r => ({
-                          id: r.id, title: r.title, date: r.date, category: r.category, account: "Mercado Pago",
-                          kind: r.cents < 0 ? "expense" : "income", amount: (Math.abs(r.cents) / 100).toFixed(2).replace(".", ","), bankRef: r.bankRef,
-                        })));
+                        review(
+                          rows.map((r) => ({
+                            id: r.id,
+                            title: r.title,
+                            date: r.date,
+                            category: r.category,
+                            account: "Mercado Pago",
+                            kind: r.cents < 0 ? "expense" : "income",
+                            amount: (Math.abs(r.cents) / 100).toFixed(2).replace(".", ","),
+                            bankRef: r.bankRef,
+                          })),
+                        );
                       } catch (err) {
                         setError(err instanceof Error ? err.message : "Falha ao carregar o PDF.");
                       } finally {
