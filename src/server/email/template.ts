@@ -95,3 +95,19 @@ export function digestEmail(lang: Language, tasks: number, goals: number, moveme
     html: layout(lang, "Axion Finance", title, lines.map((line) => `<p>${line}</p>`).join(""), footer),
   };
 }
+
+export function supportEmail(ticket: string, category: string, title: string, message: string, email: string): EmailContent {
+  const subject = `[Axion] [${ticket}] ${category} — ${title}`;
+  const reply = `mailto:${encodeURIComponent(email).replace("%40", "@")}?subject=${encodeURIComponent("Re: " + subject)}`;
+  const body = `<p style="margin:0 0 18px;font-size:14px;line-height:22px;color:#52665b">De <a href="${escapeHtml(reply)}" style="color:#14734c;font-weight:bold;text-decoration:underline;word-break:break-all">${escapeHtml(email)}</a></p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed"><tr><td bgcolor="#edf8f1" style="padding:18px;border-left:4px solid #27ae72;border-radius:8px;color:#15392b;font-size:16px;line-height:25px;word-break:break-word;overflow-wrap:anywhere">
+${escapeHtml(message).replace(/\r\n?|\n/g, "<br>")}
+</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td bgcolor="#50cf89" style="border-radius:9px;mso-padding-alt:14px 20px"><a href="${escapeHtml(reply)}" style="display:inline-block;padding:14px 20px;font-size:15px;line-height:20px;color:#0d261a;text-decoration:none;font-weight:bold">Responder por e-mail &rarr;</a></td></tr></table>`;
+  const footer = `Protocolo &nbsp;<strong style="color:#294638;font-family:Consolas,monospace;white-space:nowrap">${escapeHtml(ticket)}</strong>`;
+  return {
+    subject,
+    text: `Protocolo ${ticket}\n${category} · ${title}\nContato: ${email}\n\n${message}`,
+    html: layout(0, `Suporte · ${escapeHtml(category)}`, escapeHtml(title), body, footer),
+  };
+}

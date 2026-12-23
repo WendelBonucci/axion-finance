@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { supportEmail } from "../../../server/email/template";
 import { checkApp } from "../../../server/security/appCheck";
 
 const categories = { problem: "Problema", suggestion: "Sugestão", ticket: "Chamado" };
@@ -65,13 +66,7 @@ export async function POST(request: Request) {
     const result = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "Idempotency-Key": "support-" + hash },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        reply_to: email,
-        subject: `[Axion] [${ticket}] ${categories[kind]} — ${subject}`,
-        text: `Protocolo ${ticket}\n${categories[kind]} · ${subject}\nContato: ${email}\n\n${message}`,
-      }),
+      body: JSON.stringify({ from, to: [to], reply_to: email, ...supportEmail(ticket, categories[kind], subject, message, email) }),
       signal: AbortSignal.timeout(12000),
     });
     if (!result.ok || !z.uuid().safeParse((await result.json()).id).success) return respond(502);
