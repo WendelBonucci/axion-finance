@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { decodeStatement, duplicates, extract } from "../domain/import";
 import type { Entry } from "../domain/ledger";
+import { isPdf, readPdf } from "../domain/pdf";
 import type { Plan } from "./Tools";
 import "./planning.css";
 
@@ -14,9 +15,9 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
   const sum = (sign: number) => format(selected.filter((r) => Math.sign(r.cents) === sign).reduce((v, r) => v + Math.abs(r.cents), 0));
   return (
     <details>
-      <summary>Importar extrato OFX ou CSV</summary>
+      <summary>Importar extrato PDF, OFX ou CSV</summary>
       <small>
-        Uma conta em reais por arquivo · até 2 MB e 500 lançamentos. CSV com Data, Descrição e Valor (saídas negativas) ou Débito e Crédito. O arquivo é lido no
+        PDF do Mercado Pago com texto selecionável, sem senha e até 50 páginas. Uma conta em reais por arquivo · até 2 MB e 500 lançamentos. CSV com Data, Descrição e Valor (saídas negativas) ou Débito e Crédito. O arquivo é lido no
         navegador.
       </small>
       <form
@@ -34,7 +35,9 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
           wait(true);
           try {
             if (file.size > 2000000) throw Error("Limite de 2 MB.");
-            const batch = extract(decodeStatement(await file.arrayBuffer()), String(data.get("bank") ?? ""));
+            const account = String(data.get("bank") ?? "");
+            if (!isPdf(file) && !/\.(ofx|csv)$/i.test(file.name)) throw Error("Escolha um PDF, OFX ou CSV.");
+            const batch = isPdf(file) ? await readPdf(file, account) : extract(decodeStatement(await file.arrayBuffer()), account);
             const possible = duplicates(all, batch);
             for (const r of batch) r.category = categories(r).find((c) => c.localeCompare(r.category, "pt-BR", { sensitivity: "base" }) === 0) ?? "Outros";
             set({ source: all, batch, skip: new Set(possible), possible });
@@ -56,10 +59,10 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
         </label>
         <label>
           Arquivo
-          <input type="file" name="file" required disabled={busy} accept=".csv,.ofx" />
+          <input type="file" name="file" required disabled={busy} accept=".csv,.ofx,.pdf,application/pdf,text/csv,application/x-ofx" />
         </label>
         <button type="submit" disabled={busy}>
-          Conferir extrato
+          {busy ? "Lendo extrato…" : "Conferir extrato"}
         </button>
       </form>
       {error && <p role="alert">{error}</p>}

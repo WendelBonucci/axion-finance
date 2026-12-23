@@ -2,7 +2,7 @@ import { type Catalog, catalogFor } from "./catalog";
 import { type Entry, parseMoney } from "./ledger";
 
 export type Proposal = { kind: "income" | "expense" | "payable"; title: string; amount: string; date: string; category: string; account: string };
-export type Draft = Proposal & { id: string };
+export type Draft = Proposal & { id: string; bankRef?: string };
 export function readLedger(raw: string) {
   const stored = JSON.parse(raw);
   const entries: Entry[] = Array.isArray(stored) ? stored : stored.entries;
@@ -35,6 +35,7 @@ export function prepare(d: Draft, catalog: Catalog): Entry | null {
     return null;
   return {
     id,
+    ...(d.bankRef ? { bankRef: d.bankRef } : {}),
     title,
     category,
     date,
@@ -44,6 +45,7 @@ export function prepare(d: Draft, catalog: Catalog): Entry | null {
   };
 }
 export function duplicate(a: Entry, b: Entry) {
+  if (a.bankRef && a.bankRef === b.bankRef && a.account === b.account) return true;
   return (
     a.date === b.date &&
     a.cents === b.cents &&

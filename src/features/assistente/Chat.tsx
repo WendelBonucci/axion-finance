@@ -8,6 +8,7 @@ import { focuses } from "@/features/configuracoes/profile";
 import { useProfile } from "@/features/configuracoes/useProfile";
 import { insights } from "@/features/financeiro/domain/insights";
 import { simpleLookup } from "@/features/financeiro/domain/lookup";
+import { isPdf, readPdf } from "@/features/financeiro/domain/pdf";
 import type { Draft, Proposal } from "@/features/financeiro/domain/proposals";
 import { useLanguage } from "@/i18n/language";
 import { apiFetch } from "@/lib/firebase/client";
@@ -335,12 +336,28 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                 <input
                   hidden
                   type="file"
-                  accept=".csv,.txt"
+                  accept=".csv,.txt,.pdf,application/pdf,text/csv,text/plain"
                   ref={file}
                   onChange={async (e) => {
                     const selected = e.target.files?.[0];
                     e.target.value = "";
-                    if (!selected) return;
+                    if (!selected || busy) return;
+                    if (isPdf(selected)) {
+                      setBusy(true);
+                      setError("");
+                      try {
+                        const rows = await readPdf(selected, "Mercado Pago");
+                        review(rows.map(r => ({
+                          id: r.id, title: r.title, date: r.date, category: r.category, account: "Mercado Pago",
+                          kind: r.cents < 0 ? "expense" : "income", amount: (Math.abs(r.cents) / 100).toFixed(2).replace(".", ","), bankRef: r.bankRef,
+                        })));
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Falha ao carregar o PDF.");
+                      } finally {
+                        setBusy(false);
+                      }
+                      return;
+                    }
                     try {
                       if (selected.size > 24000 || !/\.(csv|txt)$/i.test(selected.name)) throw Error();
                       const value = await selected.text();
@@ -350,15 +367,15 @@ export default function Chat({ user, raw, commit, locked }: { user: User; raw: s
                       setError("");
                       input.current?.focus();
                     } catch {
-                      setError("Use um CSV ou TXT com até 6.000 caracteres ou cole um trecho menor.");
+                      setError("Use PDF do Mercado Pago até 2 MB, CSV ou TXT até 24 KB e 6.000 caracteres ou cole um trecho menor.");
                     }
                   }}
                 />
                 <button
                   type="button"
                   disabled={busy}
-                  title="Carregar CSV ou TXT"
-                  aria-label="Carregar extrato CSV ou TXT"
+                  title="PDF do Mercado Pago até 2 MB, CSV ou TXT até 24 KB"
+                  aria-label="Carregar extrato PDF, CSV ou TXT"
                   onClick={() => file.current?.click()}
                 >
                   <Paperclip size={16} />

@@ -1,5 +1,7 @@
-import { readdirSync } from "node:fs";
+import { copyFileSync, readdirSync } from "node:fs";
 import type { NextConfig } from "next";
+
+copyFileSync("node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs", "public/ax-pdf-5.4.624.worker.min.mjs");
 
 const nextConfig: NextConfig = {
   env: {
