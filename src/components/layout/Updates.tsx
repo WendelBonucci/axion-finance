@@ -7,6 +7,11 @@ import { useLanguage } from "@/i18n/language";
 
 const releases = [
   {
+    id: "2026-12-24.2",
+    date: "2026-12-24",
+    title: ["Notas com data, formatação e listas", "Note dates, formatting and lists", "Notas con fecha, formato y listas"],
+  },
+  {
     id: "2026-12-24.1",
     date: "2026-12-24",
     title: ["Histórico por páginas e anexos mais leves", "Paged history and smaller attachments", "Historial por páginas y adjuntos más ligeros"],

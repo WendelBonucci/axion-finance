@@ -4,7 +4,13 @@ const base = z.object({ id: z.string().min(1), name: z.string().trim().min(1).ma
 const amount = base.extend({ cents: z.number().int().positive() });
 export const wealth = amount.extend({ kind: z.enum(["Investimento", "Reserva", "Bem", "Dívida"]) });
 export const subscription = amount.extend({ first: z.iso.date(), cycle: z.union([z.literal(1), z.literal(12)]), active: z.boolean() });
-export const note = base.extend({ body: z.string().max(5000), pinned: z.boolean(), updated: z.string() });
+export const note = base.extend({
+  created: z.string().optional(),
+  formatted: z.boolean().optional(),
+  body: z.string().max(5000),
+  pinned: z.boolean(),
+  updated: z.string(),
+});
 export type Subscription = z.infer<typeof subscription>;
 export function billingDate(item: Subscription, month: string) {
   if (!item.active || month < item.first.slice(0, 7) || (item.cycle === 12 && month.slice(5) !== item.first.slice(5, 7))) return "";

@@ -44,7 +44,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(notas?|anotacoes|notes)\b/,
-    "Em Notas, escreva uma ideia ou use Item de lista. Salve, fixe ou busque a nota pelo texto. Para receber aviso por e-mail, use a Agenda.",
+    "Em Notas, selecione o texto e use a barra para aplicar negrito, itálico, títulos, marcadores ou tarefas. Confira em Prévia. Notas novas mostram a criação e antigas sem essa data mostram a última atualização. Para receber aviso por e-mail, use a Agenda.",
     "Create, pin and search Notes. Use Calendar for reminders.",
     "Crea, fija y busca notas. Usa Agenda para recordatorios.",
   ],

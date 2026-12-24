@@ -218,3 +218,22 @@
     font-size: 16px;
   }
 }
+.note-compose,.note-columns,.note-preview{display:grid;min-width:0;gap:12px;grid-template-columns:minmax(0,1fr)}
+.note-preview{align-content:start;gap:8px;font-size:14px}
+.note-preview .note-body{padding:12px;border-radius:10px;border:1px solid var(--ax-edge);min-height:136px;overflow-wrap:anywhere}
+.vd .note-editor .note-format{min-width:0;padding:0;margin:0;border:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center;border-bottom:1px solid var(--ax-edge);padding-bottom:8px}
+.vd .note-format button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px;min-width:38px;min-height:38px;border:0;border-radius:8px;color:var(--foreground);background:transparent}
+.vd .note-format button:hover,.vd .note-format button[aria-pressed=true]{color:var(--mint);background:color-mix(in srgb,var(--mint) 10%,transparent)}
+.vd .note-format svg{width:17px;height:17px}
+.vd .note-format button:last-child{margin-left:auto}
+.vd .note-body :is(h3,h4){display:block;font-weight:700;line-height:1.4;margin:14px 0 6px;font-size:1.24em;color:var(--foreground)}
+.vd .note-body h4{font-size:1.08em}
+.vd .note-body :is(h3,h4):first-child{margin-top:0}
+.vd .note-body strong{font-weight:700}
+.vd .note-body em{font-style:italic}
+.note-point{padding-left:1.2em;position:relative}
+.note-point::before{content:"";position:absolute;top:.62em;left:.23em;width:.4em;height:.4em;border-radius:50%;background:var(--mint)}
+.vd .note-stamp{display:block;margin-top:5px;font-size:12px;opacity:.78}
+.vd .note-preview .note-body label{display:flex;align-items:baseline;gap:4px}
+@media(min-width:900px){.note-columns.split{grid-template-columns:repeat(2,minmax(0,1fr))}.note-columns.split label{grid-template-rows:auto 1fr}}
+@media(max-width:600px){.vd .note-format button{min-width:40px;min-height:42px}.vd .note-editor textarea{font-size:16px}}
