@@ -24,6 +24,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import "@/features/configuracoes/preferences.css";
+import { AdminLink, Tracking } from "@/features/admin/Tracking";
 import Welcome from "@/features/configuracoes/Welcome";
 import { useLanguage } from "@/i18n/language";
 import { preview } from "@/lib/firebase/client";
@@ -86,6 +87,7 @@ export default function PanelShell({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
+        {!preview && <AdminLink close={() => toggle(false)} />}
         <Updates />
         <Link className="ax-settings" href="/configuracoes" aria-current={route === "/configuracoes" ? "page" : undefined} onClick={() => toggle(false)}>
           <Settings />
@@ -102,10 +104,13 @@ export default function PanelShell({ children }: { children: ReactNode }) {
           <button type="button" aria-label="Alternar menu" onClick={() => toggle(!menu)}>
             <PanelLeft />
           </button>
-          {route === "/configuracoes" ? tr("Configurações") : current ? tr(current[1]) : "Axion"}
+          {route === "/admin" ? "Administração" : route === "/configuracoes" ? tr("Configurações") : current ? tr(current[1]) : "Axion"}
           {route === "/cambio" ? <small>USD · EUR · BRL</small> : preview ? <small>Dados locais · sem sincronização</small> : null}
         </header>
-        <main key={route}>{children}</main>
+        <main>
+          {!preview && <Tracking path={route} />}
+          {children}
+        </main>
         <footer className="ax-credit">desenvolvido por Wendell Bonucci</footer>
       </div>
     </div>

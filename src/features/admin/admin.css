@@ -1,0 +1,11 @@
+.ax-consent,.ax-admin,.ax-admin .ax-box{display:grid;gap:14px;align-content:start;min-width:0}
+.ax-consent{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin:16px auto;font-size:13px;line-height:1.6;max-width:960px}
+.ax-consent>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+.vd .ax-consent button{border:1px solid var(--border);border-radius:9px;padding:9px 16px;min-height:42px}
+.vd .ax-consent button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.ax-metrics,.ax-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.ax-metrics strong{font-size:26px;color:var(--mint)}
+.ax-breakdown{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.ax-breakdown progress{width:100%;accent-color:var(--mint);height:7px}
+.ax-breakdown .vd-between{gap:10px;flex-wrap:wrap;font-size:13px}
+.ax-sources{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;margin-block:10px}.ax-sources a{color:var(--mint);text-decoration:underline}
