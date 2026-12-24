@@ -2,8 +2,10 @@ import { dayKey } from "../agenda/model";
 import { accountLedger, totals } from "../financeiro/domain/ledger";
 import { readLedger } from "../financeiro/domain/proposals";
 import { badgesFor } from "../planejamento/badges";
-import { netWorth, note, subscription, wealth } from "../planejamento/model";
+import { netWorth, note, wealth } from "../planejamento/model";
 import { supportRequest, verifiedReply } from "./steveGuide";
+
+import { subscriptionReply } from "./subscriptions";
 
 type Source = Parameters<typeof badgesFor>[0];
 export function currentReply(message: string, language: string, store: Source, raw: string, locked: boolean, previous = "") {
@@ -61,16 +63,16 @@ export function currentReply(message: string, language: string, store: Source, r
             .join(" · ")}${list.length > 5 ? "…" : ""}`
         : "Não encontrei notas com esse filtro.";
     }
-    if (/^(?:quais (?:sao )?|mostre |listar |ver |quanto custam )?(?:as )?minhas assinaturas(?: ativas)?[?!.]*$/.test(q)) {
-      const active = subscription
-        .array()
-        .parse(records("ax-subscriptions"))
-        .filter((r) => r.active);
-      const annual = active.reduce((n, r) => n + (r.cents * 12) / r.cycle, 0);
-      return active.length
-        ? `Em média, ${money(Math.round(annual / 12))} por mês em assinaturas ativas. ${active.map((r) => r.name).join(", ")}.`
-        : "Você não tem assinaturas ativas.";
-    }
+    const plans = subscriptionReply(
+      q,
+      previous,
+      () => {
+        if (locked) throw Error();
+        return records("ax-subscriptions");
+      },
+      new Date(),
+    );
+    if (plans) return plans;
     if (/^(?:(?:qual|quanto) (?:e )?|mostre |ver )?(?:o )?meu patrimonio(?: liquido)?(?: hoje)?[?!.]*$/.test(q)) {
       if (locked) throw Error();
       const { entries, catalog } = readLedger(raw);
