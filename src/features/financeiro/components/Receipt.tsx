@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { compressImage } from "@/lib/compressImage";
 export default function Receipt({ value, change, busy }: { value: string; change: (s: string) => void; busy: (v: boolean) => void }) {
   const [error, report] = useState("");
   const token = useRef(0);
@@ -18,18 +19,13 @@ export default function Receipt({ value, change, busy }: { value: string; change
             report("");
             try {
               if (file.size > 5242880 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw Error();
-              const img = await createImageBitmap(file);
-              const canvas = document.createElement("canvas");
-              const ratio = Math.min(1, 1600 / Math.max(img.width, img.height));
-              canvas.width = Math.max(1, Math.round(img.width * ratio));
-              canvas.height = Math.max(1, Math.round(img.height * ratio));
-              const ctx = canvas.getContext("2d");
-              if (!ctx) throw Error();
-              ctx.fillStyle = "white";
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              img.close();
-              const result = canvas.toDataURL("image/jpeg", 0.78);
+              const blob = await compressImage(file, 374970);
+              const result = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
               if (result.length > 500000) throw Error();
               if (current === token.current) change(result);
             } catch {

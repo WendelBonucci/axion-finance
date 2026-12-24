@@ -1,11 +1,12 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Pencil, Plus, Trash2, Wallet } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Pie3D from "@/components/charts/Pie3D";
 import ConfirmAction from "@/components/ui/ConfirmAction";
 import { dateLabel } from "@/features/configuracoes/profile";
 import { useProfile } from "@/features/configuracoes/useProfile";
-import { type Adjustment, dailyBalances, openingDate, type Entry, type Opening, period } from "@/features/financeiro/domain/ledger";
+import { type Adjustment, dailyBalances, type Entry, type Opening, openingDate, period } from "@/features/financeiro/domain/ledger";
 import { useLanguage } from "@/i18n/language";
+import { historyPage } from "@/lib/firebase/sync";
 import { duplicateIds, matches } from "../domain/routines";
 import { Bank } from "./Bank";
 
@@ -48,7 +49,7 @@ export function Statement({
     { length: new Date(Math.floor(month / 12), (month % 12) + 1, 0).getDate() },
     (_, i) => `${period(month)}-${String(i + 1).padStart(2, "0")}`,
   );
-  const duplicates = duplicateIds(entries);
+  const duplicates = useMemo(() => duplicateIds(entries), [entries]);
   const [review, reviewOnly] = useState(false);
   const list = entries.filter(
     (e) =>
@@ -60,9 +61,20 @@ export function Statement({
       (!review || duplicates.has(e.id)) &&
       matches(e, query),
   );
+  const filters = JSON.stringify([from, to, category, kind, query, review]);
+  const historyTop = useRef<HTMLElement>(null);
+  function turn(index: number) {
+    jump({ filters, index });
+    historyTop.current?.scrollIntoView({ block: "start" });
+  }
+  const [cursor, jump] = useState({ filters, index: 0 });
+  const page = historyPage(
+    list.sort((a, b) => b.date.localeCompare(a.date)),
+    cursor.filters === filters ? cursor.index : 0,
+  );
   const groups = new Map<string, Entry[]>();
   const balances = dailyBalances(entries, offsets, days);
-  for (const e of list.sort((a, b) => b.date.localeCompare(a.date))) {
+  for (const e of page.rows) {
     const rows = groups.get(e.date) || [];
     rows.push(e);
     groups.set(e.date, rows);
@@ -132,7 +144,7 @@ export function Statement({
           </details>
         </section>
       )}
-      <section className="history">
+      <section ref={historyTop} className="history" style={{ scrollMarginTop: 80 }}>
         <div className="vd-between">
           <h2>
             <ArrowLeftRight /> {tr("Histórico de movimentações")}
@@ -191,7 +203,8 @@ export function Statement({
           return (
             <div className="vd-between groupday" key={JSON.stringify([o.account, o.month, o.asOf])} style={{ flexWrap: "wrap", gap: 8 }}>
               <span>
-                {br(date)} · {o.account} · {tr("Saldo anterior")} {format(o.cents - (o.delta ?? 0))} · {o.asOf ? "Ajuste do extrato" : tr("Ajuste inicial")} {format(o.delta ?? 0)}
+                {br(date)} · {o.account} · {tr("Saldo anterior")} {format(o.cents - (o.delta ?? 0))} · {o.asOf ? "Ajuste do extrato" : tr("Ajuste inicial")}{" "}
+                {format(o.delta ?? 0)}
               </span>
               {!locked && restore && (
                 <ConfirmAction
@@ -285,6 +298,19 @@ export function Statement({
             ))}
           </div>
         ))}
+        {page.pages > 1 && (
+          <nav className="ax-line" aria-label={tr("Histórico de movimentações")}>
+            <button type="button" disabled={!page.index} onClick={() => turn(page.index - 1)}>
+              ← {tr("Anterior")}
+            </button>
+            <span aria-live="polite">
+              {page.index + 1} / {page.pages}
+            </span>
+            <button type="button" disabled={page.index + 1 >= page.pages} onClick={() => turn(page.index + 1)}>
+              {tr("Próxima")} →
+            </button>
+          </nav>
+        )}
         <p>
           {from && to && from > to
             ? tr("Intervalo inválido")

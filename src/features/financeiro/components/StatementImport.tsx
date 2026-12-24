@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { decodeStatement, duplicates, extract } from "../domain/import";
-import { reconcile, type StatementBalance } from "../domain/reconcile";
 import type { Entry, Opening } from "../domain/ledger";
 import { isPdf, readPdf } from "../domain/pdf";
+import { reconcile, type StatementBalance } from "../domain/reconcile";
 import type { Plan } from "./Tools";
 import "./planning.css";
 
@@ -16,11 +16,10 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
   const categories = (r: Entry) => [...new Set([...(r.cents > 0 ? catalog.income : catalog.expense).filter((c) => c !== "Transferência"), "Outros"])];
   const sum = (sign: number) => format(selected.filter((r) => Math.sign(r.cents) === sign).reduce((v, r) => v + Math.abs(r.cents), 0));
   return (
-    <details>
-      <summary>Importar extrato PDF, OFX ou CSV</summary>
+    <>
       <small>
-        PDF do Mercado Pago com texto selecionável, sem senha e até 50 páginas. Uma conta em reais por arquivo · até 2 MB e 500 lançamentos. CSV com Data, Descrição e Valor (saídas negativas) ou Débito e Crédito. O arquivo é lido no
-        navegador.
+        PDF do Mercado Pago com texto selecionável, sem senha e até 50 páginas. Uma conta em reais por arquivo · até 2 MB e 500 lançamentos. CSV com Data,
+        Descrição e Valor (saídas negativas) ou Débito e Crédito. O arquivo é lido no navegador.
       </small>
       <form
         className="ax-fields"
@@ -40,7 +39,11 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
             const account = String(data.get("bank") ?? "");
             if (!isPdf(file) && !/\.(ofx|csv)$/i.test(file.name)) throw Error("Escolha um PDF, OFX ou CSV.");
             let info: StatementBalance | undefined;
-            const batch = isPdf(file) ? await readPdf(file, account, value => { info = value; }) : extract(decodeStatement(await file.arrayBuffer()), account);
+            const batch = isPdf(file)
+              ? await readPdf(file, account, (value) => {
+                  info = value;
+                })
+              : extract(decodeStatement(await file.arrayBuffer()), account);
             const possible = duplicates(all, batch);
             for (const r of batch) r.category = categories(r).find((c) => c.localeCompare(r.category, "pt-BR", { sensitivity: "base" }) === 0) ?? "Outros";
             set({ info, source: all, batch, skip: new Set(possible), possible });
@@ -81,20 +84,38 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
           <small>{review.possible.size} possíveis duplicatas. Confira a classificação e desmarque transferências internas antes de importar.</small>
           {check && review.info && (
             <div className="ax-box">
-              <strong>{review.info.account} · Saldo inicial de {review.info.start.split("-").reverse().join("/")}</strong>
-              <p>Axion {format(check.before)} · Extrato {format(review.info.initial)} · Diferença {format(check.delta)}</p>
-              <p>Saldo final do extrato em {review.info.end.split("-").reverse().join("/")} · {format(review.info.final)}</p>
+              <strong>
+                {review.info.account} · Saldo inicial de {review.info.start.split("-").reverse().join("/")}
+              </strong>
+              <p>
+                Axion {format(check.before)} · Extrato {format(review.info.initial)} · Diferença {format(check.delta)}
+              </p>
+              <p>
+                Saldo final do extrato em {review.info.end.split("-").reverse().join("/")} · {format(review.info.final)}
+              </p>
               {!check.matches ? (
-                <p role="alert">Mesmo com o saldo inicial, o fechamento seria {format(check.projected)}. Confira as movimentações e duplicatas do período antes de conciliar.</p>
+                <p role="alert">
+                  Mesmo com o saldo inicial, o fechamento seria {format(check.projected)}. Confira as movimentações e duplicatas do período antes de conciliar.
+                </p>
               ) : check.delta ? (
                 <>
-                  <small>O ajuste vale apenas para esta conta a partir do início do extrato. Não conta como receita ou despesa e pode ser removido no histórico.</small>
-                  <button className="new" type="button" disabled={review.source !== all}
-                    onClick={() => { if (save(selected, check.openings)) set(null); }}>
+                  <small>
+                    O ajuste vale apenas para esta conta a partir do início do extrato. Não conta como receita ou despesa e pode ser removido no histórico.
+                  </small>
+                  <button
+                    className="new"
+                    type="button"
+                    disabled={review.source !== all}
+                    onClick={() => {
+                      if (save(selected, check.openings)) set(null);
+                    }}
+                  >
                     {selected.length ? `Importar ${selected.length} e conciliar saldo` : "Conciliar saldo sem importar novamente"}
                   </button>
                 </>
-              ) : <small>Saldo inicial já conciliado.</small>}
+              ) : (
+                <small>Saldo inicial já conciliado.</small>
+              )}
             </div>
           )}
           <div className="ax-scroll ax-review">
@@ -151,6 +172,6 @@ export default function StatementImport({ all, catalog, format, save }: Omit<Pla
           </div>
         </>
       )}
-    </details>
+    </>
   );
 }

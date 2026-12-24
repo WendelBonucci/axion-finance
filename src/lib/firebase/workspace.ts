@@ -1,6 +1,7 @@
 import { collection, doc, type Firestore, getDocFromServer, getDocsFromServer, onSnapshot, type QuerySnapshot, runTransaction } from "firebase/firestore";
-import { books, canonical, joinRecords, marker, type Records, type Row, splitRecords, type Values, verify } from "./records";
+import { books, joinRecords, marker, patchRecords, type Records, type Row, splitRecords, type Values, verify } from "./records";
 
+import { cacheFor } from "./sync";
 export type State = { data: Values; revision: string; records: Records };
 type Revision = { revision: string; previous: string; paths: string[]; count: number; state: "ready" | "copying" };
 const root = (db: Firestore, uid: string) => doc(db, "users", uid);
@@ -46,35 +47,82 @@ async function load(db: Firestore, uid: string, rev: Revision, previous?: State)
   return { data, revision: rev.revision, records };
 }
 
+const cache = cacheFor<State>();
+export function clearWorkspaceCache() {
+  cache.clear();
+  for (const type of ["full", "partial", "cache"]) performance.clearMeasures("axion:sync:" + type);
+  performance.clearMarks("axion:sync:error");
+}
 export function watchWorkspace(db: Firestore, uid: string, receive: (state: State | null) => void, fail: () => void) {
   let current: State | undefined;
   let seq = 0;
+  let legacyStop: (() => void) | undefined;
+  let active = true;
+  const error = () => {
+    if (active) {
+      performance.mark("axion:sync:error");
+      fail();
+    }
+  };
   const unsubscribe = onSnapshot(
-    collection(root(db, uid), "axion"),
+    control(db, uid),
     { includeMetadataChanges: true },
     async (snap) => {
-      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+      if (!active || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
       const index = ++seq;
+      legacyStop?.();
+      legacyStop = undefined;
+      const start = performance.now();
       try {
-        const rev = snap.docs.find((d) => d.id === marker)?.data() as Revision | undefined;
-        if (rev?.state === "copying") {
+        const rev = snap.data() as Revision | undefined;
+        if (!rev) {
+          current = undefined;
+          cache.clear();
+          legacyStop = onSnapshot(
+            collection(root(db, uid), "axion"),
+            { includeMetadataChanges: true },
+            (list) => {
+              if (index !== seq || list.metadata.fromCache || list.metadata.hasPendingWrites || list.docs.some((d) => d.id === marker)) return;
+              try {
+                receive({ data: legacy(list), revision: "", records: new Map() });
+              } catch {
+                error();
+              }
+            },
+            error,
+          );
+          return;
+        }
+        if (rev.state === "copying") {
+          current = undefined;
+          cache.clear();
           receive(null);
           return;
         }
-        if (rev && rev.state !== "ready") throw Error();
-        if (rev && current?.revision === rev.revision) return;
-        const next = rev ? await load(db, uid, rev, current) : { data: legacy(snap), revision: "", records: new Map() };
-        if (!next || index !== seq) return;
+        if (rev.state !== "ready" || !rev.revision) throw Error();
+        if (current?.revision === rev.revision) return;
+        const hit = cache.get(uid, rev.revision, rev.count);
+        const partial = current?.revision === rev.previous && rev.paths.length > 0;
+        const next = hit ?? (await load(db, uid, rev, current));
+        if (index !== seq || !next) return;
         current = next;
+        cache.remember(uid, next);
+        const label = "axion:sync:" + (hit ? "cache" : partial ? "partial" : "full");
+        try {
+          performance.clearMeasures(label);
+          performance.measure(label, { start });
+        } catch {}
         receive(next);
       } catch {
-        if (index === seq) fail();
+        if (index === seq) error();
       }
     },
-    fail,
+    error,
   );
   return () => {
+    active = false;
     seq++;
+    legacyStop?.();
     unsubscribe();
   };
 }
@@ -91,8 +139,7 @@ function sizeCheck(rows: Records) {
 
 export async function saveRecords(db: Firestore, uid: string, current: State, changes: Values) {
   const data = new Map([...current.data, ...changes]);
-  const records = splitRecords(data);
-  const paths = [...new Set([...current.records.keys(), ...records.keys()])].filter((k) => canonical(current.records.get(k)) !== canonical(records.get(k)));
+  const { records, paths } = patchRecords(current.records, changes);
   if (!paths.length) return current;
   const changed = new Set(paths);
   sizeCheck(new Map([...records].filter(([k]) => changed.has(k))));
@@ -108,7 +155,9 @@ export async function saveRecords(db: Firestore, uid: string, current: State, ch
     }
     tx.set(ref, { revision, previous: current.revision, state: "ready", paths: paths.length <= 64 ? paths : [], count: records.size });
   });
-  return { data, revision, records };
+  const saved = { data, revision, records };
+  cache.remember(uid, saved);
+  return saved;
 }
 
 export async function migrate(db: Firestore, uid: string) {

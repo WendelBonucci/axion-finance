@@ -5,13 +5,15 @@ import { type ReactNode, useEffect, useState } from "react";
 import Startup from "@/components/layout/Startup";
 import Chat from "@/features/assistente/Chat";
 import { AssistantProvider } from "@/features/assistente/Steve";
+import { LocalCopies } from "@/features/configuracoes/LocalCopies";
 import Recurring from "@/features/financeiro/Recurring";
 import WeeklyAlerts from "@/features/notificacoes/WeeklyAlerts";
 import { firebaseClient, preview } from "@/lib/firebase/client";
 import { ledgerKey as ledger } from "@/lib/firebase/records";
-import { migrate, type State, saveRecords, watchWorkspace } from "@/lib/firebase/workspace";
+import { clearWorkspaceCache, migrate, type State, saveRecords, watchWorkspace } from "@/lib/firebase/workspace";
 import { Store } from "./store";
 
+let activeUid: string | undefined;
 function previousData() {
   const data = new Map<string, string>();
   for (const key of Object.keys(localStorage)) {
@@ -40,6 +42,8 @@ export default function Session({ children }: { children: ReactNode }) {
       return onAuthStateChanged(
         firebaseClient().auth,
         (next) => {
+          if (!next || next.uid !== activeUid) clearWorkspaceCache();
+          activeUid = next?.uid;
           identify(next);
           if (!next) window.location.replace("/");
         },
@@ -197,34 +201,36 @@ function Workspace({ user, children }: { user: User; children: ReactNode }) {
         },
       }}
     >
-      {busy && <output className="sync-info">Salvando no Firestore…</output>}
-      {message && <p role="alert">{message}</p>}
-      <div inert={busy}>
-        {migration && !data.size && (
-          <div className="sync-info">
-            Importar as finanças e tarefas salvas neste navegador para {user.email}? A cópia local será mantida.
-            <button
-              type="button"
-              onClick={() => {
-                try {
-                  void persist(previousData());
-                } catch {
-                  report("Falha ao ler os dados locais.");
-                }
-              }}
-            >
-              Importar meus dados
-            </button>
-            <button type="button" onClick={() => offer(false)}>
-              Agora não
-            </button>
-          </div>
-        )}
-        {children}
-      </div>
-      <Recurring locked={busy || conflict || copying} />
-      <WeeklyAlerts key={`digest-${user.uid}`} locked={busy || conflict || copying} />
-      <Chat key={user.uid} user={user} raw={data.get(ledger) || "[]"} locked={busy || conflict} commit={(value) => persist(new Map([[ledger, value]]))} />
+      <LocalCopies revision={workspace.revision}>
+        {busy && <output className="sync-info">Salvando no Firestore…</output>}
+        {message && <p role="alert">{message}</p>}
+        <div inert={busy}>
+          {migration && !data.size && (
+            <div className="sync-info">
+              Importar as finanças e tarefas salvas neste navegador para {user.email}? A cópia local será mantida.
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    void persist(previousData());
+                  } catch {
+                    report("Falha ao ler os dados locais.");
+                  }
+                }}
+              >
+                Importar meus dados
+              </button>
+              <button type="button" onClick={() => offer(false)}>
+                Agora não
+              </button>
+            </div>
+          )}
+          {children}
+        </div>
+        <Recurring locked={busy || conflict || copying} />
+        <WeeklyAlerts key={`digest-${user.uid}`} locked={busy || conflict || copying} />
+        <Chat key={user.uid} user={user} raw={data.get(ledger) || "[]"} locked={busy || conflict} commit={(value) => persist(new Map([[ledger, value]]))} />
+      </LocalCopies>
     </Store.Provider>
   );
 }

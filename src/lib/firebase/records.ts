@@ -114,3 +114,24 @@ export function verify(values: Values, rows: Records) {
     if (!result || canonical(JSON.parse(raw)) !== canonical(JSON.parse(result))) throw Error("Falha na conferência");
   }
 }
+
+export function patchRecords(previous: Records, changes: Values) {
+  const replacement = splitRecords(changes);
+  const records = new Map(previous);
+  const paths: string[] = [];
+  for (const [path, row] of previous) {
+    if (!changes.has(row.source)) continue;
+    if (!replacement.has(path)) {
+      records.delete(path);
+      paths.push(path);
+    }
+  }
+  for (const [path, row] of replacement) {
+    const old = previous.get(path);
+    if (old && old.source !== row.source) throw Error("Registro duplicado");
+    if (canonical(old) === canonical(row)) continue;
+    records.set(path, row);
+    paths.push(path);
+  }
+  return { records, paths };
+}

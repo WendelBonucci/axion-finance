@@ -1,8 +1,10 @@
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { Catalog } from "@/features/financeiro/domain/catalog";
 import { type Entry, parseMoney, period, totals } from "@/features/financeiro/domain/ledger";
 import Budget from "./Budget";
-import StatementImport from "./StatementImport";
+
+const StatementImport = dynamic(() => import("./StatementImport"), { loading: () => <output>Preparando importação…</output> });
 
 export type Plan = { all: Entry[]; catalog: Catalog; write: (next: Entry[], catalog: Catalog) => void; format: (cents: number) => string };
 export function Outlook({ all, catalog, format, month }: Omit<Plan, "write"> & { month: number }) {
@@ -28,6 +30,7 @@ export function Outlook({ all, catalog, format, month }: Omit<Plan, "write"> & {
 }
 
 export function Tools({ all, catalog, write, format, month, mode = "all" }: Plan & { month: number; mode?: "all" | "transfer" | "budget" }) {
+  const [opened, activate] = useState(false);
   const [message, tell] = useState("");
   const today = new Date().toLocaleDateString("sv-SE");
   function record(entries: Entry[], lists = catalog) {
@@ -102,7 +105,23 @@ export function Tools({ all, catalog, write, format, month, mode = "all" }: Plan
           save={(budgets) => record(all, { ...catalog, budgets })}
         />
       )}
-      {mode === "all" && <StatementImport all={all} catalog={catalog} format={format} save={(items, openings) => record([...items, ...all], openings ? { ...catalog, openings } : catalog)} />}
+      {mode === "all" && (
+        <details
+          onToggle={(e) => {
+            if (e.currentTarget.open) activate(true);
+          }}
+        >
+          <summary>Importar extrato PDF, OFX ou CSV</summary>
+          {opened && (
+            <StatementImport
+              all={all}
+              catalog={catalog}
+              format={format}
+              save={(items, openings) => record([...items, ...all], openings ? { ...catalog, openings } : catalog)}
+            />
+          )}
+        </details>
+      )}
       <output>{message}</output>
     </section>
   );

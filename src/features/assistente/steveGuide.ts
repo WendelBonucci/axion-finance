@@ -74,7 +74,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(backup|copia de seguranca|respaldo|restaurar)\b/,
-    "Configurações → Dados → Baixar backup em JSON. O arquivo inclui finanças, cartões, metas, alertas e tarefas. Guarde-o em local seguro. A restauração pelo site recupera somente o perfil.",
+    "Configurações → Dados → Baixar backup em JSON. O arquivo inclui finanças, cartões, metas, alertas e tarefas. Guarde-o em local seguro. Em contas migradas e navegadores compatíveis, ative cópias locais nesta sessão e escolha uma pasta privada. Reative após recarregar. Em Dados, o Diagnóstico de sincronização mostra tempos locais e falhas de leitura em contas migradas. A restauração pelo site recupera somente o perfil.",
     "Settings → Personal data → Download JSON backup. Store it securely. Only your profile can be restored.",
     "Configuración → Datos personales → Descargar respaldo JSON. Guárdalo en un lugar seguro. Solo puedes restaurar el perfil.",
   ],
@@ -104,9 +104,9 @@ const topics: Topic[] = [
   ],
   [
     /\b(checklist|anexo\w*|subtarefa\w*|attachments?|subtareas?)\b/,
-    "Em Atividades, abra a tarefa para adicionar e marcar subtarefas ou anexar arquivos PDF, JPG e PNG de até 100 KB cada.",
-    "Open a task in Activities to add checklist items or attach PDF, JPG or PNG files up to 100 KB each.",
-    "En Actividades abre una tarea para agregar subtareas o adjuntar PDF, JPG o PNG de hasta 100 KB.",
+    "Em Atividades, abra a tarefa para adicionar e marcar subtarefas ou anexar arquivos PDF de até 100 KB ou imagens JPG e PNG de até 5 MB. Imagens acima de 100 KB passam por compressão.",
+    "Open a task in Activities to add checklist items or attach PDF files up to 100 KB or JPG/PNG images up to 5 MB.",
+    "En Actividades abre una tarea para agregar subtareas o adjuntar PDF de hasta 100 KB o imágenes JPG/PNG de hasta 5 MB.",
   ],
   [
     /\b(tarefa\w*|atividade\w*|kanban|quadro\w*|prioridade|tasks?|board|tareas?|tablero)\b/,
@@ -164,7 +164,7 @@ const topics: Topic[] = [
   ],
   [
     /\b(saldo inicial|saldo anterior|saldo diario|extrato diario|extrato$|saldo acumulado|opening balance)\b/,
-    "Em Financeiro, selecione a conta e use Saldo inicial para ajustar o mês de referência. Escolha um mês para ver o extrato diário. O saldo inclui o histórico anterior e as baixas realizadas.",
+    "Em Financeiro, selecione a conta e use Saldo inicial para ajustar o mês de referência. Escolha um mês para ver o extrato diário. O histórico mostra até 50 movimentações por página. O saldo considera o histórico anterior e as baixas realizadas.",
     "In Finance set the opening balance for the account and month. Select a month to see daily balances including previous activity.",
     "En Finanzas ajusta el saldo inicial de la cuenta y el mes. El extracto diario incluye movimientos anteriores.",
   ],

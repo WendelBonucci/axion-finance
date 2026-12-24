@@ -7,6 +7,11 @@ import { useLanguage } from "@/i18n/language";
 
 const releases = [
   {
+    id: "2026-12-24.1",
+    date: "2026-12-24",
+    title: ["Histórico por páginas e anexos mais leves", "Paged history and smaller attachments", "Historial por páginas y adjuntos más ligeros"],
+  },
+  {
     id: "2026-12-23.5",
     date: "2026-12-23",
     title: ["Suporte por e-mail em Configurações", "Email support in Settings", "Soporte por correo en Configuración"],

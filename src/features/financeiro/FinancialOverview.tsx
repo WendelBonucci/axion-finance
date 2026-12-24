@@ -1,12 +1,12 @@
 "use client";
 import { CalendarDays, ChartLine, ChartNoAxesColumn, Eye, EyeOff, Scale, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import Landscape from "@/components/layout/Landscape";
 import PeriodFilter from "@/components/ui/PeriodFilter";
 import { Greeting } from "@/features/configuracoes/useProfile";
 import { AccountSelect } from "@/features/financeiro/components/Bank";
 import { Editor, Entries } from "@/features/financeiro/components/Entries";
-import Manager from "@/features/financeiro/components/Manager";
 import OpeningBalance from "@/features/financeiro/components/OpeningBalance";
 import { Categories, Statement } from "@/features/financeiro/components/Statement";
 import { Outlook, Tools } from "@/features/financeiro/components/Tools";
@@ -17,6 +17,8 @@ import Tasks from "@/features/tarefas/Tasks";
 import { usePeriod } from "@/hooks/usePeriod";
 import { useLanguage } from "@/i18n/language";
 import { Pulse, useCardOrder } from "./components/Pulse";
+
+const Manager = dynamic(() => import("./components/Manager"));
 export default function FinancialOverview({ finance = false }: { finance?: boolean }) {
   const { t: tr, language: locale } = useLanguage();
   const { month, allDates, change, today } = usePeriod();
@@ -58,10 +60,14 @@ export default function FinancialOverview({ finance = false }: { finance?: boole
         <h1>{finance ? tr("Gestão financeira") : tr("Visão geral")}</h1>
         <p>
           {finance
-            ? tr("Registre receitas e despesas, importe extratos e confira o saldo por conta. Filtre o extrato por período para conferir as movimentações e o saldo ao fim de cada dia.")
+            ? tr(
+                "Registre receitas e despesas, importe extratos e confira o saldo por conta. Filtre o extrato por período para conferir as movimentações e o saldo ao fim de cada dia.",
+              )
             : allDates
               ? tr("Confira seu saldo, os próximos vencimentos e o progresso das tarefas. Compare entradas e saídas ou escolha um mês para analisar o período.")
-              : tr("Confira o resultado financeiro e o progresso das tarefas do mês selecionado. Use os filtros para comparar períodos e localizar os próximos vencimentos.")}
+              : tr(
+                  "Confira o resultado financeiro e o progresso das tarefas do mês selecionado. Use os filtros para comparar períodos e localizar os próximos vencimentos.",
+                )}
         </p>
       </div>
       {finance && (

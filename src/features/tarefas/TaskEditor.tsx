@@ -2,6 +2,7 @@ import { Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import CalendarField from "@/components/ui/CalendarField";
 import { useLanguage } from "@/i18n/language";
+import { compressImage } from "@/lib/compressImage";
 import { columns, order, priorities, progress, setStatus, type Task } from "./model";
 export default function TaskEditor({
   task,
@@ -118,25 +119,35 @@ export default function TaskEditor({
         </label>
       )}
       <label>
-        Anexos · PDF, JPG ou PNG até 100 KB
+        Anexos · PDF até 100 KB ou JPG/PNG até 5 MB · imagens grandes serão reduzidas
         <input
           type="file"
           accept=".pdf,.png,.jpg,.jpeg"
           disabled={loading}
-          onChange={(e) => {
+          onChange={async (e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
             if (!file) return;
-            if (file.size > 100000 || !["application/pdf", "image/png", "image/jpeg"].includes(file.type))
-              return report("Escolha um PDF, JPG ou PNG de até 100 KB.");
-            const reader = new FileReader();
+            const pdf = file.type === "application/pdf";
+            if (file.size > (pdf ? 100000 : 5242880) || !["application/pdf", "image/png", "image/jpeg"].includes(file.type))
+              return report("Escolha PDF até 100 KB ou JPG/PNG até 5 MB.");
             wait(true);
             report("");
-            reader.onload = () =>
-              set((old) => ({ ...old, attachments: [...(old.attachments ?? []), { id: crypto.randomUUID(), name: file.name, url: String(reader.result) }] }));
-            reader.onerror = () => report("Falha ao ler anexo.");
-            reader.onloadend = () => wait(false);
-            reader.readAsDataURL(file);
+            try {
+              const blob = file.size <= 100000 ? file : await compressImage(file, 100000);
+              const url = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
+              const name = blob === file ? file.name : file.name.replace(/\.[^.]+$/, "") + ".jpg";
+              set((old) => ({ ...old, attachments: [...(old.attachments ?? []), { id: crypto.randomUUID(), name, url }] }));
+            } catch {
+              report("Não foi possível preparar o anexo. Tente um arquivo menor.");
+            } finally {
+              wait(false);
+            }
           }}
         />
       </label>

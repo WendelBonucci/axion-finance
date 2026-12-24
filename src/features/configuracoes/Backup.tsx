@@ -1,9 +1,19 @@
 import { useState } from "react";
 import { useStore } from "@/providers/store";
-import { type Profile, profileKey, restoreProfile } from "./profile";
+import { backupFile, CopyOptions } from "./LocalCopies";
+import { type Profile, restoreProfile } from "./profile";
 import { useProfile } from "./useProfile";
 export default function Backup() {
   const store = useStore();
+  const [diagnostic, update] = useState("");
+  function inspect() {
+    const labels = { full: "Carga completa", partial: "Atualização parcial", cache: "Cache da sessão" };
+    const times = Object.entries(labels).flatMap(([key, label]) =>
+      performance.getEntriesByName("axion:sync:" + key).map((entry) => label + " · " + Math.round(entry.duration) + " ms"),
+    );
+    const errors = performance.getEntriesByName("axion:sync:error").length;
+    update([...times, "Falhas de leitura na sessão · " + errors].join(" / "));
+  }
   const { profile, save } = useProfile();
   const [candidate, set] = useState<Profile | null>(null);
   const [status, report] = useState("");
@@ -41,21 +51,7 @@ export default function Backup() {
   }
   const [review, confirm] = useState(false);
   function download() {
-    const records = Object.fromEntries(
-      store
-        .keys()
-        .filter(
-          (k) =>
-            k === "valtrenza-ledger-v1" ||
-            /^vt-board-\d+/.test(k) ||
-            k === "ax-rates" ||
-            k === "ax-goals" ||
-            ["ax-agenda", "ax-notes", "ax-wealth", "ax-subscriptions"].includes(k),
-        )
-        .map((k) => [k, JSON.parse(store.getItem(k) ?? "null")]),
-    );
-    records[profileKey] = profile;
-    const file = new Blob([JSON.stringify({ version: 2, created: new Date().toISOString(), records }, null, 2)], { type: "application/json" });
+    const file = backupFile(store, profile);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(file);
     a.download = `Axion-${new Date().toLocaleDateString("sv-SE")}.json`;
@@ -68,6 +64,21 @@ export default function Backup() {
         Baixar backup em JSON
       </button>
       <small>Finanças, cartões, objetivos, agenda, alertas e tarefas com anexos. Guarde este arquivo privado em local seguro.</small>
+      <CopyOptions />
+      {store.version === 2 && (
+        <details
+          onToggle={(e) => {
+            if (e.currentTarget.open) inspect();
+          }}
+        >
+          <summary>Diagnóstico de sincronização</summary>
+          <small>Tempo da última operação de cada tipo neste navegador. Não inclui o tempo de login.</small>
+          <output>{diagnostic}</output>
+          <button type="button" onClick={inspect}>
+            Atualizar diagnóstico
+          </button>
+        </details>
+      )}
       <label>
         Restaurar somente o perfil · JSON até 32 MB
         <input
